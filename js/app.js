@@ -675,6 +675,7 @@ async function init(){
   await loadUnit();
 
   if(location.hash.includes('lirik')) lyric.show();
+  if(qp.get('hafalan')) openHafalan();      // tautan langsung: ?hafalan=1
 }
 
 init();
