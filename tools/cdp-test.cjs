@@ -242,6 +242,18 @@ async function main() {
     const halfInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: document.querySelectorAll('.track').length })`);
     check('cakupan setengah juz', halfInfo && halfInfo.verses > 0 && /Setengah juz/i.test(halfInfo.label), JSON.stringify(halfInfo));
 
+    // scope: per rubu' (240 rub')
+    await cdp.eval(`document.querySelector('[data-scope="rub"]').click()`);
+    await sleep(3500);
+    const rubInfo = await cdp.eval(`({
+      label: document.getElementById('unitLabel').textContent,
+      options: document.getElementById('unitSelect').options.length,
+      prev: document.getElementById('prevLabel').textContent,
+      tracks: document.querySelectorAll('.track').length,
+    })`);
+    check('cakupan per rubu\'', rubInfo && rubInfo.tracks > 0 && /Rubu'/i.test(rubInfo.label)
+      && rubInfo.options === 240 && /Rubu' sebelumnya/.test(rubInfo.prev), JSON.stringify(rubInfo));
+
     // scope: per ayat
     await cdp.eval(`document.querySelector('[data-scope="ayah"]').click()`);
     await sleep(4000);
@@ -277,12 +289,42 @@ async function main() {
       };
     })()`);
     check('panel hafalan menampilkan langkah + estimasi', panel && panel.open && panel.steps > 0 && /≈/.test(panel.estimate), JSON.stringify(panel));
+
+    // target hafalan bisa diganti: per juz, lalu per rubu'
+    await cdp.eval(`document.querySelector('[data-hscope="juz"]').click()`);
+    await sleep(4500);
+    const hafJuz = await cdp.eval(`({
+      target: document.getElementById('hafTarget').textContent,
+      steps: document.querySelectorAll('#hafSteps li').length,
+      mode: document.querySelector('.haf-mode.is-active')?.dataset.hscope,
+    })`);
+    check('target hafalan per juz', hafJuz && /Juz/i.test(hafJuz.target) && hafJuz.steps > 0 && hafJuz.mode === 'juz', JSON.stringify(hafJuz));
+
+    await cdp.eval(`document.querySelector('[data-hscope="rub"]').click()`);
+    await sleep(4500);
+    const hafRub = await cdp.eval(`({
+      target: document.getElementById('hafTarget').textContent,
+      steps: document.querySelectorAll('#hafSteps li').length,
+      mode: document.querySelector('.haf-mode.is-active')?.dataset.hscope,
+    })`);
+    check('target hafalan per rubu\'', hafRub && /Rubu'/i.test(hafRub.target) && hafRub.steps > 0 && hafRub.mode === 'rub', JSON.stringify(hafRub));
+
+    // target pilih ayat & surat
+    await cdp.eval(`document.querySelector('[data-hscope="range"]').click()`);
+    await sleep(2500);
+    const hafRange = await cdp.eval(`({
+      mode: document.querySelector('.haf-mode.is-active')?.dataset.hscope,
+      fields: document.querySelectorAll('#hafParams .haf-field').length,
+    })`);
+    check('target hafalan pilih ayat & surat', hafRange && hafRange.mode === 'range' && hafRange.fields === 3, JSON.stringify(hafRange));
     await cdp.shot(path.join(OUT, 'preview-hafalan.png'));
 
     // 3) jalankan sesi pendek: 1 langkah, 1 putaran → harus selesai sendiri
     const ran = await cdp.eval(`(() => {
       const h = window.__alkalam.hafalan;
-      h.verses = window.__alkalam.state.verses;
+      const verses = window.__alkalam.state.verses;
+      window.__alkalam.player.load(verses, 0, { autoplay: false });
+      h.verses = verses;
       h.configure({ group: 2, repeat: 1 });
       h.steps = h.steps.slice(0, 1);      // satu langkah saja agar uji cepat
       h.steps[0].repeat = 1;

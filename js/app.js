@@ -3,8 +3,8 @@
    ========================================================= */
 
 import {
-  getChapters, getByPage, getByJuz, getByHizb, getByAyah, getAyahRange,
-  audioUrlFor, RECITERS, formatTime, TOTAL_PAGES, TOTAL_JUZ, TOTAL_HIZB,
+  getChapters, getByPage, getByJuz, getByHizb, getByRub, getByAyah, getAyahRange,
+  audioUrlFor, RECITERS, formatTime, TOTAL_PAGES, TOTAL_JUZ, TOTAL_HIZB, TOTAL_RUB,
 } from './api.js';
 import { Player } from './player.js';
 import { renderQueue, markCurrent, setDuration, renderWordsStrip, markWord } from './render.js';
@@ -54,6 +54,9 @@ const dom = {
   hafSheet: $('#hafalanSheet'),
   hafClose: $('#hafClose'),
   hafTarget: $('#hafTarget'),
+  hafTargetBox: $('.haf-target-box'),
+  hafModes: $('#hafModes'),
+  hafParams: $('#hafParams'),
   hafSettings: $('#hafSettings'),
   hafGroup: $('#hafGroup'),
   hafRepeat: $('#hafRepeat'),
@@ -100,6 +103,7 @@ const state = {
   page: saved.page || 1,
   juz: saved.juz || 1,
   hizb: saved.hizb || 1,
+  rub: saved.rub || 1,
   surah: saved.surah || 1,
   ayah: saved.ayah || 1,
   reciter: saved.reciter || 'alafasy',
@@ -110,9 +114,9 @@ const state = {
 };
 
 function persist(){
-  const { scope, mode, page, juz, hizb, surah, ayah, reciter, volume } = state;
+  const { scope, mode, page, juz, hizb, rub, surah, ayah, reciter, volume } = state;
   try{
-    localStorage.setItem('alkalam:state', JSON.stringify({ scope, mode, page, juz, hizb, surah, ayah, reciter, volume }));
+    localStorage.setItem('alkalam:state', JSON.stringify({ scope, mode, page, juz, hizb, rub, surah, ayah, reciter, volume }));
   }catch{ /* abaikan */ }
 }
 
@@ -147,6 +151,7 @@ function scopeLabel(){
     case 'page': return `Halaman ${state.page} / ${TOTAL_PAGES}`;
     case 'juz' : return `Juz ${state.juz} / ${TOTAL_JUZ}`;
     case 'half': return `Hizb ${state.hizb} / ${TOTAL_HIZB} (setengah juz)`;
+    case 'rub' : return `Rubu' ${state.rub} / ${TOTAL_RUB}`;
     default    : return `${chapterName(state.surah)} · ayat ${state.ayah}`;
   }
 }
@@ -156,6 +161,7 @@ const UNIT_TEXT = {
   page: { kind: 'Halaman', prev: 'Halaman sebelumnya', next: 'Halaman berikutnya' },
   juz : { kind: 'Juz',     prev: 'Juz sebelumnya',     next: 'Juz berikutnya' },
   half: { kind: 'Setengah juz', prev: 'Setengah juz sebelumnya', next: 'Setengah juz berikutnya' },
+  rub : { kind: "Rubu'", prev: "Rubu' sebelumnya", next: "Rubu' berikutnya" },
   ayah: { kind: 'Ayat',    prev: 'Ayat sebelumnya',    next: 'Ayat berikutnya' },
 };
 
@@ -165,6 +171,7 @@ function unitTotal(){
   if(state.scope === 'page') return TOTAL_PAGES;
   if(state.scope === 'juz')  return TOTAL_JUZ;
   if(state.scope === 'half') return TOTAL_HIZB;
+  if(state.scope === 'rub')  return TOTAL_RUB;
   return surahVerseCount(state.surah);
 }
 
@@ -172,6 +179,7 @@ function unitValue(){
   if(state.scope === 'page') return state.page;
   if(state.scope === 'juz')  return state.juz;
   if(state.scope === 'half') return state.hizb;
+  if(state.scope === 'rub')  return state.rub;
   return player.current?.ayah ?? state.ayah;
 }
 
@@ -286,6 +294,7 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
     if(state.scope === 'page')      verses = await getByPage(state.page);
     else if(state.scope === 'juz')  verses = await getByJuz(state.juz);
     else if(state.scope === 'half') verses = await getByHizb(state.hizb);
+    else if(state.scope === 'rub')  verses = await getByRub(state.rub);
     else                            verses = await getAyahRange(state.surah, state.ayah, Math.min(state.ayah + 19, surahVerseCount(state.surah)));
 
     if(token !== loadToken) return;
@@ -362,24 +371,156 @@ function updateNowPlaying(v){
 }
 
 /* ---------------------- panel metode hafalan ---------------------- */
+/* Target hafalan bisa berbeda dari cakupan beranda. */
+const hafTarget = {
+  mode: 'page',
+  page: 1, juz: 1, rub: 1, surah: 1, ayah: 1, from: 1, to: 3,
+  verses: [],
+  loading: false,
+};
+
+const hv = () => (hafTarget.verses.length ? hafTarget.verses : state.verses);
+
+function hafTargetLabel(){
+  switch(hafTarget.mode){
+    case 'ayah': return `Ayat ${hafTarget.surah}:${hafTarget.ayah}`;
+    case 'page': return `Halaman ${hafTarget.page}`;
+    case 'juz' : return `Juz ${hafTarget.juz}`;
+    case 'rub' : return `Rubu' ${hafTarget.rub}`;
+    default    : return `${chapterName(hafTarget.surah)} ayat ${hafTarget.from}–${hafTarget.to}`;
+  }
+}
+
+async function loadHafTarget(){
+  if(hafTarget.loading) return;
+  hafTarget.loading = true;
+  dom.hafTarget.textContent = `Memuat ${hafTargetLabel()}…`;
+  try{
+    let verses = [];
+    const m = hafTarget.mode;
+    if(m === 'ayah')      verses = await getAyahRange(hafTarget.surah, hafTarget.ayah, hafTarget.ayah, 1);
+    else if(m === 'page') verses = await getByPage(hafTarget.page);
+    else if(m === 'juz')  verses = await getByJuz(hafTarget.juz);
+    else if(m === 'rub')  verses = await getByRub(hafTarget.rub);
+    else                  verses = await getAyahRange(hafTarget.surah, hafTarget.from, hafTarget.to, 100);
+
+    hafTarget.verses = verses;
+    hafalan.verses = verses;
+
+    dom.hafTarget.textContent = verses.length
+      ? `${hafTargetLabel()} · ${verses.length} ayat (${verses[0].key}${verses.length > 1 ? ' – ' + verses[verses.length - 1].key : ''})`
+      : `${hafTargetLabel()} · tidak ada ayat`;
+
+    hafRefreshPreview();
+    hafCheckResume();
+  }catch(err){
+    console.error(err);
+    dom.hafTarget.textContent = `Gagal memuat ${hafTargetLabel()}. Coba lagi.`;
+  }finally{
+    hafTarget.loading = false;
+  }
+}
+
+/* Kontrol parameter mengikuti mode target yang dipilih. */
+function renderHafParams(){
+  dom.hafModes.querySelectorAll('[data-hscope]').forEach(b =>
+    b.classList.toggle('is-active', b.dataset.hscope === hafTarget.mode));
+
+  const box = dom.hafParams;
+  box.textContent = '';
+
+  const mkField = (label, node) => {
+    const w = document.createElement('label');
+    w.className = 'haf-field';
+    w.textContent = label;
+    w.append(node);
+    return w;
+  };
+  const mkNum = (max, value, onPick) => {
+    const s = document.createElement('select');
+    s.className = 'select';
+    for(let i = 1; i <= max; i++){
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = String(i);
+      s.append(o);
+    }
+    s.value = String(Math.min(max, Math.max(1, value)));
+    s.addEventListener('change', () => onPick(Number(s.value)));
+    return s;
+  };
+  const mkSurah = (value, onPick) => {
+    const s = document.createElement('select');
+    s.className = 'select';
+    state.chapters.forEach(c => {
+      const o = document.createElement('option');
+      o.value = String(c.id);
+      o.textContent = `${c.id}. ${c.name}`;
+      s.append(o);
+    });
+    s.value = String(value);
+    s.addEventListener('change', () => onPick(Number(s.value)));
+    return s;
+  };
+
+  if(hafTarget.mode === 'ayah'){
+    box.append(mkField('Surah', mkSurah(hafTarget.surah, v => {
+      hafTarget.surah = v; hafTarget.ayah = 1; renderHafParams(); loadHafTarget();
+    })));
+    box.append(mkField('Ayat', mkNum(surahVerseCount(hafTarget.surah), hafTarget.ayah, v => {
+      hafTarget.ayah = v; loadHafTarget();
+    })));
+  }else if(hafTarget.mode === 'page'){
+    box.append(mkField('Halaman', mkNum(TOTAL_PAGES, hafTarget.page, v => {
+      hafTarget.page = v; loadHafTarget();
+    })));
+  }else if(hafTarget.mode === 'juz'){
+    box.append(mkField('Juz', mkNum(TOTAL_JUZ, hafTarget.juz, v => {
+      hafTarget.juz = v; loadHafTarget();
+    })));
+  }else if(hafTarget.mode === 'rub'){
+    box.append(mkField("Rubu'", mkNum(TOTAL_RUB, hafTarget.rub, v => {
+      hafTarget.rub = v; loadHafTarget();
+    })));
+  }else{
+    const count = surahVerseCount(hafTarget.surah);
+    box.append(mkField('Surah', mkSurah(hafTarget.surah, v => {
+      hafTarget.surah = v;
+      hafTarget.from = 1;
+      hafTarget.to = Math.min(3, surahVerseCount(v));
+      renderHafParams();
+      loadHafTarget();
+    })));
+    box.append(mkField('Dari ayat', mkNum(count, hafTarget.from, v => {
+      hafTarget.from = v;
+      if(hafTarget.to < v) hafTarget.to = v;
+      renderHafParams();
+      loadHafTarget();
+    })));
+    box.append(mkField('Sampai ayat', mkNum(count, Math.max(hafTarget.to, hafTarget.from), v => {
+      hafTarget.to = v;
+      if(hafTarget.from > v) hafTarget.from = v;
+      renderHafParams();
+      loadHafTarget();
+    })));
+  }
+}
+
 function hafBuild(){
-  const segments = buildSegments(state.verses);
+  const verses = hv();
+  const segments = buildSegments(verses);
   const group = Number(dom.hafGroup.value) || DEFAULT_GROUP;
   const repeat = Number(dom.hafRepeat.value) || DEFAULT_REPEAT;
   return { segments, steps: buildSteps(segments, group, repeat) };
 }
 
 function hafRefreshTarget(){
-  const v = state.verses;
+  const v = hv();
   if(!v.length){ dom.hafTarget.textContent = 'Belum ada ayat yang dimuat.'; return; }
-  const first = v[0], last = v[v.length - 1];
-  const range = first.key === last.key ? first.key : `${first.key} – ${last.key}`;
-  const segs = buildSegments(v).length;
-  dom.hafTarget.textContent = `${scopeLabel()} · ${v.length} ayat (${range})${segs > 1 ? ` · ${segs} segmen` : ''}`;
 }
 
 function hafRefreshPreview(){
-  hafRefreshTarget();
+  const verses = hv();
   const { steps } = hafBuild();
   dom.hafSteps.textContent = '';
 
@@ -388,7 +529,7 @@ function hafRefreshPreview(){
     li.dataset.i = String(i);
     const n = document.createElement('span'); n.className = 'n'; n.textContent = String(i + 1);
     const label = document.createElement('span');
-    label.textContent = stepLabel(st, state.verses);
+    label.textContent = stepLabel(st, verses);
     const kind = document.createElement('span'); kind.className = 'kind';
     kind.textContent = st.kind === 'all' ? 'seluruh' : st.kind === 'group' ? 'gabungan' : '';
     const rep = document.createElement('span'); rep.className = 'rep'; rep.textContent = `×${st.repeat}`;
@@ -399,14 +540,16 @@ function hafRefreshPreview(){
 
   dom.hafStepsCount.textContent = `${steps.length} langkah`;
   dom.hafEstimate.textContent = steps.length
-    ? `≈ ${formatDuration(estimateTotalMs(steps, state.verses, durationOf))}`
+    ? `≈ ${formatDuration(estimateTotalMs(steps, verses, durationOf))}`
     : '—';
   dom.hafStart.disabled = steps.length === 0;
 }
 
 function hafCheckResume(){
+  const verses = hv();
+  hafalan.verses = verses;
   const saved = Hafalan.loadSaved();
-  const ok = !!(saved && state.verses.length && hafalan.signature() === saved.sig);
+  const ok = !!(saved && verses.length && hafalan.signature() === saved.sig);
   dom.hafResume.hidden = !ok;
   if(ok){
     dom.hafResume.textContent = `Lanjutkan sesi (langkah ${(saved.step ?? 0) + 1}, putaran ${saved.listens ?? 0}/${saved.repeat ?? DEFAULT_REPEAT})`;
@@ -428,6 +571,7 @@ function renderHafalan(snap){
   // tampilan panel
   dom.hafRun.hidden = !snap.active;
   dom.hafPreview.hidden = snap.active;
+  dom.hafTargetBox.hidden = snap.active;
   dom.hafSettings.style.display = snap.active ? 'none' : '';
   dom.hafStart.hidden = snap.active;
   dom.hafResume.hidden = true;
@@ -450,7 +594,18 @@ function renderHafalan(snap){
 }
 
 function openHafalan(){
-  hafalan.verses = state.verses;
+  // target awal mengikuti cakupan beranda (setengah juz tidak punya mode sendiri)
+  if(!hafTarget.verses.length){
+    hafTarget.mode = ['page', 'juz', 'rub', 'ayah'].includes(state.scope) ? state.scope : 'page';
+    hafTarget.page = state.page;
+    hafTarget.juz = state.juz;
+    hafTarget.rub = state.rub;
+    hafTarget.surah = state.surah;
+    hafTarget.ayah = state.ayah;
+    hafTarget.from = state.ayah;
+    hafTarget.to = Math.min(state.ayah + 2, surahVerseCount(state.surah));
+  }
+
   if(!dom.hafGroup.options.length){
     GROUP_OPTIONS.forEach(g => {
       const o = document.createElement('option');
@@ -465,18 +620,29 @@ function openHafalan(){
   }
   dom.hafGroup.value = String(hafalan.group ?? DEFAULT_GROUP);
   dom.hafRepeat.value = String(hafalan.repeat ?? DEFAULT_REPEAT);
-  hafRefreshPreview();
-  hafCheckResume();
+
+  renderHafParams();
   dom.hafSheet.hidden = false;
   renderHafalan(hafalan.snapshot());
+  loadHafTarget();
 }
 
 function closeHafalan(){ dom.hafSheet.hidden = true; }
 
 function startHafalan(){
-  hafalan.verses = state.verses;
+  const verses = hv();
+  if(!verses.length){ toast('Tidak ada ayat untuk target ini.'); return; }
+
+  // jadikan target sebagai antrean aktif agar pemutar & sorotan sinkron
+  if(state.verses !== verses){
+    state.verses = verses;
+    drawQueue();
+  }
+  player.load(verses, 0, { autoplay: false });
+
+  hafalan.verses = verses;
   hafalan.configure({ group: Number(dom.hafGroup.value), repeat: Number(dom.hafRepeat.value) });
-  if(!hafalan.steps.length){ toast('Tidak ada langkah untuk cakupan ini.'); return; }
+  if(!hafalan.steps.length){ toast('Tidak ada langkah untuk target ini.'); return; }
   hafalan.start();
   toast(`Hafalan dimulai: ${hafalan.totalSteps} langkah × ${hafalan.repeat} putaran.`);
 }
@@ -484,9 +650,15 @@ function startHafalan(){
 function resumeHafalan(){
   const saved = Hafalan.loadSaved();
   if(!saved) return;
-  hafalan.verses = state.verses;
+  const verses = hv();
+  if(state.verses !== verses){
+    state.verses = verses;
+    drawQueue();
+  }
+  player.load(verses, 0, { autoplay: false });
+  hafalan.verses = verses;
   hafalan.configure({ group: saved.group, repeat: saved.repeat });
-  if(!hafalan.restore(saved)){ toast('Sesi tersimpan bukan untuk cakupan ini.'); return; }
+  if(!hafalan.restore(saved)){ toast('Sesi tersimpan bukan untuk target ini.'); return; }
   hafalan.start({ keepListens: true });
   toast(`Melanjutkan: langkah ${hafalan.step + 1}/${hafalan.totalSteps}, putaran ${hafalan.listens + 1}.`);
 }
@@ -597,12 +769,14 @@ dom.btnPrevUnit.addEventListener('click', () => {
   if(state.scope === 'page'){ state.page = Math.max(1, state.page - 1); loadUnit(); }
   else if(state.scope === 'juz'){ state.juz = state.juz - 1 < 1 ? TOTAL_JUZ : state.juz - 1; loadUnit(); }
   else if(state.scope === 'half'){ state.hizb = state.hizb - 1 < 1 ? TOTAL_HIZB : state.hizb - 1; loadUnit(); }
+  else if(state.scope === 'rub'){ state.rub = state.rub - 1 < 1 ? TOTAL_RUB : state.rub - 1; loadUnit(); }
   else player.prev();
 });
 dom.btnNextUnit.addEventListener('click', () => {
   if(state.scope === 'page'){ state.page = Math.min(TOTAL_PAGES, state.page + 1); loadUnit(); }
   else if(state.scope === 'juz'){ state.juz = state.juz + 1 > TOTAL_JUZ ? 1 : state.juz + 1; loadUnit(); }
   else if(state.scope === 'half'){ state.hizb = state.hizb + 1 > TOTAL_HIZB ? 1 : state.hizb + 1; loadUnit(); }
+  else if(state.scope === 'rub'){ state.rub = state.rub + 1 > TOTAL_RUB ? 1 : state.rub + 1; loadUnit(); }
   else player.next();
 });
 
@@ -611,6 +785,7 @@ dom.unitSelect.addEventListener('change', () => {
   if(state.scope === 'page'){ state.page = n; loadUnit(); }
   else if(state.scope === 'juz'){ state.juz = n; loadUnit(); }
   else if(state.scope === 'half'){ state.hizb = n; loadUnit(); }
+  else if(state.scope === 'rub'){ state.rub = n; loadUnit(); }
   else { state.ayah = n; loadUnit({ autoplay: true }); }
   persist();
 });
@@ -649,6 +824,13 @@ dom.hafNext.addEventListener('click', () => hafalan.next());
 dom.hafStop.addEventListener('click', () => { hafalan.stop(); toast('Mode hafalan dihentikan.'); });
 dom.hafGroup.addEventListener('change', hafRefreshPreview);
 dom.hafRepeat.addEventListener('change', hafRefreshPreview);
+dom.hafModes.addEventListener('click', e => {
+  const btn = e.target.closest('[data-hscope]');
+  if(!btn || hafalan.active) return;
+  hafTarget.mode = btn.dataset.hscope;
+  renderHafParams();
+  loadHafTarget();
+});
 
 /* keyboard */
 document.addEventListener('keydown', e => {
@@ -685,16 +867,18 @@ function writeHash(){
   if(state.scope === 'page') h = `#p=${state.page}`;
   else if(state.scope === 'juz') h = `#j=${state.juz}`;
   else if(state.scope === 'half') h = `#h=${state.hizb}`;
+  else if(state.scope === 'rub') h = `#u=${state.rub}`;
   else h = `#a=${state.surah}:${state.ayah}`;
   history.replaceState(null, '', h);
 }
 function readHash(){
-  const m = location.hash.match(/^#(p|j|h|a)=(.+)$/);
+  const m = location.hash.match(/^#(p|j|h|u|a)=(.+)$/);
   if(!m) return;
   const [, k, val] = m;
   if(k === 'p'){ state.scope = 'page'; state.page = Math.min(TOTAL_PAGES, Math.max(1, Number(val) || 1)); }
   if(k === 'j'){ state.scope = 'juz';  state.juz  = Math.min(TOTAL_JUZ, Math.max(1, Number(val) || 1)); }
   if(k === 'h'){ state.scope = 'half'; state.hizb = Math.min(TOTAL_HIZB, Math.max(1, Number(val) || 1)); }
+  if(k === 'u'){ state.scope = 'rub';  state.rub  = Math.min(TOTAL_RUB, Math.max(1, Number(val) || 1)); }
   if(k === 'a'){ const [s, a] = String(val).split(':').map(Number); state.scope = 'ayah'; state.surah = s || 1; state.ayah = a || 1; }
 }
 
@@ -702,10 +886,11 @@ function readHash(){
 async function init(){
   const qp = new URLSearchParams(location.search);
   if(['arab', 'arti', 'translit', 'perkata'].includes(qp.get('mode'))) state.mode = qp.get('mode');
-  if(['ayah', 'page', 'juz', 'half'].includes(qp.get('scope'))) state.scope = qp.get('scope');
+  if(['ayah', 'page', 'juz', 'half', 'rub'].includes(qp.get('scope'))) state.scope = qp.get('scope');
   if(qp.get('page')) state.page = Math.min(TOTAL_PAGES, Math.max(1, Number(qp.get('page')) || 1));
   if(qp.get('juz'))  state.juz  = Math.min(TOTAL_JUZ, Math.max(1, Number(qp.get('juz')) || 1));
   if(qp.get('half')) state.hizb = Math.min(TOTAL_HIZB, Math.max(1, Number(qp.get('half')) || 1));
+  if(qp.get('rub'))  state.rub  = Math.min(TOTAL_RUB, Math.max(1, Number(qp.get('rub')) || 1));
 
   document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === state.scope));
   document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('is-active', b.dataset.mode === state.mode));

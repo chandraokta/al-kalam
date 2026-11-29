@@ -112,6 +112,7 @@ export function normalizeVerse(v){
     page: v.page_number ?? null,
     juz : v.juz_number ?? null,
     hizb: v.hizb_number ?? null,
+    rub : v.rub_el_hizb_number ?? null,
     sajdah: v.sajdah_number ?? null,
   };
 }
@@ -167,6 +168,18 @@ export async function getByHizb(hizb){
   return list;
 }
 
+/* rubu' (rub' el hizb) = 1/4 hizb; 240 rubu' dalam Qur'an, 4 per juz */
+export async function getByRub(rub){
+  const key = `rub:${rub}`;
+  const hit = cacheGet(key);
+  if(hit) return hit;
+  const juz = Math.ceil(rub / 4);
+  const all = await getByJuz(juz);
+  const list = all.filter(v => v.rub === rub);
+  cacheSet(key, list);
+  return list;
+}
+
 export async function getByAyah(surah, ayah){
   const key = `ayah:${surah}:${ayah}`;
   const hit = cacheGet(key);
@@ -178,9 +191,9 @@ export async function getByAyah(surah, ayah){
 }
 
 /* Beberapa ayat sekaligus (untuk mode "per ayat" tanpa memuat 1 halaman penuh). */
-export async function getAyahRange(surah, from, to){
+export async function getAyahRange(surah, from, to, limit = 20){
   const list = [];
-  for(let a = from; a <= Math.min(to, from + 19); a++){
+  for(let a = from; a <= Math.min(to, from + limit - 1); a++){
     try{ list.push(...await getByAyah(surah, a)); }catch{ /* lewati ayat gagal */ }
   }
   return list;
@@ -204,3 +217,4 @@ export function formatTime(sec){
 export const TOTAL_PAGES = 604;
 export const TOTAL_JUZ = 30;
 export const TOTAL_HIZB = 60;
+export const TOTAL_RUB = 240;

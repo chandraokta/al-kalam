@@ -128,7 +128,7 @@ function framePlayer(doc, page, ox, opts = {}) {
   doc.text(f, 'Brand tag', "QUR'AN PLAYER", 44, 40, 10.5, C.muted2, { tracking: 8, width: 150 });
 
   doc.text(f, 'Label pustaka', 'PUSTAKA', 24, 82, 10.5, C.muted2, { weight: 'Bold', tracking: 12, width: 120 });
-  const libs = [['◍', 'Per ayat', 108, false], ['▤', 'Per halaman', 138, true], ['▦', 'Per juz', 168, false], ['◫', 'Setengah juz', 198, false]];
+  const libs = [['◍', 'Per ayat', 108, false], ['▤', 'Per halaman', 138, true], ['▦', 'Per juz', 168, false], ['◫', 'Setengah juz', 198, false], ['◩', 'Per rubu\'', 228, false]];
   libs.forEach(([ico, label, y, active]) => {
     if (active) doc.rect(f, 'Pustaka aktif', 16, y - 6, 232, 31, C.panel3, { radius: 9 });
     doc.text(f, `Ikon ${label}`, ico, 26, y, 12, active ? C.green : C.muted2, { width: 20 });
@@ -303,19 +303,33 @@ function frameHafalan(doc, page, ox) {
   doc.text(f, 'Judul', 'Susun program ulangan', cx + 20, cy + 34, 18, C.ink, { weight: 'Bold', width: 420 });
   doc.text(f, 'Tutup', '✕', cx + cw - 40, cy + 26, 15, C.muted, { width: 20 });
 
-  doc.text(f, 'Target', 'Halaman 2 · 5 ayat (2:1 – 2:5)', cx + 20, cy + 72, 12.5, C.muted, { width: 520 });
+  doc.text(f, 'Target', `Halaman 2 · 5 ayat (2:1 – 2:5)`, cx + 20, cy + 72, 12.5, C.muted, { width: 560 });
 
-  doc.text(f, 'Label kelompok', 'KELOMPOK', cx + 20, cy + 100, 10, C.muted2, { weight: 'Bold', tracking: 12, width: 160 });
-  doc.rect(f, 'Select kelompok', cx + 20, cy + 116, 316, 36, C.panel2, { radius: 9, stroke: C.line });
-  doc.text(f, 'Nilai kelompok', '2 ayat', cx + 32, cy + 126, 12.5, C.ink, { width: 200 });
+  const chips = [['Per ayat', 62], ['Per halaman', 88], ['Per juz', 60], ["Per rubu'", 76], ['Pilih ayat & surat', 118]];
+  let chx = cx + 20;
+  chips.forEach(([label, w], i) => {
+    const active = i === 1;
+    doc.rect(f, `Chip ${label}`, chx, cy + 92, w, 26, active ? C.green : C.panel2, { radius: 999, stroke: active ? C.green : C.line });
+    doc.text(f, `Chip ${label} teks`, label, chx + 9, cy + 99, 10.5, active ? hex('#06210F') : C.muted, { weight: 'SemiBold', width: w - 12 });
+    chx += w + 6;
+  });
 
-  doc.text(f, 'Label ulangan', 'ULANGAN PER LANGKAH', cx + 348, cy + 100, 10, C.muted2, { weight: 'Bold', tracking: 12, width: 220 });
-  doc.rect(f, 'Select ulangan', cx + 348, cy + 116, 312, 36, C.panel2, { radius: 9, stroke: C.line });
-  doc.text(f, 'Nilai ulangan', '20×', cx + 360, cy + 126, 12.5, C.ink, { width: 200 });
+  doc.text(f, 'Label halaman', 'HALAMAN', cx + 20, cy + 132, 10, C.muted2, { weight: 'Bold', tracking: 12, width: 160 });
+  doc.rect(f, 'Select halaman', cx + 20, cy + 148, 110, 34, C.panel2, { radius: 9, stroke: C.line });
+  doc.text(f, 'Nilai halaman', '2', cx + 32, cy + 157, 12.5, C.ink, { width: 60 });
+  doc.text(f, 'Total halaman', 'dari 604', cx + 140, cy + 158, 11.5, C.muted2, { width: 90 });
 
-  doc.rect(f, 'Garis pemisah', cx, cy + 168, cw, 1, C.lineSoft);
-  doc.text(f, 'Jumlah langkah', '8 langkah', cx + 20, cy + 182, 11.5, C.muted2, { width: 140 });
-  doc.text(f, 'Estimasi', '≈ 49 m 00 s', cx + cw - 150, cy + 182, 11.5, C.muted2, { width: 130 });
+  doc.text(f, 'Label kelompok', 'KELOMPOK', cx + 230, cy + 132, 10, C.muted2, { weight: 'Bold', tracking: 12, width: 160 });
+  doc.rect(f, 'Select kelompok', cx + 230, cy + 148, 150, 34, C.panel2, { radius: 9, stroke: C.line });
+  doc.text(f, 'Nilai kelompok', '2 ayat', cx + 242, cy + 157, 12.5, C.ink, { width: 120 });
+
+  doc.text(f, 'Label ulangan', 'ULANGAN', cx + 400, cy + 132, 10, C.muted2, { weight: 'Bold', tracking: 12, width: 140 });
+  doc.rect(f, 'Select ulangan', cx + 400, cy + 148, 120, 34, C.panel2, { radius: 9, stroke: C.line });
+  doc.text(f, 'Nilai ulangan', '20×', cx + 412, cy + 157, 12.5, C.ink, { width: 90 });
+
+  doc.rect(f, 'Garis pemisah', cx, cy + 196, cw, 1, C.lineSoft);
+  doc.text(f, 'Jumlah langkah', '8 langkah', cx + 20, cy + 208, 11.5, C.muted2, { width: 140 });
+  doc.text(f, 'Estimasi', '≈ 49 m 00 s', cx + cw - 150, cy + 208, 11.5, C.muted2, { width: 130 });
 
   const steps = [
     ['1', '2:1', '', '×20'],
@@ -328,7 +342,7 @@ function frameHafalan(doc, page, ox) {
     ['8', '2:1–2:5 · seluruh', 'seluruh', '×20'],
   ];
   steps.forEach(([n, label, kind, rep], i) => {
-    const y = cy + 204 + i * 38;
+    const y = cy + 230 + i * 36;
     if(i === 2) doc.rect(f, 'Langkah aktif', cx + 8, y - 6, cw - 16, 34, rgba('#4FB477', 0.12), { radius: 8, stroke: rgba('#4FB477', 0.35) });
     doc.text(f, `Langkah ${n} nomor`, n, cx + 20, y + 4, 11.5, i === 2 ? C.green : C.muted2, { width: 20 });
     doc.text(f, `Langkah ${n} label`, label, cx + 50, y + 4, 12.5, i === 2 ? C.ink : C.ink2, { width: 380 });

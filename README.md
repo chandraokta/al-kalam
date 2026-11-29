@@ -40,6 +40,7 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | Putar per **halaman** (604) | ya |
 | Putar per **juz** (30) | ya — juz 1 = 148 ayat |
 | Putar **setengah juz** (hizb 1–60) | ya — hizb 1 = 81 ayat |
+| Putar per **rubu'** (240 rub') | ya — rubu' 1 = 32 ayat (1:1 – 2:25) |
 | Antrean bergaya playlist + durasi trek | ya — durasi diambil dari metadata audio, dimuat hanya untuk baris terlihat |
 | Mode **Arab** / **arti** / **transliterasi** / **arti perkata** | ya — berlaku di antrean dan lirik |
 | **Lirik layar penuh** ala MiniLyrics | ya — Fullscreen API, menutup seluruh layar |
@@ -64,8 +65,23 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 ## Metode hafalan
 
 Tombol **Hafalan** di sidebar menjalankan program pengulangan sesuai
-`docs/LOGIKA-PEMUTAR-QURAN.md`. Target diambil dari cakupan yang sedang aktif
-(halaman / juz / setengah juz / rentang ayat).
+`docs/LOGIKA-PEMUTAR-QURAN.md`. Di panel ada **pemilih target sendiri**, jadi
+target hafalan tidak harus sama dengan cakupan beranda:
+
+| Mode target | Pilihan |
+|---|---|
+| Per ayat | surah + nomor ayat |
+| Per halaman | halaman 1–604 |
+| Per juz | juz 1–30 |
+| Per rubu' | rubu' 1–240 |
+| Pilih ayat & surat | surah + dari ayat + sampai ayat |
+
+Saat panel dibuka, target mengikuti cakupan beranda (setengah juz dipetakan ke
+per juz karena tidak punya mode sendiri). Menekan **Mulai hafalan** memuat target
+itu menjadi antrean aktif, sehingga daftar putar, sorotan ayat, dan lirik ikut
+sinkron.
+
+Langkah disusun dari target tersebut:
 
 1. **Segmen** — ayat berurutan dalam satu surah.
 2. **Langkah** — untuk tiap kelompok (2/4/6/8 ayat): masing-masing ayat diputar
@@ -93,6 +109,7 @@ Ulang langkah, Langkah berikutnya, Selesai.
 /?page=42             halaman 42
 /?scope=juz&juz=3     juz 3
 /?scope=half&half=5   setengah juz (hizb) 5
+/?scope=rub&rub=1     rubu' 1
 /?mode=perkata        mode arti perkata
 /#lirik               langsung buka lirik layar penuh
 ```

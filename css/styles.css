@@ -478,3 +478,19 @@ kbd{
 @media (max-width:900px){
   .unit-kind{display:none}
 }
+
+/* ================= TARGET HAFALAN ================= */
+.haf-target-box{padding:0 20px 12px;display:flex;flex-direction:column;gap:10px}
+.haf-modes{display:flex;flex-wrap:wrap;gap:6px}
+.haf-mode{
+  background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+  border-radius:999px;padding:6px 11px;font-size:11.5px;font-weight:600;cursor:pointer;
+}
+.haf-mode:hover{color:var(--ink-2);border-color:var(--green)}
+.haf-mode.is-active{background:var(--green);border-color:var(--green);color:#06210F}
+.haf-params{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.haf-params .haf-field{flex:0 0 auto;min-width:104px}
+.haf-params .select{min-width:104px}
+.haf-params .haf-loading{font-size:11.5px;color:var(--muted2);padding:6px 0}
+
+.haf-target-box[hidden]{display:none}
