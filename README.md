@@ -41,10 +41,13 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | Putar per **juz** (30) | ya — juz 1 = 148 ayat |
 | Putar **setengah juz** (hizb 1–60) | ya — hizb 1 = 81 ayat |
 | Putar per **rubu'** (240 rub') | ya — rubu' 1 = 32 ayat (1:1 – 2:25) |
+| Putar **rentang ayat** (pilih ayat & surat) | ya — surah + dari ayat + sampai ayat |
 | Antrean bergaya playlist + durasi trek | ya — durasi diambil dari metadata audio, dimuat hanya untuk baris terlihat |
 | Mode **Arab** / **arti** / **transliterasi** / **arti perkata** | ya — berlaku di antrean dan lirik |
 | **Lirik layar penuh** ala MiniLyrics | ya — Fullscreen API, menutup seluruh layar |
 | **Sorotan kata** di lirik | ya — kata yang sedang diucapkan menyala (kata lewat = emas) |
+| **Lirik otomatis** (lebar, transparan, bisa digulir) | ya — tampil sendiri di atas panggung, tidak menutup kontrol |
+| **Teks multi-pilih** | ya — Arab, terjemahan, transliterasi, arti perkata bisa aktif bersamaan |
 | **Metode hafalan** (program ulangan) | ya — langkah ayat → gabungan → seluruh rentang, N putaran, resume |
 | Navigasi berlabel + pemilih nomor | ya — tombol "Halaman/Ayat/Juz sebelumnya", pemilih 1–604 / 1–30 / 1–60 |
 | Ulang 1×/2×/3×/∞, laju 0.75–1.5×, rentang A–B, volume | ya |
@@ -62,7 +65,23 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | `T` | ganti mode teks (Arab → Terjemahan → Transliterasi → Perkata) |
 | `Esc` | keluar dari lirik / tutup panel hafalan |
 
+## Lirik otomatis
+
+Selain lirik layar penuh (`F`), ada **lirik otomatis**: panel kaca selebar area
+panggung yang muncul sendiri saat aplikasi siap. Latar tembus pandang + blur,
+jadi ayat tetap terbaca tanpa menutupi tombol pemutar, antrean, atau sidebar.
+
+- Ayat aktif disorot, kata yang sedang diucapkan menyala di dalamnya.
+- Bisa **digulir** untuk membaca ayat lain; auto-follow mati sementara dan
+  menyala lagi 4 detik setelah berhenti menggulir (tombol `Ikuti`).
+- Tombol `⛶` membuka lirik layar penuh, `✕` menyembunyikan panel (tidak muncul
+  lagi otomatis sampai dibuka manual).
+
 ## Metode hafalan
+
+Panel hafalan dan antrean memakai **satu sumber yang sama**: cakupan aktif.
+Mengubah cakupan di panel (Per ayat / halaman / juz / setengah juz / rubu' /
+pilih ayat & surat) langsung mengubah antrean beranda, dan sebaliknya.
 
 Tombol **Hafalan** di sidebar menjalankan program pengulangan sesuai
 `docs/LOGIKA-PEMUTAR-QURAN.md`. Di panel ada **pemilih target sendiri**, jadi
@@ -110,7 +129,8 @@ Ulang langkah, Langkah berikutnya, Selesai.
 /?scope=juz&juz=3     juz 3
 /?scope=half&half=5   setengah juz (hizb) 5
 /?scope=rub&rub=1     rubu' 1
-/?mode=perkata        mode arti perkata
+/?modes=arab,arti     tampilan teks (boleh lebih dari satu)
+/?scope=range&surah=2  rentang ayat (dengan #r=2:1-3)
 /#lirik               langsung buka lirik layar penuh
 ```
 
@@ -134,6 +154,7 @@ css/styles.css        tema gelap player (token warna, grid layout)
 js/api.js             data + cache + normalisasi ayat + URL audio
 js/player.js          mesin audio: antrean, ulang, laju, A–B, volume, prefetch
 js/render.js          baris antrean (track) + strip arti perkata
+js/lyricdock.js       lirik otomatis: kaca transparan, gulir, auto-follow
 js/hafalan.js         metode hafalan: buildSteps, sesi, putaran, resume
 js/lyric.js           tampilan lirik layar penuh
 js/app.js             state, navigasi, durasi lazy, keyboard, deep link, PWA

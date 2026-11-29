@@ -45,6 +45,9 @@
       <button class="lib-item" data-scope="rub">
         <span class="li-ico">◩</span><span>Per rubu'</span>
       </button>
+      <button class="lib-item" data-scope="range">
+        <span class="li-ico">⌗</span><span>Pilih ayat &amp; surat</span>
+      </button>
     </div>
 
     <div class="field">
@@ -53,12 +56,12 @@
     </div>
 
     <div class="field">
-      <label>Tampilan teks</label>
-      <div class="modes">
-        <button class="mode is-active" data-mode="arab">Arab</button>
-        <button class="mode" data-mode="arti">Terjemahan</button>
-        <button class="mode" data-mode="translit">Transliterasi</button>
-        <button class="mode" data-mode="perkata">Arti perkata</button>
+      <label>Tampilan teks <span class="field-hint">bisa lebih dari satu</span></label>
+      <div class="modes" id="modeToggles">
+        <button class="mode is-active" data-tm="arab" aria-pressed="true">Arab</button>
+        <button class="mode" data-tm="arti" aria-pressed="false">Terjemahan</button>
+        <button class="mode" data-tm="translit" aria-pressed="false">Transliterasi</button>
+        <button class="mode" data-tm="perkata" aria-pressed="false">Arti perkata</button>
       </div>
     </div>
 
@@ -83,6 +86,8 @@
         <div class="unit-picker">
           <span class="unit-kind" id="unitKind">Halaman</span>
           <select id="unitSelect" class="select select-flat unit-select" aria-label="Pilih nomor"></select>
+          <span class="unit-sep" id="unitSep" hidden>sampai</span>
+          <select id="unitSelect2" class="select select-flat unit-select" aria-label="Sampai ayat" hidden></select>
           <span class="unit-total" id="unitTotal">dari 604</span>
         </div>
         <span id="unitLabel" class="sr-only">Halaman 1 / 604</span>
@@ -175,6 +180,7 @@
         <button class="haf-mode" data-hscope="ayah">Per ayat</button>
         <button class="haf-mode" data-hscope="page">Per halaman</button>
         <button class="haf-mode" data-hscope="juz">Per juz</button>
+        <button class="haf-mode" data-hscope="half">Setengah juz</button>
         <button class="haf-mode" data-hscope="rub">Per rubu'</button>
         <button class="haf-mode" data-hscope="range">Pilih ayat &amp; surat</button>
       </div>
@@ -221,6 +227,20 @@
   </div>
 </div>
 
+<!-- ============ LIRIK OTOMATIS (lebar, transparan, bisa digulir) ============ -->
+<section class="lyric-dock" id="lyricDock" hidden aria-label="Lirik berjalan">
+  <header class="dock-head">
+    <span class="dock-title" id="dockTitle">—</span>
+    <div class="dock-actions">
+      <button class="dock-chip" id="dockMode" title="Ganti tampilan teks (T)">Arab</button>
+      <button class="dock-btn" id="dockFollow" title="Ikuti ayat aktif">Ikuti</button>
+      <button class="dock-btn" id="dockFull" title="Layar penuh (F)">⛶</button>
+      <button class="dock-btn" id="dockClose" title="Sembunyikan lirik">✕</button>
+    </div>
+  </header>
+  <div class="dock-body" id="dockBody"></div>
+</section>
+
 <!-- ================= LIRIK LAYAR PENUH ================= -->
 <div class="lyric-overlay" id="lyricOverlay" hidden>
   <div class="lyric-bg" aria-hidden="true"></div>
@@ -237,6 +257,7 @@
     <div class="lyric-prev" id="lyricPrev" dir="rtl"></div>
     <div class="lyric-current" id="lyricCurrent" dir="rtl"></div>
     <div class="lyric-sub" id="lyricSub"></div>
+    <div class="lyric-translit" id="lyricTranslit" hidden></div>
     <div class="lyric-words" id="lyricWords" hidden></div>
     <div class="lyric-next" id="lyricNext" dir="rtl"></div>
   </div>

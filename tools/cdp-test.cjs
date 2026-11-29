@@ -113,6 +113,24 @@ async function main() {
     check('teks Arab terisi', /[\u0600-\u06FF]/.test(arabic), arabic);
     await cdp.shot(path.join(OUT, 'preview-main.png'));
 
+    // lirik otomatis (dock transparan) langsung tampil
+    let dockInfo = null;
+    for (let i = 0; i < 12; i++) {
+      dockInfo = await cdp.eval(`(() => {
+        const d = document.getElementById('lyricDock');
+        return {
+          hidden: d.hidden,
+          cur: document.querySelectorAll('#dockBody .dock-verse.is-current').length,
+          verses: document.querySelectorAll('#dockBody .dock-verse').length,
+          scrollable: document.getElementById('dockBody').scrollHeight >= document.getElementById('dockBody').clientHeight,
+        };
+      })()`);
+      if (dockInfo && dockInfo.hidden === false && dockInfo.cur === 1) break;
+      await sleep(500);
+    }
+    check('lirik otomatis tampil & bisa digulir', dockInfo && dockInfo.hidden === false && dockInfo.cur === 1
+      && dockInfo.verses > 1 && dockInfo.scrollable === true, JSON.stringify(dockInfo));
+
     // label tombol + pemilih halaman (mode halaman)
     const pageUI = await cdp.eval(`(() => ({
       prev: document.getElementById('prevLabel').textContent,
@@ -162,11 +180,24 @@ async function main() {
     await cdp.shot(path.join(OUT, 'preview-playing.png'));
 
     // mode perkata: strip kata di panel now playing
-    await cdp.eval(`document.querySelector('[data-mode="perkata"]').click()`);
+    await cdp.eval(`document.querySelector('[data-tm="perkata"]').click()`);
     await sleep(900);
     const words = await cdp.eval(`(() => { const s = document.getElementById('wordsStrip'); return { hidden: s.hidden, n: s.querySelectorAll('.word').length }; })()`);
     check('arti perkata tampil', words && words.n > 0 && words.hidden === false, JSON.stringify(words));
     await cdp.shot(path.join(OUT, 'preview-perkata.png'));
+
+    // mode teks multi-pilih: arti + transliterasi aktif bersamaan
+    await cdp.eval(`document.querySelector('[data-tm="arti"]').click(); document.querySelector('[data-tm="translit"]').click()`);
+    await sleep(800);
+    const multi = await cdp.eval(`(() => ({
+      arab: document.querySelector('[data-tm="arab"]').classList.contains('is-active'),
+      arti: document.querySelector('[data-tm="arti"]').classList.contains('is-active'),
+      tl: document.querySelector('[data-tm="translit"]').classList.contains('is-active'),
+      subLines: document.querySelectorAll('.track .t-sub').length,
+      tlLines: document.querySelectorAll('.track .t-tl').length,
+    }))()`);
+    check('mode teks bisa aktif bersamaan', multi && multi.arab && multi.arti && multi.tl
+      && multi.subLines > 0 && multi.tlLines > 0, JSON.stringify(multi));
 
     // pilih ayat panjang agar sorotan kata teruji, lalu buka lirik
     await cdp.eval(`(() => {
@@ -203,21 +234,22 @@ async function main() {
     await sleep(400);
     await cdp.shot(path.join(OUT, 'preview-lyric.png'));
 
-    // ganti mode teks di lirik: tombol/mode harus bergilir
+    // tombol mode di lirik mengganti preset
     const beforeMode = await cdp.eval(`document.getElementById('lyricMode').textContent`);
-    const direct = await cdp.eval(`window.__alkalam.lyric.cycleMode()`);
-    const afterDirect = await cdp.eval(`({ label: document.getElementById('lyricMode').textContent, sub: document.getElementById('lyricSub').textContent.slice(0,50) })`);
-    check('cycleMode langsung bergilir', direct && afterDirect.label !== beforeMode, JSON.stringify({ beforeMode, direct, afterDirect }));
+    await cdp.eval(`document.getElementById('lyricMode').click()`);
+    await sleep(500);
+    const afterBtn = await cdp.eval(`({ label: document.getElementById('lyricMode').textContent, sub: document.getElementById('lyricSub').textContent.slice(0,40) })`);
+    check('tombol mode lirik bergilir', afterBtn && afterBtn.label !== beforeMode, JSON.stringify({ beforeMode, afterBtn }));
 
-    // keyboard T juga harus mengganti mode
-    const beforeKey = await cdp.eval(`document.getElementById('lyricMode').textContent`);
+    // keyboard T juga mengganti preset
+    const beforeKey = afterBtn.label;
     await cdp.key('t', 'KeyT', 84);
     await sleep(600);
     const subInfo = await cdp.eval(`(() => {
-      const s = document.getElementById('lyricSub'), w = document.getElementById('lyricWords');
-      return { label: document.getElementById('lyricMode').textContent, subHidden: s.hidden, sub: s.textContent.slice(0,60), wordsHidden: w.hidden, open: window.__alkalam.lyric.isOpen, fs: !!document.fullscreenElement };
+      const s = document.getElementById('lyricSub'), w = document.getElementById('lyricWords'), c = document.getElementById('lyricCurrent');
+      return { label: document.getElementById('lyricMode').textContent, subHidden: s.hidden, wordsHidden: w.hidden, curHidden: c.hidden, open: window.__alkalam.lyric.isOpen };
     })()`);
-    const visible = subInfo && (!subInfo.subHidden || !subInfo.wordsHidden);
+    const visible = subInfo && (!subInfo.subHidden || !subInfo.wordsHidden || !subInfo.curHidden);
     check('tombol T mengganti mode lirik', subInfo && subInfo.label !== beforeKey && visible, JSON.stringify(subInfo));
 
     await cdp.shot(path.join(OUT, 'preview-lyric-translit.png'));
@@ -256,11 +288,27 @@ async function main() {
 
     // scope: per ayat
     await cdp.eval(`document.querySelector('[data-scope="ayah"]').click()`);
-    await sleep(4000);
-    const ayahInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: document.querySelectorAll('.track').length, audio: window.__alkalam.player.audio.src })`);
+    let ayahInfo = null;
+    for (let i = 0; i < 20; i++) {
+      await sleep(800);
+      ayahInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: document.querySelectorAll('.track').length, audio: window.__alkalam.player.audio.src })`);
+      if (ayahInfo && ayahInfo.verses > 0) break;
+    }
     check('cakupan per ayat', ayahInfo && ayahInfo.verses > 0 && /ayat/i.test(ayahInfo.label), JSON.stringify(ayahInfo));
     const ayahNav = await cdp.eval(`({ prev: document.getElementById('prevLabel').textContent, next: document.getElementById('nextLabel').textContent })`);
     check('label tombol per ayat', /Ayat sebelumnya/.test(ayahNav.prev) && /Ayat berikutnya/.test(ayahNav.next), JSON.stringify(ayahNav));
+
+    // cakupan "pilih ayat & surat" (range) di beranda
+    await cdp.eval(`document.querySelector('[data-scope="range"]').click()`);
+    await sleep(4500);
+    const rangeInfo = await cdp.eval(`(() => ({
+      label: document.getElementById('unitLabel').textContent,
+      twoSelects: !document.getElementById('unitSelect2').hidden,
+      tracks: document.querySelectorAll('.track').length,
+      navHidden: document.getElementById('btnNextUnit').hidden,
+    }))()`);
+    check('cakupan pilih ayat & surat', rangeInfo && /Ayat \d+ – \d+/.test(rangeInfo.label)
+      && rangeInfo.twoSelects === true && rangeInfo.tracks > 0 && rangeInfo.navHidden === true, JSON.stringify(rangeInfo));
 
     /* ---------------- metode hafalan ---------------- */
 
@@ -297,8 +345,9 @@ async function main() {
       target: document.getElementById('hafTarget').textContent,
       steps: document.querySelectorAll('#hafSteps li').length,
       mode: document.querySelector('.haf-mode.is-active')?.dataset.hscope,
+      homeLabel: document.getElementById('unitLabel').textContent,
     })`);
-    check('target hafalan per juz', hafJuz && /Juz/i.test(hafJuz.target) && hafJuz.steps > 0 && hafJuz.mode === 'juz', JSON.stringify(hafJuz));
+    check('panel hafalan mengubah cakupan beranda (juz)', hafJuz && /Juz/i.test(hafJuz.target) && hafJuz.steps > 0 && hafJuz.mode === 'juz' && /Juz/i.test(hafJuz.homeLabel), JSON.stringify(hafJuz));
 
     await cdp.eval(`document.querySelector('[data-hscope="rub"]').click()`);
     await sleep(4500);

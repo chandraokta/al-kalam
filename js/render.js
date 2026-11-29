@@ -9,15 +9,6 @@ function el(tag, cls, text){
   return n;
 }
 
-/* Teks pendek untuk baris antrean sesuai mode terpilih */
-function subText(v, mode){
-  if(mode === 'translit') return v.transliteration || v.translation || '';
-  if(mode === 'perkata'){
-    // ringkas arti perkata menjadi satu baris
-    return v.words.map(w => w.id).filter(Boolean).slice(0, 6).join(' · ');
-  }
-  return v.translation || v.transliteration || '';
-}
 
 /**
  * Render seluruh antrean.
@@ -37,7 +28,9 @@ export function renderQueue(container, verses, opts = {}){
   markCurrent(container, opts.currentKey, false);
 }
 
+/* Baris antrean mengikuti tampilan teks yang aktif (boleh lebih dari satu) */
 function trackRow(v, i, opts){
+  const m = opts.modes || { arab: true };
   const row = el('div', 'track');
   row.dataset.key = v.key;
   row.tabIndex = 0;
@@ -46,9 +39,15 @@ function trackRow(v, i, opts){
 
   const num = el('span', 't-num', String(v.ayah));
   const main = el('div', 't-main');
-  const ar = el('div', 't-ar', v.arabic);
-  const sub = el('div', 't-sub', subText(v, opts.mode));
-  main.append(ar, sub);
+
+  if(m.arab) main.append(el('div', 't-ar', v.arabic));
+  if(m.arti && v.translation) main.append(el('div', 't-sub', v.translation));
+  if(m.translit && v.transliteration) main.append(el('div', 't-tl', v.transliteration));
+  if(m.perkata && v.words && v.words.length){
+    const words = v.words.filter(w => w.id).slice(0, 8).map(w => `${w.arabic} ${w.id}`).join(' · ');
+    if(words) main.append(el('div', 't-sub t-perkata', words));
+  }
+  if(!main.childNodes.length) main.append(el('div', 't-sub', ''));
 
   const dur = el('span', 't-dur', '—');
   const known = opts.durationOf ? opts.durationOf(v.key) : null;

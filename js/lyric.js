@@ -1,30 +1,58 @@
 /* =========================================================
-   js/lyric.js — tampilan lirik layar penuh (gaya MiniLyrics)
-   Menampilkan ayat aktif besar di tengah, ayat sebelumnya/berikut
-   redup, plus terjemahan / transliterasi / arti perkata.
+   js/lyric.js — lirik layar penuh (gaya MiniLyrics)
+   Menampilkan ayat aktif besar di tengah, ayat lain redup.
+   Mode teks kini multi-pilih: Arab, terjemahan, transliterasi,
+   arti perkata — bisa aktif bersamaan.
    ========================================================= */
 
-const MODE_LABEL = {
+const LABEL = {
   arab: 'Arab',
   arti: 'Terjemahan',
   translit: 'Transliterasi',
   perkata: 'Arti perkata',
 };
 
+/* urutan preset untuk tombol cepat (T / tombol mode) */
+export const PRESETS = [
+  { arab: true },
+  { arab: true, arti: true },
+  { arab: true, translit: true },
+  { arab: true, arti: true, translit: true, perkata: true },
+  { arti: true },
+];
+
+export function labelOf(modes){
+  const on = ['arab', 'arti', 'translit', 'perkata'].filter(k => modes && modes[k]);
+  if(!on.length) return 'Tanpa teks';
+  return on.map(k => LABEL[k]).join(' + ');
+}
+
+export function nextPreset(modes){
+  const key = p => ['arab', 'arti', 'translit', 'perkata'].map(k => (p[k] ? 1 : 0)).join('');
+  const cur = key(modes || {});
+  const i = PRESETS.findIndex(p => key(p) === cur);
+  return PRESETS[(i + 1) % PRESETS.length];
+}
+
 export class LyricView {
   constructor(refs){
-    this.refs = refs;          // { overlay, label, prev, current, sub, words, next, progress, modeBtn, closeBtn }
+    this.refs = refs;   // { overlay, label, prev, current, sub, translit, words, next, progress, modeBtn, closeBtn }
     this.open = false;
-    this.mode = 'arab';
-    this._key = null;          // ayat yang sedang dirender sebagai span kata
+    this.modes = { arab: true };
+    this._key = null;
     this._spans = [];
+    this.onModesChange = null;
+
     this._onFullscreenChange = () => {
-      // pengguna keluar fullscreen lewat Esc/F11 → tutup overlay
       if(this.open && !document.fullscreenElement) this.hide();
     };
     document.addEventListener('fullscreenchange', this._onFullscreenChange);
     refs.closeBtn.addEventListener('click', () => this.hide());
-    refs.modeBtn.addEventListener('click', () => this.cycleMode());
+    refs.modeBtn.addEventListener('click', () => {
+      const next = nextPreset(this.modes);
+      this.setModes(next);
+      if(this.onModesChange) this.onModesChange(next);
+    });
   }
 
   get isOpen(){ return this.open; }
@@ -37,7 +65,8 @@ export class LyricView {
         await this.refs.overlay.requestFullscreen({ navigationUI: 'hide' });
       }
     }catch{ /* fullscreen bisa ditolak; overlay tetap menutupi viewport */ }
-    this._applyMode();
+    this._applyModes();
+    if(this.last) this.update(this.last, { force: true });
   }
 
   async hide(){
@@ -50,65 +79,58 @@ export class LyricView {
 
   toggle(){ this.open ? this.hide() : this.show(); }
 
-  cycleMode(){
-    const order = ['arab', 'arti', 'translit', 'perkata'];
-    const i = order.indexOf(this.mode);
-    this.mode = order[(i + 1) % order.length];
-    this._applyMode();
-    if(this.last) this.update(this.last, { force: true });
-    return this.mode;
-  }
-
-  setMode(mode){
-    this.mode = mode;
-    this._applyMode();
+  setModes(modes){
+    // ganti penuh: preset harus bisa mematikan mode yang tidak dipilih
+    this.modes = {
+      arab: !!(modes && modes.arab),
+      arti: !!(modes && modes.arti),
+      translit: !!(modes && modes.translit),
+      perkata: !!(modes && modes.perkata),
+    };
+    this._applyModes();
     if(this.last) this.update(this.last, { force: true });
   }
 
-  _applyMode(){
-    this.refs.modeBtn.textContent = MODE_LABEL[this.mode] || 'Arab';
-    const showWords = this.mode === 'perkata';
-    this.refs.words.hidden = !showWords;
-    this.refs.sub.hidden = showWords || this.mode === 'arab';
+  _applyModes(){
+    const m = this.modes;
+    this.refs.modeBtn.textContent = labelOf(m);
+    this.refs.current.hidden = !m.arab;
+    this.refs.sub.hidden = !m.arti;
+    this.refs.translit.hidden = !m.translit;
+    this.refs.words.hidden = !m.perkata;
   }
 
   async update(verse, opts = {}){
     if(!verse) return;
     this.last = verse;
+    const m = this.modes;
 
     this.refs.label.textContent = `${verse.surahName || `Surah ${verse.surah}`} · ayat ${verse.ayah}${verse.juz ? ` · Juz ${verse.juz}` : ''}`;
 
-    // ayat aktif — dipecah per kata agar bisa disorot satu-satu
     if(opts.force || this._key !== verse.key){
       this._renderCurrent(verse);
       this._key = verse.key;
     }
 
-    // ayat sebelum / sesudah
-    this.refs.prev.textContent = opts.prevVerse ? opts.prevVerse.arabic : '';
-    this.refs.next.textContent = opts.nextVerse ? opts.nextVerse.arabic : '';
+    this.refs.prev.textContent = (m.arab && opts.prevVerse) ? opts.prevVerse.arabic : '';
+    this.refs.next.textContent = (m.arab && opts.nextVerse) ? opts.nextVerse.arabic : '';
 
-    // sub-teks sesuai mode
-    if(this.mode === 'arti'){
-      this.refs.sub.textContent = verse.translation || '';
-      this.refs.sub.dir = 'ltr';
-    }else if(this.mode === 'translit'){
-      this.refs.sub.textContent = verse.transliteration || '';
-      this.refs.sub.dir = 'ltr';
-    }else{
-      this.refs.sub.textContent = '';
-    }
+    this.refs.sub.textContent = m.arti ? (verse.translation || '') : '';
+    this.refs.sub.dir = 'ltr';
 
-    // arti perkata
-    if(this.mode === 'perkata'){
-      this._renderWords(verse);
-    }
+    this.refs.translit.textContent = m.translit ? (verse.transliteration || '') : '';
+    this.refs.translit.dir = 'ltr';
+
+    if(m.perkata) this._renderWords(verse);
+    else this.refs.words.textContent = '';
+
+    this._applyModes();
   }
 
   _renderWords(verse){
     const box = this.refs.words;
     box.textContent = '';
-    verse.words.forEach((w, i) => {
+    (verse.words || []).forEach((w, i) => {
       const chip = document.createElement('div');
       chip.className = 'word';
       chip.dataset.wordIndex = String(i);
@@ -128,7 +150,6 @@ export class LyricView {
     });
   }
 
-  /* Pecah ayat menjadi span per kata (dasar sorotan kata). */
   _renderCurrent(verse){
     const box = this.refs.current;
     box.textContent = '';
@@ -149,18 +170,13 @@ export class LyricView {
   }
 
   setWord(index){
-    if(!this.open) return;
-
-    // sorotan kata pada baris Arab (semua mode)
     if(this._spans.length){
       this._spans.forEach((el, i) => {
         el.classList.toggle('is-active', i === index);
         el.classList.toggle('is-past', index >= 0 && i < index);
       });
     }
-
-    // chip arti perkata
-    if(this.mode === 'perkata') this._markChip(index);
+    if(this.modes.perkata) this._markChip(index);
   }
 
   _markChip(index){
@@ -175,4 +191,4 @@ export class LyricView {
   }
 }
 
-export { MODE_LABEL };
+export { LABEL };

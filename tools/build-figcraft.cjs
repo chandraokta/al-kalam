@@ -159,10 +159,10 @@ function framePlayer(doc, page, ox, opts = {}) {
   doc.text(f, 'Unit kind', 'HALAMAN', 474, 21, 10.5, C.muted2, { weight: 'Bold', tracking: 10, width: 80 });
   doc.text(f, 'Unit value', '2', 552, 19, 13, C.ink, { weight: 'SemiBold', width: 24 });
   doc.text(f, 'Unit total', 'dari 604', 580, 21, 12, C.muted2, { width: 80 });
-  doc.rect(f, 'Nav prev btn', 1120, 13, 148, 32, C.panel2, { radius: 9, stroke: C.line });
-  doc.text(f, 'Nav prev text', '‹ Halaman sebelumnya', 1132, 22, 12, C.ink2, { weight: 'SemiBold', width: 130 });
-  doc.rect(f, 'Nav next btn', 1276, 13, 146, 32, C.panel2, { radius: 9, stroke: C.line });
-  doc.text(f, 'Nav next text', 'Halaman berikutnya ›', 1286, 22, 12, C.ink2, { weight: 'SemiBold', width: 130 });
+  doc.rect(f, 'Nav prev btn', 1064, 13, 172, 32, C.panel2, { radius: 9, stroke: C.line });
+  doc.text(f, 'Nav prev text', '‹ Halaman sebelumnya', 1075, 22, 11.5, C.ink2, { weight: 'SemiBold', width: 156 });
+  doc.rect(f, 'Nav next btn', 1244, 13, 172, 32, C.panel2, { radius: 9, stroke: C.line });
+  doc.text(f, 'Nav next text', '‹ Halaman berikutnya', 1255, 22, 11.5, C.ink2, { weight: 'SemiBold', width: 156 });
 
   /* ---------- COVER ---------- */
   const cx = 490, cy = 200, cs = 310;
@@ -237,6 +237,30 @@ function framePlayer(doc, page, ox, opts = {}) {
     doc.text(f, `Trek ${i + 1} arab`, t.ar, qx + 400 - arW, y, 17, C.ink, { font: 'Amiri', width: arW + 8 });
     doc.text(f, `Trek ${i + 1} arti`, t.sub, qx + 44, y + 26, 11.5, C.muted, { width: 320 });
     doc.text(f, `Trek ${i + 1} durasi`, t.dur, qx + 374, y + 8, 11, C.muted2, { width: 40 });
+  });
+
+  /* ---------- LIRIK OTOMATIS (kaca transparan di area panggung) ---------- */
+  const dx = 264, dy = 64, dw = W - dx - 430, dh = 300;
+  doc.rect(f, 'Dock kaca', dx, dy, dw, dh, rgba('#070B08', 0.80), { radius: 16, stroke: rgba('#7AA484', 0.18) });
+  doc.text(f, 'Dock label', 'SURAH 2 · AYAT 1 · JUZ 1', dx + 18, dy + 16, 10.5, hex('#9DBBA7'), { weight: 'Bold', tracking: 10, width: 320 });
+  doc.rect(f, 'Dock mode', dx + dw - 250, dy + 10, 52, 24, rgba('#FFFFFF', 0.06), { radius: 8, stroke: rgba('#FFFFFF', 0.14) });
+  doc.text(f, 'Dock mode teks', 'Arab', dx + dw - 240, dy + 16, 10.5, hex('#DCEAE0'), { weight: 'SemiBold', width: 44 });
+  doc.rect(f, 'Dock ikuti', dx + dw - 192, dy + 10, 54, 24, C.green, { radius: 8 });
+  doc.text(f, 'Dock ikuti teks', 'Ikuti', dx + dw - 182, dy + 16, 10.5, hex('#06210F'), { weight: 'SemiBold', width: 44 });
+  doc.text(f, 'Dock full', '⛶', dx + dw - 128, dy + 14, 12, C.muted, { width: 20 });
+  doc.text(f, 'Dock tutup', '✕', dx + dw - 96, dy + 14, 12, C.muted, { width: 20 });
+
+  const dockVerses = [
+    ['2:1 · hal. 2', 'الٓمٓ', true],
+    ['2:2 · hal. 2', 'ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ فِيهِ هُدًى لِّلْمُتَّقِينَ', false],
+    ['2:3 · hal. 2', 'ٱلَّذِينَ يُؤْمِنُونَ بِٱلْغَيْبِ وَيُقِيمُونَ ٱلصَّلَوٰةَ', false],
+  ];
+  dockVerses.forEach(([meta, ar, cur], i) => {
+    const y = dy + 46 + i * 74;
+    doc.text(f, `Dock meta ${i + 1}`, meta, dx + 18, y, 9.5, hex('#7E9A87'), { width: 160 });
+    const arW = Math.min(dw - 60, estWidth(ar, cur ? 25 : 21, true));
+    doc.text(f, `Dock ayat ${i + 1}`, ar, dx + dw - 22 - arW, y + 14, cur ? 25 : 21,
+      cur ? C.white : rgba('#FFFFFF', 0.55), { font: 'Amiri', width: arW + 8 });
   });
 
   return f;

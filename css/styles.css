@@ -494,3 +494,110 @@ kbd{
 .haf-params .haf-loading{font-size:11.5px;color:var(--muted2);padding:6px 0}
 
 .haf-target-box[hidden]{display:none}
+
+/* ================= MODE TEKS MULTI-PILIH ================= */
+.field-hint{display:block;font-size:9.5px;letter-spacing:.06em;color:var(--muted2);text-transform:none;font-weight:500;margin-top:3px}
+.mode{position:relative}
+.mode.is-active::after{content:'';position:absolute;top:6px;right:7px;width:5px;height:5px;border-radius:50%;background:#06210F;opacity:.55}
+
+/* ================= LIRIK TRANSLITERASI (layar penuh) ================= */
+.lyric-translit{
+  font-size:clamp(13px,1.3vw,19px);line-height:1.55;color:#9FC2AC;
+  font-style:italic;max-width:min(1100px,90vw);min-height:1.4em;
+}
+.lyric-translit[hidden]{display:none}
+
+/* ================= LIRIK OTOMATIS (dock transparan) ================= */
+.lyric-dock{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:100px;
+  width:min(1180px,94vw);max-height:46vh;z-index:60;
+  display:flex;flex-direction:column;overflow:hidden;
+  background:rgba(7,12,9,.58);
+  -webkit-backdrop-filter:blur(16px) saturate(125%);
+  backdrop-filter:blur(16px) saturate(125%);
+  border:1px solid rgba(122,164,132,.22);
+  border-radius:16px;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+.lyric-dock[hidden]{display:none}
+.dock-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.07);
+}
+.dock-title{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#9DBBA7}
+.dock-actions{display:flex;gap:6px;align-items:center}
+.dock-chip,.dock-btn{
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);
+  color:#DCEAE0;border-radius:8px;padding:5px 9px;font-size:11px;font-weight:600;cursor:pointer;
+}
+.dock-chip:hover,.dock-btn:hover{background:rgba(255,255,255,.13)}
+.dock-btn.is-on{background:var(--green);border-color:var(--green);color:#06210F}
+.dock-body{overflow-y:auto;padding:10px 20px 18px;scrollbar-width:thin}
+.dock-body::-webkit-scrollbar{width:8px}
+.dock-body::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:8px}
+
+.dock-verse{padding:9px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.dock-verse:last-child{border-bottom:0}
+.dock-ar{
+  direction:rtl;font-family:var(--arabic);font-size:23px;line-height:1.95;
+  color:rgba(255,255,255,.42);transition:color .2s,font-size .2s;
+}
+.dock-verse.is-current .dock-ar{color:#FFFFFF;font-size:27px}
+.dock-verse .lw{color:rgba(255,255,255,.42);transition:color .16s, opacity .16s}
+.dock-verse.is-current .lw{color:rgba(255,255,255,.5);opacity:1}
+.dock-verse.is-current .lw.is-past{color:var(--gold)}
+.dock-verse.is-current .lw.is-active{color:#FFE9A8;text-shadow:0 0 22px rgba(216,178,94,.7)}
+.dock-arti,.dock-tl{
+  font-size:12.5px;line-height:1.55;color:#9FB6A6;margin-top:3px;
+}
+.dock-tl{font-style:italic;color:#8FAE9B}
+.dock-meta{font-size:10.5px;color:var(--muted2);letter-spacing:.04em;margin-bottom:2px}
+
+@media (max-width:900px){
+  .lyric-dock{bottom:118px;max-height:38vh;width:96vw}
+  .dock-ar{font-size:20px}
+  .dock-verse.is-current .dock-ar{font-size:23px}
+}
+
+/* baris tambahan pada antrean (transliterasi & perkata) */
+.t-main .t-tl{
+  font-size:11.5px;color:#7FA08C;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  margin-top:1px;
+}
+.t-main .t-perkata{color:#8FAE9B}
+
+/* ---- penempatan final lirik otomatis: di area panggung, tidak menutup kontrol ---- */
+.lyric-dock{
+  top:64px; bottom:auto;
+  left:264px; right:430px; width:auto;
+  transform:none;
+  max-height:33vh;
+  background:rgba(8,13,10,.42);
+  -webkit-backdrop-filter:blur(18px) saturate(130%);
+  backdrop-filter:blur(18px) saturate(130%);
+  border-color:rgba(122,164,132,.18);
+}
+.dock-body{padding:8px 18px 14px}
+.dock-verse{padding:7px 0}
+.dock-ar{font-size:21px;line-height:1.85;color:rgba(255,255,255,.55)}
+.dock-verse.is-current .dock-ar{font-size:25px}
+.dock-verse.is-current{background:rgba(79,180,119,.07);border-radius:8px;padding-left:8px;padding-right:8px}
+.dock-arti{color:#B9CFBF}
+.dock-meta{color:#7E9A87}
+
+@media (max-width:1180px){
+  .lyric-dock{right:372px;max-height:31vh}
+}
+@media (max-width:900px){
+  .lyric-dock{
+    left:8px;right:8px;top:auto;bottom:118px;
+    max-height:34vh;
+  }
+}
+
+/* kaca lirik: redupkan isi di belakang agar teks terbaca */
+.lyric-dock{
+  background:rgba(7,11,8,.52);
+  -webkit-backdrop-filter:blur(16px) saturate(70%) brightness(.55);
+  backdrop-filter:blur(16px) saturate(70%) brightness(.55);
+}
