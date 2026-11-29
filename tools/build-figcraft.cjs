@@ -1,0 +1,297 @@
+/* =========================================================
+   tools/build-figcraft.cjs
+   Menyusun dokumen FigCraft (.figcraft) untuk Al-Kalam Player
+   versi gelap: sidebar · now playing + cover · antrean.
+   Skema mengikuti format "figcraft" v1.
+   ========================================================= */
+const fs = require('node:fs');
+const path = require('node:path');
+
+const hex = h => {
+  const n = parseInt(h.replace('#', ''), 16);
+  return { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255, a: 1 };
+};
+const rgba = (h, a) => ({ ...hex(h), a });
+
+const C = {
+  bg: hex('#0B0F0C'),
+  sidebar: hex('#090D0A'),
+  panel: hex('#121A15'),
+  panel2: hex('#16211A'),
+  panel3: hex('#1B2A20'),
+  line: hex('#223026'),
+  lineSoft: hex('#1A2620'),
+  ink: hex('#E9F2EA'),
+  ink2: hex('#C6D8CB'),
+  muted: hex('#8FA596'),
+  muted2: hex('#6E8478'),
+  green: hex('#4FB477'),
+  greenSoft: hex('#7FB08A'),
+  gold: hex('#D8B25E'),
+  dark: hex('#060A07'),
+  white: hex('#FFFFFF'),
+  coverA: hex('#14453C'),
+  coverB: hex('#0A2A24'),
+};
+
+class Doc {
+  constructor(name) { this.name = name; this.nodes = {}; this.next = 1; this.pageId = null; }
+  page(name = 'Page 1', bg = C.bg) {
+    const id = this.next++;
+    this.nodes[id] = {
+      id, name, type: 'page', background: bg, flows: [],
+      prototype: { device: 'None', background: hex('#1E1E1E'), rotation: 'portrait' },
+      children: [], width: 0, height: 0,
+    };
+    this.pageId = id;
+    return id;
+  }
+  frame(parent, name, x, y, w, h, fill, opts = {}) {
+    const id = this.next++;
+    this.nodes[id] = {
+      id, name, type: 'frame', parent, children: [],
+      transform: [1, 0, 0, 1, x, y], width: w, height: h,
+      fills: fill ? [{ type: 'solid', color: fill, opacity: 1, visible: true, blend: 'normal' }] : [],
+      strokes: opts.stroke ? [{ type: 'solid', color: opts.stroke, opacity: 1, visible: true, blend: 'normal' }] : [],
+      stroke: { weight: opts.strokeWeight ?? 1, align: 'inside', sides: null, cap_start: 'none', cap_end: 'none', join: 'miter', miter_limit: 4, dashes: [] },
+      corners: { radii: Array(4).fill(opts.radius ?? 0), smoothing: 0 },
+      clip: opts.clip ?? true,
+    };
+    this.nodes[parent].children.push(id);
+    return id;
+  }
+  rect(parent, name, x, y, w, h, fill, opts = {}) {
+    const id = this.next++;
+    const node = {
+      id, name, type: 'rectangle', parent, blend: 'normal',
+      transform: [1, 0, 0, 1, x, y], width: w, height: h,
+      fills: [{ type: 'solid', color: fill, opacity: opts.opacity ?? 1, visible: true, blend: 'normal' }],
+      corners: { radii: Array(4).fill(opts.radius ?? 0), smoothing: 0 },
+    };
+    if (opts.stroke) {
+      node.strokes = [{ type: 'solid', color: opts.stroke, opacity: 1, visible: true, blend: 'normal' }];
+      node.stroke = { weight: opts.strokeWeight ?? 1, align: 'inside', sides: null, cap_start: 'none', cap_end: 'none', join: 'miter', miter_limit: 4, dashes: [] };
+    }
+    if (opts.rotation) node.rotation = opts.rotation;
+    this.nodes[id] = node;
+    this.nodes[parent].children.push(id);
+    return id;
+  }
+  text(parent, name, characters, x, y, size, fill, opts = {}) {
+    const id = this.next++;
+    this.nodes[id] = {
+      id, name, type: 'text', characters, parent, blend: 'normal',
+      transform: [1, 0, 0, 1, x, y],
+      width: opts.width ?? 300,
+      height: opts.height ?? Math.round(size * 1.4),
+      auto_resize: 'none',
+      style: {
+        font_family: opts.font ?? 'Inter',
+        font_style: opts.weight ?? 'Regular',
+        font_size: size,
+        line_height: { unit: 'pixels', value: opts.lineHeight ?? 1.4 },
+        letter_spacing: { unit: 'percent', value: opts.tracking ?? 0 },
+        decoration: 'none', case: opts.case ?? 'original', fills: null, link: null,
+      },
+      fills: [{ type: 'solid', color: fill, opacity: 1, visible: true, blend: 'normal' }],
+    };
+    this.nodes[parent].children.push(id);
+    return id;
+  }
+  toJSON() {
+    return {
+      format: 'figcraft', version: 1, imageIndex: [], name: this.name,
+      pages: [this.pageId], nodes: this.nodes, next_id: this.next,
+      styles: [], variables: { collections: [], variables: [] },
+      current_page: this.pageId, document_colors: [], comments: [],
+    };
+  }
+}
+
+const estWidth = (s, size, arabic) => Math.ceil([...s].length * size * (arabic ? 0.52 : 0.56));
+
+/* =========================================================
+   Layout pemutar (dipakai frame 1 dan 3)
+   ========================================================= */
+function framePlayer(doc, page, ox, opts = {}) {
+  const W = 1440, H = 900;
+  const mode = opts.mode || 'arab';
+  const showWords = mode === 'perkata';
+  const f = doc.frame(page, opts.name || 'Pemutar', ox, 0, W, H, C.bg);
+
+  /* ---------- SIDEBAR ---------- */
+  doc.rect(f, 'Sidebar', 0, 0, 264, H, C.sidebar);
+  doc.rect(f, 'Sidebar garis', 263, 0, 1, H, C.line);
+
+  doc.rect(f, 'Brand dot', 24, 24, 11, 11, C.green, { radius: 4 });
+  doc.text(f, 'Brand', 'Al-Kalam', 44, 19, 16, C.ink, { weight: 'Bold', width: 150 });
+  doc.text(f, 'Brand tag', "QUR'AN PLAYER", 44, 40, 10.5, C.muted2, { tracking: 8, width: 150 });
+
+  doc.text(f, 'Label pustaka', 'PUSTAKA', 24, 82, 10.5, C.muted2, { weight: 'Bold', tracking: 12, width: 120 });
+  const libs = [['◍', 'Per ayat', 108, false], ['▤', 'Per halaman', 138, true], ['▦', 'Per juz', 168, false], ['◫', 'Setengah juz', 198, false]];
+  libs.forEach(([ico, label, y, active]) => {
+    if (active) doc.rect(f, 'Pustaka aktif', 16, y - 6, 232, 31, C.panel3, { radius: 9 });
+    doc.text(f, `Ikon ${label}`, ico, 26, y, 12, active ? C.green : C.muted2, { width: 20 });
+    doc.text(f, `Label ${label}`, label, 48, y - 1, 13.5, active ? C.white : C.ink2, { weight: active ? 'SemiBold' : 'Regular', width: 180 });
+  });
+
+  doc.text(f, 'Label qari', 'QARI', 24, 268, 10.5, C.muted2, { weight: 'Bold', tracking: 12, width: 120 });
+  doc.rect(f, 'Select qari', 16, 284, 232, 38, C.panel2, { radius: 9, stroke: C.line });
+  doc.text(f, 'Qari nilai', 'Mishary Alafasy', 28, 296, 13, C.ink, { width: 190 });
+
+  doc.text(f, 'Label teks', 'TAMPILAN TEKS', 24, 346, 10.5, C.muted2, { weight: 'Bold', tracking: 12, width: 160 });
+  const modes = [['Arab', 16, 362, true], ['Terjemahan', 129, 362, false], ['Transliterasi', 16, 395, false], ['Arti perkata', 129, 395, false]];
+  modes.forEach(([label, x, y, active]) => {
+    const isActive = showWords ? label === 'Arti perkata' : active;
+    doc.rect(f, `Mode ${label}`, x, y, 113, 30, isActive ? C.green : C.panel2, { radius: 8, stroke: isActive ? C.green : C.line });
+    doc.text(f, `Mode ${label} label`, label, x + 11, y + 8, 12, isActive ? hex('#06210F') : C.muted, { weight: 'SemiBold', width: 100 });
+  });
+
+  doc.rect(f, 'Tombol lirik', 16, 820, 232, 44, C.panel2, { radius: 10, stroke: C.line });
+  doc.text(f, 'Tombol lirik label', '⛶  Lirik layar penuh', 36, 833, 13, C.ink, { weight: 'SemiBold', width: 200 });
+  doc.text(f, 'Hint mini', 'F  lirik   ·   Spasi  putar', 24, 876, 11, C.muted2, { width: 220 });
+
+  /* ---------- TOPBAR ---------- */
+  doc.rect(f, 'Topbar', 264, 0, W - 264, 56, C.bg);
+  doc.rect(f, 'Topbar garis', 264, 55, W - 264, 1, C.line);
+  doc.text(f, 'Surah select', '1. Al-Fatihah', 288, 20, 13, C.ink, { weight: 'SemiBold', width: 170 });
+  doc.text(f, 'Pemisah', '/', 452, 20, 13, C.muted2, { width: 12 });
+  doc.text(f, 'Unit label', 'Halaman 2 / 604', 476, 20, 12.5, C.muted, { width: 180 });
+  doc.text(f, 'Unit prev', '‹', 1376, 16, 18, C.ink2, { width: 20 });
+  doc.text(f, 'Unit next', '›', 1408, 16, 18, C.ink2, { width: 20 });
+
+  /* ---------- COVER ---------- */
+  const cx = 490, cy = 200, cs = 310;
+  doc.frame(f, 'Cover', cx, cy, cs, cs, C.coverB, { radius: 16 });
+  doc.rect(f, 'Cover glow', cx + 150, cy - 60, 220, 220, rgba('#D8B25E', 0.07), { radius: 999 });
+  doc.rect(f, 'Cover glow 2', cx - 90, cy + 170, 240, 240, rgba('#4FB477', 0.08), { radius: 999 });
+  doc.rect(f, 'Cover nomor box', cx + 14, cy + 14, 44, 22, rgba('#000000', 0.22), { radius: 6, stroke: rgba('#FFFFFF', 0.22) });
+  doc.text(f, 'Cover nomor', '2:1', cx + 21, cy + 19, 11, rgba('#FFFFFF', 0.75), { weight: 'SemiBold', tracking: 6, width: 40 });
+  const cAr = 'البقرة';
+  const cArW = estWidth(cAr, 62, true);
+  doc.text(f, 'Cover arab', cAr, cx + (cs - cArW) / 2, cy + 118, 62, hex('#F3F8F2'), { font: 'Amiri', width: cArW + 12 });
+  doc.text(f, 'Cover caption', 'Al-Baqarah · Juz 1', cx + 16, cy + cs - 30, 11.5, rgba('#FFFFFF', 0.62), { width: 240 });
+
+  /* ---------- NOW PLAYING ---------- */
+  doc.text(f, 'Kicker', 'SEDANG DIPUTAR', 540, 528, 10.5, C.muted2, { weight: 'Bold', tracking: 14, width: 220 });
+  doc.text(f, 'Judul', 'Al-Baqarah · Ayat 1', 486, 550, 22, C.ink, { weight: 'Bold', width: 400 });
+  doc.text(f, 'Sub', 'Mishary Alafasy · Juz 1 · Hal. 2', 486, 588, 13, C.muted, { width: 400 });
+
+  if (showWords) {
+    const words = [['الٓمٓ', 'Alif lām mīm'], ['ذَٰلِكَ', 'itu'], ['ٱلْكِتَٰبُ', 'Kitab'], ['لَا', 'tidak'], ['رَيْبَ', 'keraguan']];
+    let wx = 486;
+    words.forEach(([ar, id], i) => {
+      const w = Math.max(74, estWidth(ar, 18, true) + 22);
+      doc.rect(f, `Kata ${i + 1}`, wx, 614, w, 52, i === 1 ? rgba('#4FB477', 0.16) : C.panel2, { radius: 9, stroke: i === 1 ? C.green : C.line });
+      doc.text(f, `Kata ${i + 1} arab`, ar, wx + 10, 620, 18, C.ink, { font: 'Amiri', width: w - 16 });
+      doc.text(f, `Kata ${i + 1} arti`, id, wx + 8, 646, 10, C.muted, { width: w - 12 });
+      wx += w + 7;
+    });
+  }
+
+  const progY = showWords ? 686 : 626;
+  doc.text(f, 'Waktu kini', '00:00', 356, progY - 3, 11.5, C.muted, { width: 44 });
+  doc.rect(f, 'Seek track', 410, progY + 3, 340, 4, C.panel3, { radius: 999 });
+  doc.rect(f, 'Seek isi', 410, progY + 3, 8, 4, C.green, { radius: 999 });
+  doc.text(f, 'Waktu total', '00:07', 760, progY - 3, 11.5, C.muted, { width: 50 });
+
+  const trY = progY + 44;
+  doc.text(f, 'Repeat', '⟲ 1×', 366, trY, 13, C.ink2, { weight: 'SemiBold', width: 70 });
+  doc.text(f, 'Prev', '⏮', 560, trY - 2, 17, C.ink2, { width: 26 });
+  doc.rect(f, 'Play', 611, trY - 14, 62, 62, C.green, { radius: 999 });
+  doc.text(f, 'Play icon', '❚❚', 630, trY + 6, 17, hex('#04150B'), { width: 28 });
+  doc.text(f, 'Next', '⏭', 698, trY - 2, 17, C.ink2, { width: 26 });
+  doc.text(f, 'Speed', '1×', 836, trY, 13, C.ink2, { weight: 'SemiBold', width: 30 });
+  doc.text(f, 'AB', 'A–B', 884, trY, 13, C.ink2, { weight: 'SemiBold', width: 40 });
+
+  const volY = trY + 54;
+  doc.text(f, 'Vol ikon kiri', '🔈', 548, volY - 2, 11, C.muted2, { width: 16 });
+  doc.rect(f, 'Vol track', 572, volY + 3, 150, 4, C.panel3, { radius: 999 });
+  doc.rect(f, 'Vol isi', 572, volY + 3, 150, 4, C.green, { radius: 999 });
+  doc.text(f, 'Vol ikon kanan', '🔊', 730, volY - 2, 11, C.muted2, { width: 16 });
+
+  /* ---------- ANTREAN ---------- */
+  const qx = 1010;
+  doc.rect(f, 'Panel antrean', qx, 56, W - qx, H - 56, C.panel);
+  doc.rect(f, 'Antrean garis', qx, 56, 1, H - 56, C.line);
+  doc.text(f, 'Judul antrean', 'Antrean', qx + 20, 72, 14, C.ink, { weight: 'Bold', width: 120 });
+  doc.text(f, 'Meta antrean', '5 ayat · Halaman 2 / 604', qx + 200, 75, 11.5, C.muted2, { width: 210 });
+  doc.rect(f, 'Antrean header garis', qx, 100, W - qx, 1, C.lineSoft);
+
+  const tracks = [
+    { n: '1', ar: 'الٓمٓ', sub: 'Alif Lām Mīm.', dur: '00:07', cur: true },
+    { n: '2', ar: 'ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ فِيهِ هُدًى', sub: 'Kitab (Al-Qur’an) ini tidak ada keraguan padanya; petun…', dur: '00:08' },
+    { n: '3', ar: 'ٱلَّذِينَ يُؤْمِنُونَ بِٱلْغَيْبِ وَيُقِيمُونَ', sub: '(Yaitu) mereka yang beriman kepada yang gaib, mela…', dur: '00:11' },
+    { n: '4', ar: 'وَٱلَّذِينَ يُؤْمِنُونَ بِمَا أُنزِلَ إِلَيْكَ', sub: 'dan mereka beriman kepada (Alquran) yang diturunk…', dur: '00:15' },
+    { n: '5', ar: 'أُو۟لَٰٓئِكَ عَلَىٰ هُدًى مِّن رَّبِّهِمْ', sub: 'Merekalah yang mendapat petunjuk dari Tuhannya, d…', dur: '00:11' },
+  ];
+  tracks.forEach((t, i) => {
+    const y = 116 + i * 58;
+    if (t.cur) doc.rect(f, `Trek ${i + 1} aktif`, qx + 8, y - 8, W - qx - 19, 50, rgba('#4FB477', 0.12), { radius: 9, stroke: rgba('#4FB477', 0.35) });
+    doc.text(f, `Trek ${i + 1} nomor`, t.n, qx + 18, y + 8, 11.5, t.cur ? C.green : C.muted2, { width: 18 });
+    const arW = Math.min(300, estWidth(t.ar, 17, true));
+    doc.text(f, `Trek ${i + 1} arab`, t.ar, qx + 400 - arW, y, 17, C.ink, { font: 'Amiri', width: arW + 8 });
+    doc.text(f, `Trek ${i + 1} arti`, t.sub, qx + 44, y + 26, 11.5, C.muted, { width: 320 });
+    doc.text(f, `Trek ${i + 1} durasi`, t.dur, qx + 374, y + 8, 11, C.muted2, { width: 40 });
+  });
+
+  return f;
+}
+
+/* =========================================================
+   Frame 2 — Lirik layar penuh
+   ========================================================= */
+function frameLyric(doc, page, ox) {
+  const W = 1440, H = 900;
+  const f = doc.frame(page, 'Lirik · Layar penuh', ox, 0, W, H, C.dark);
+
+  doc.rect(f, 'Glow atas', 0, 0, W, 420, rgba('#4FB477', 0.12));
+  doc.rect(f, 'Glow bawah', 880, 540, 560, 360, rgba('#D8B25E', 0.08));
+
+  doc.text(f, 'Label', 'AL-BAQARAH · AYAT 1 · JUZ 1', 38, 32, 12.5, hex('#9DBBA7'), { weight: 'SemiBold', tracking: 12, width: 420 });
+
+  doc.rect(f, 'Chip mode', 1224, 26, 96, 30, rgba('#FFFFFF', 0.06), { radius: 9, stroke: rgba('#FFFFFF', 0.14) });
+  doc.text(f, 'Chip mode label', 'Terjemahan', 1234, 34, 12, hex('#DCEAE0'), { weight: 'SemiBold', width: 84 });
+  doc.rect(f, 'Chip tutup', 1330, 26, 72, 30, rgba('#FFFFFF', 0.06), { radius: 9, stroke: rgba('#FFFFFF', 0.14) });
+  doc.text(f, 'Chip tutup label', 'Tutup ✕', 1339, 34, 12, hex('#DCEAE0'), { weight: 'SemiBold', width: 64 });
+
+  const prevAr = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ';
+  const nextAr = 'ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ فِيهِ هُدًى لِّلْمُتَّقِينَ';
+  const pw = estWidth(prevAr, 30, true), nw = estWidth(nextAr, 30, true);
+  doc.text(f, 'Ayat sebelumnya', prevAr, W / 2 - pw / 2, 210, 30, rgba('#E2F0E5', 0.32), { font: 'Amiri', width: pw + 10 });
+  doc.text(f, 'Ayat berikutnya', nextAr, W / 2 - nw / 2, 620, 30, rgba('#E2F0E5', 0.32), { font: 'Amiri', width: nw + 10 });
+
+  const curAr = 'الٓمٓ';
+  const cw = estWidth(curAr, 92, true);
+  doc.text(f, 'Ayat aktif', curAr, W / 2 - cw / 2, 340, 92, C.white, { font: 'Amiri', width: cw + 20 });
+
+  const tr = 'Alif Lām Mīm.';
+  const tw = estWidth(tr, 22, false);
+  doc.text(f, 'Terjemahan', tr, W / 2 - tw / 2, 500, 22, hex('#C9DCCF'), { width: tw + 10 });
+
+  doc.rect(f, 'Progress track', 38, 836, 1364, 5, rgba('#FFFFFF', 0.10), { radius: 999 });
+  doc.rect(f, 'Progress fill', 38, 836, 420, 5, C.greenSoft, { radius: 999 });
+
+  const hints = 'Spasi putar/jeda      ← → ayat      T mode teks      Esc keluar';
+  const hw = estWidth(hints, 12, false);
+  doc.text(f, 'Hints', hints, W / 2 - hw / 2, 858, 12, hex('#8AA694'), { width: hw + 20 });
+
+  return f;
+}
+
+/* ========================================================= */
+function main() {
+  const doc = new Doc('Al-Kalam Player');
+  const page = doc.page('Desain', C.bg);
+  framePlayer(doc, page, 0, { name: 'Pemutar · Gelap', mode: 'arab' });
+  frameLyric(doc, page, 1500);
+  framePlayer(doc, page, 3000, { name: 'Pemutar · Arti perkata', mode: 'perkata' });
+
+  const outDir = path.resolve(__dirname, '..', 'dist');
+  fs.mkdirSync(outDir, { recursive: true });
+  const json = JSON.stringify(doc.toJSON());
+  fs.writeFileSync(path.join(outDir, 'document.json'), json);
+  console.log(`document.json: ${json.length} byte, ${Object.keys(doc.nodes).length} node`);
+}
+
+main();

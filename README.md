@@ -1,0 +1,137 @@
+# Al-Kalam · Pemutar Qur'an
+
+> **Memorize the Qur'an without memorizing — just follow along.**
+
+Pemutar murattal Qur'an berbasis web (PWA) berbentuk **MP3 player**: panel *now playing*
+dengan cover, transport lengkap, dan **antrean** ayat di samping — plus mode **lirik layar
+penuh** ala MiniLyrics. Ayat berperan sebagai "track", surah/juz/halaman sebagai konteks
+album.
+
+![Pemutar](preview-playing.png)
+
+## Status
+
+Berjalan dan teruji: **14/14** pemeriksaan fungsional lulus lewat Chrome DevTools
+Protocol (`node tools/cdp-test.cjs`).
+
+## Menjalankan
+
+```bash
+node serve.cjs          # http://127.0.0.1:8787
+```
+
+Atau klik dua kali `start.cmd` (server + browser). Butuh Node.js; skrip memakai `.cjs`
+karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
+
+## Tampilan
+
+| Bagian | Isi |
+|---|---|
+| **Sidebar kiri** | brand, pustaka (per ayat / halaman / juz / setengah juz), pilihan qari, tampilan teks |
+| **Tengah** | cover prosedural (nama surah + nomor ayat), judul trek, qari · juz · halaman, progres, transport, volume |
+| **Kanan** | **Antrean**: nomor, potongan Arab, arti ringkas, durasi; baris aktif disorot & digulirkan |
+| **Lirik layar penuh** | ayat aktif besar, ayat lain redup, terjemahan/transliterasi/arti perkata, progres, hint |
+
+## Fitur
+
+| Kebutuhan | Status |
+|---|---|
+| Putar per **ayat** | ya — antrean 20 ayat, diperpanjang otomatis |
+| Putar per **halaman** (604) | ya |
+| Putar per **juz** (30) | ya — juz 1 = 148 ayat |
+| Putar **setengah juz** (hizb 1–60) | ya — hizb 1 = 81 ayat |
+| Antrean bergaya playlist + durasi trek | ya — durasi diambil dari metadata audio, dimuat hanya untuk baris terlihat |
+| Mode **Arab** / **arti** / **transliterasi** / **arti perkata** | ya — berlaku di antrean dan lirik |
+| **Lirik layar penuh** ala MiniLyrics | ya — Fullscreen API, menutup seluruh layar |
+| Ulang 1×/2×/3×/∞, laju 0.75–1.5×, rentang A–B, volume | ya |
+| Pilih qari (5 terverifikasi) | ya |
+| PWA (bisa dipasang, shell offline) | ya |
+
+### Pintasan
+
+| Tombol | Aksi |
+|---|---|
+| `Spasi` | putar / jeda |
+| `←` `→` | ayat sebelumnya / berikutnya |
+| `F` atau `L` | buka / tutup lirik layar penuh |
+| `T` | ganti mode teks (Arab → Terjemahan → Transliterasi → Perkata) |
+| `Esc` | keluar dari lirik |
+
+### Tautan langsung
+
+```
+/?page=42             halaman 42
+/?scope=juz&juz=3     juz 3
+/?scope=half&half=5   setengah juz (hizb) 5
+/?mode=perkata        mode arti perkata
+/#lirik               langsung buka lirik layar penuh
+```
+
+## Sumber data
+
+| Data | Sumber | Catatan |
+|---|---|---|
+| Teks Arab, arti perkata (Indonesia), transliterasi per kata, halaman/juz/hizb | `api.quran.com/api/v4` | `words=true&word_fields=text_uthmani,translation&language=id`; CORS `*` |
+| Terjemahan per ayat | quran.com `translations=33` | Kemenag; penanda `<sup>` dibuang |
+| Audio per ayat | `everyayah.com/data/<qari>/SSSAAA.mp3` | 5 folder diverifikasi |
+| Durasi trek | metadata `Audio` (`preload=metadata`) | header `Range` tidak dipakai karena kena preflight CORS |
+
+Cache: `localStorage` 7 hari untuk teks; durasi per qari disimpan terpisah.
+Permintaan 4xx tidak diulang; permintaan per-ayat dibatasi jumlah ayat surah.
+
+## Struktur
+
+```
+index.html            kerangka: sidebar · now playing · antrean · overlay lirik
+css/styles.css        tema gelap player (token warna, grid layout)
+js/api.js             data + cache + normalisasi ayat + URL audio
+js/player.js          mesin audio: antrean, ulang, laju, A–B, volume, prefetch
+js/render.js          baris antrean (track) + strip arti perkata
+js/lyric.js           tampilan lirik layar penuh
+js/app.js             state, navigasi, durasi lazy, keyboard, deep link, PWA
+serve.cjs             server statis lokal
+sw.js                 cache shell (bukan API/audio)
+tools/cdp-test.cjs    uji fungsional end-to-end (14 pemeriksaan)
+tools/build-figcraft.cjs   penyusun dokumen .figcraft
+tools/render-figcraft.cjs  renderer verifikasi .figcraft → PNG
+tools/make-icons.cjs  render ikon PWA presisi
+dist/                 .figcraft + document.json + frame-*.png
+```
+
+## Desain (FigCraft)
+
+`dist/al-kalam-player.figcraft` berisi 3 frame 1440×900:
+
+1. **Pemutar · Gelap** — sidebar, cover, now playing, transport, antrean.
+2. **Lirik · Layar penuh** — ayat aktif besar, terjemahan, progres, hint.
+3. **Pemutar · Arti perkata** — strip kata aktif di bawah judul trek.
+
+`.figcraft` adalah ZIP berisi `document.json` (skema `figcraft` v1) dan `thumbnail.png`.
+Dokumen disusun programatik (`tools/build-figcraft.cjs`) lalu **dirender sendiri** oleh
+`tools/render-figcraft.cjs` untuk memverifikasi geometri.
+
+> **Catatan jujur:** MCP FigCraft tidak terhubung di sesi ini, jadi file dibuat langsung
+> dari skema, bukan lewat FigCraft. Renderer verifikasi meniru subset properti yang
+> dipakai dan bukan pengganti renderer resmi — buka `.figcraft` di FigCraft untuk
+> memastikan tampilan final dan mengeditnya.
+
+## Batasan yang diketahui
+
+- **Sinkronisasi kata masih perkiraan** (proporsi panjang kata terhadap durasi ayat);
+  timing kata resmi tidak tersedia dari API.
+- **Durasi trek dimuat bertahap** — baris yang belum terlihat masih menampilkan `—`.
+- **Mushaf satu halaman per tampilan**; layout spread dua halaman belum dibuat meski
+  `line_number` sudah tersedia.
+- Tajwid, tafsir, dan unduh audio offline belum ada.
+- Audio selalu dari jaringan.
+
+## Verifikasi
+
+```bash
+node tools/cdp-test.cjs "http://127.0.0.1:8787/?page=2"
+```
+
+Memeriksa: antrean terender, teks Arab valid, URL audio, audio benar-benar berjalan,
+durasi trek terisi, strip arti perkata, lirik buka/tutup, pergantian mode,
+cakupan per ayat/juz/setengah juz, dan tidak ada error konsol.
+Hasil mesin: `tools/cdp-result.json`; tangkapan layar: `preview-*.png`.

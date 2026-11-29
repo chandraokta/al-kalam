@@ -1,0 +1,206 @@
+/* =========================================================
+   js/api.js — lapisan data Qur'an
+   Sumber: api.quran.com v4 (teks Arab, terjemahan Kemenag,
+   arti perkata bahasa Indonesia, transliterasi per kata)
+   Audio : everyayah.com (per ayat: SSSAAA.mp3)
+   ========================================================= */
+
+const BASE = 'https://api.quran.com/api/v4';
+const AUDIO_BASE = 'https://everyayah.com/data';
+const TTL_MS = 7 * 24 * 60 * 60 * 1000;   // cache lokal 7 hari
+const CACHE_PREFIX = 'alkalam:';
+
+/* ---- qari yang sudah diverifikasi tersedia di everyayah ---- */
+export const RECITERS = [
+  { id: 'alafasy',   label: 'Mishary Alafasy',      folder: 'Alafasy_128kbps' },
+  { id: 'husary',    label: 'Mahmoud Al-Husary',    folder: 'Husary_128kbps' },
+  { id: 'minshawy',  label: 'Al-Minshawi (murattal)', folder: 'Minshawy_Murattal_128kbps' },
+  { id: 'abdulbasit',label: 'Abdul Basit (murattal)', folder: 'Abdul_Basit_Murattal_192kbps' },
+  { id: 'shatri',    label: 'Abu Bakr Al-Shatri',   folder: 'Abu_Bakr_Ash-Shaatree_128kbps' },
+];
+
+/* ------------------------- cache ------------------------- */
+function cacheGet(key){
+  try{
+    const raw = localStorage.getItem(CACHE_PREFIX + key);
+    if(!raw) return null;
+    const obj = JSON.parse(raw);
+    if(!obj || (Date.now() - obj.t) > TTL_MS){ localStorage.removeItem(CACHE_PREFIX + key); return null; }
+    return obj.v;
+  }catch{ return null; }
+}
+function cacheSet(key, value){
+  try{
+    localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ t: Date.now(), v: value }));
+  }catch{
+    // kuota penuh: buang seluruh cache aplikasi lalu coba sekali lagi
+    try{
+      Object.keys(localStorage)
+        .filter(k => k.startsWith(CACHE_PREFIX))
+        .forEach(k => localStorage.removeItem(k));
+      localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ t: Date.now(), v: value }));
+    }catch{ /* abaikan: tetap jalan tanpa cache */ }
+  }
+}
+
+async function getJSON(url, tries = 2){
+  let lastErr;
+  for(let i = 0; i < tries; i++){
+    try{
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      if(!res.ok){
+        const err = new Error(`HTTP ${res.status} ${res.statusText}`);
+        err.status = res.status;
+        err.fatal = res.status >= 400 && res.status < 500;   // 4xx tidak diulang
+        throw err;
+      }
+      return await res.json();
+    }catch(err){
+      lastErr = err;
+      if(err.fatal) break;
+      if(i < tries - 1) await new Promise(r => setTimeout(r, 400 * (i + 1)));
+    }
+  }
+  throw lastErr;
+}
+
+/* Ambil semua halaman hasil (API membatasi per_page). */
+async function collect(pathWithQuery){
+  let page = 1, out = [], guard = 0;
+  while(guard++ < 40){
+    const sep = pathWithQuery.includes('?') ? '&' : '?';
+    const data = await getJSON(`${BASE}${pathWithQuery}${sep}per_page=50&page=${page}`);
+    out = out.concat(data.verses || []);
+    const next = data.pagination && data.pagination.next_page;
+    if(!next) break;
+    page = next;
+  }
+  return out;
+}
+
+/* --------------------- normalisasi ayat --------------------- */
+export function normalizeVerse(v){
+  const [surah, ayah] = String(v.verse_key).split(':').map(Number);
+  const words = (v.words || []).map(w => ({
+    arabic : w.text_uthmani || w.text || '',
+    id     : (w.translation && w.translation.text) || '',
+    tr     : (w.transliteration && w.transliteration.text) || '',
+    line   : w.line_number ?? null,
+    page   : w.page_number ?? null,
+    charType: w.char_type_name || 'word',
+  }))
+  // buang penanda akhir ayat (char_type "end"): nomor ayat sudah tampil sebagai badge
+  .filter(w => w.arabic && w.charType !== 'end');
+
+  // buang penanda catatan kaki (<sup ...>1</sup>) lalu sisa tag HTML
+  const translation = (v.translations || [])
+    .map(t => (t.text || '')
+      .replace(/<sup[^>]*>[\s\S]*?<\/sup>/gi, '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .trim())
+    .filter(Boolean)
+    .join(' ');
+
+  return {
+    key: v.verse_key,
+    surah, ayah,
+    arabic: (v.text_uthmani || words.map(w => w.arabic).join(' ')).trim(),
+    translation,
+    transliteration: words.map(w => w.tr).filter(Boolean).join(' '),
+    words,
+    page: v.page_number ?? null,
+    juz : v.juz_number ?? null,
+    hizb: v.hizb_number ?? null,
+    sajdah: v.sajdah_number ?? null,
+  };
+}
+
+const COMMON = 'fields=text_uthmani&words=true&word_fields=text_uthmani,translation&translations=33&language=id';
+
+/* ------------------------ publik ------------------------ */
+export async function getChapters(){
+  const hit = cacheGet('chapters');
+  if(hit) return hit;
+  const data = await getJSON(`${BASE}/chapters?language=id`);
+  const list = (data.chapters || []).map(c => ({
+    id: c.id,
+    name: c.name_simple,
+    arabic: c.name_arabic,
+    translated: (c.translated_name && c.translated_name.name) || c.name_simple,
+    verses: c.verses_count,
+    pages: c.pages,
+  }));
+  cacheSet('chapters', list);
+  return list;
+}
+
+export async function getByPage(page){
+  const key = `page:${page}`;
+  const hit = cacheGet(key);
+  if(hit) return hit;
+  const raw = await collect(`/verses/by_page/${page}?${COMMON}`);
+  const list = raw.map(normalizeVerse);
+  cacheSet(key, list);
+  return list;
+}
+
+export async function getByJuz(juz){
+  const key = `juz:${juz}`;
+  const hit = cacheGet(key);
+  if(hit) return hit;
+  const raw = await collect(`/verses/by_juz/${juz}?${COMMON}`);
+  const list = raw.map(normalizeVerse);
+  cacheSet(key, list);
+  return list;
+}
+
+/* setengah juz = 1 hizb (juz = 2 hizb) */
+export async function getByHizb(hizb){
+  const key = `hizb:${hizb}`;
+  const hit = cacheGet(key);
+  if(hit) return hit;
+  const juz = Math.ceil(hizb / 2);
+  const all = await getByJuz(juz);
+  const list = all.filter(v => v.hizb === hizb);
+  cacheSet(key, list);
+  return list;
+}
+
+export async function getByAyah(surah, ayah){
+  const key = `ayah:${surah}:${ayah}`;
+  const hit = cacheGet(key);
+  if(hit) return hit;
+  const data = await getJSON(`${BASE}/verses/by_key/${surah}:${ayah}?${COMMON}`);
+  const list = [normalizeVerse(data.verse)];
+  cacheSet(key, list);
+  return list;
+}
+
+/* Beberapa ayat sekaligus (untuk mode "per ayat" tanpa memuat 1 halaman penuh). */
+export async function getAyahRange(surah, from, to){
+  const list = [];
+  for(let a = from; a <= Math.min(to, from + 19); a++){
+    try{ list.push(...await getByAyah(surah, a)); }catch{ /* lewati ayat gagal */ }
+  }
+  return list;
+}
+
+/* -------------------------- audio -------------------------- */
+const pad3 = n => String(n).padStart(3, '0');
+
+export function audioUrlFor(verse, reciterId){
+  const rec = RECITERS.find(r => r.id === reciterId) || RECITERS[0];
+  return `${AUDIO_BASE}/${rec.folder}/${pad3(verse.surah)}${pad3(verse.ayah)}.mp3`;
+}
+
+/* ------------------------ utilitas ------------------------ */
+export function formatTime(sec){
+  if(!Number.isFinite(sec) || sec < 0) return '00:00';
+  const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+export const TOTAL_PAGES = 604;
+export const TOTAL_JUZ = 30;
+export const TOTAL_HIZB = 60;

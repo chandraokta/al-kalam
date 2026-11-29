@@ -1,0 +1,10 @@
+# artefak build/uji
+node_modules/
+dist/.chrome-*/
+tools/cdp-result.json
+*.log
+
+# sistem
+.DS_Store
+Thumbs.db
+desktop.ini

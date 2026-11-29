@@ -1,0 +1,500 @@
+/* =========================================================
+   js/app.js — state, pemuatan data, kontrol player, keyboard
+   ========================================================= */
+
+import {
+  getChapters, getByPage, getByJuz, getByHizb, getByAyah, getAyahRange,
+  audioUrlFor, RECITERS, formatTime, TOTAL_PAGES, TOTAL_JUZ, TOTAL_HIZB,
+} from './api.js';
+import { Player } from './player.js';
+import { renderQueue, markCurrent, setDuration, renderWordsStrip, markWord } from './render.js';
+import { LyricView } from './lyric.js';
+
+/* ----------------------------- DOM ----------------------------- */
+const $ = s => document.querySelector(s);
+const dom = {
+  surahSelect: $('#surahSelect'),
+  unitLabel: $('#unitLabel'),
+  btnPrevUnit: $('#btnPrevUnit'),
+  btnNextUnit: $('#btnNextUnit'),
+  btnLyric: $('#btnLyric'),
+  cover: $('#cover'),
+  coverArabic: $('#coverArabic'),
+  coverNum: $('#coverNum'),
+  coverCaption: $('#coverCaption'),
+  nowTitle: $('#nowTitle'),
+  nowSub: $('#nowSub'),
+  wordsStrip: $('#wordsStrip'),
+  queueList: $('#queueList'),
+  queueMeta: $('#queueMeta'),
+  reciterSelect: $('#reciterSelect'),
+  timeNow: $('#timeNow'),
+  timeTotal: $('#timeTotal'),
+  seek: $('#seek'),
+  volume: $('#volume'),
+  btnPlay: $('#btnPlay'),
+  btnPrev: $('#btnPrev'),
+  btnNext: $('#btnNext'),
+  btnRepeat: $('#btnRepeat'),
+  repeatLabel: $('#repeatLabel'),
+  btnSpeed: $('#btnSpeed'),
+  btnAb: $('#btnAb'),
+};
+
+const lyric = new LyricView({
+  overlay: $('#lyricOverlay'),
+  label: $('#lyricLabel'),
+  prev: $('#lyricPrev'),
+  current: $('#lyricCurrent'),
+  sub: $('#lyricSub'),
+  words: $('#lyricWords'),
+  next: $('#lyricNext'),
+  progress: $('#lyricProgress'),
+  modeBtn: $('#lyricMode'),
+  closeBtn: $('#lyricClose'),
+});
+
+const player = new Player();
+
+/* ---------------------------- state ---------------------------- */
+const saved = (() => {
+  try{ return JSON.parse(localStorage.getItem('alkalam:state') || '{}'); }catch{ return {}; }
+})();
+
+const state = {
+  scope: saved.scope || 'page',
+  mode: saved.mode || 'arab',
+  page: saved.page || 1,
+  juz: saved.juz || 1,
+  hizb: saved.hizb || 1,
+  surah: saved.surah || 1,
+  ayah: saved.ayah || 1,
+  reciter: saved.reciter || 'alafasy',
+  volume: typeof saved.volume === 'number' ? saved.volume : 1,
+  verses: [],
+  chapters: [],
+  loading: false,
+};
+
+function persist(){
+  const { scope, mode, page, juz, hizb, surah, ayah, reciter, volume } = state;
+  try{
+    localStorage.setItem('alkalam:state', JSON.stringify({ scope, mode, page, juz, hizb, surah, ayah, reciter, volume }));
+  }catch{ /* abaikan */ }
+}
+
+/* ------------------------- util tampilan ------------------------- */
+function toast(msg, ms = 3800){
+  let t = document.getElementById('toast');
+  if(!t){
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:#1B2A20;color:#E9F2EA;border:1px solid #2C4033;padding:10px 16px;border-radius:10px;font:13px/1.4 Inter,sans-serif;z-index:200;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:min(560px,90vw)';
+    document.body.append(t);
+  }
+  t.textContent = msg;
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.remove(), ms);
+}
+
+const chapterOf = id => state.chapters.find(c => c.id === id);
+const chapterName = id => chapterOf(id)?.name || `Surah ${id}`;
+const surahVerseCount = id => chapterOf(id)?.verses || 286;
+const reciterLabel = () => (RECITERS.find(r => r.id === state.reciter) || RECITERS[0]).label;
+
+function scopeLabel(){
+  switch(state.scope){
+    case 'page': return `Halaman ${state.page} / ${TOTAL_PAGES}`;
+    case 'juz' : return `Juz ${state.juz} / ${TOTAL_JUZ}`;
+    case 'half': return `Hizb ${state.hizb} / ${TOTAL_HIZB} (setengah juz)`;
+    default    : return `${chapterName(state.surah)} · ayat ${state.ayah}`;
+  }
+}
+
+/* ----------------------- cache durasi audio ----------------------- */
+const DUR_KEY = (rec, key) => `alkalam:dur:${rec}:${key}`;
+function cachedDuration(key){
+  try{
+    const raw = localStorage.getItem(DUR_KEY(state.reciter, key));
+    return raw ? Number(raw) || null : null;
+  }catch{ return null; }
+}
+function storeDuration(key, sec){
+  try{ localStorage.setItem(DUR_KEY(state.reciter, key), String(Math.round(sec))); }catch{}
+}
+const durationOf = key => cachedDuration(key);
+
+/* Durasi trek: ambil dari metadata audio (preload=metadata) — satu permintaan
+   ringan per baris yang terlihat, tanpa masalah CORS seperti header Range. */
+const durQueue = [];
+const durSeen = new Set();
+let durActive = 0;
+function requestDuration(verse){
+  if(!verse) return;
+  const key = verse.key;
+  if(cachedDuration(key) || durSeen.has(key) || durQueue.some(v => v.key === key)) return;
+  durQueue.push(verse);
+  pumpDurations();
+}
+function pumpDurations(){
+  while(durActive < 3 && durQueue.length){
+    const v = durQueue.shift();
+    const key = v.key;
+    if(cachedDuration(key) || durSeen.has(key)) continue;   // sudah ada / sudah dicoba
+    durSeen.add(key);
+    durActive += 1;
+
+    const audio = new Audio();
+    let settled = false;
+    const finish = sec => {
+      if(settled) return;
+      settled = true;
+      audio.src = '';
+      if(Number.isFinite(sec) && sec > 0){
+        storeDuration(key, sec);
+        setDuration(dom.queueList, key, sec);
+      }
+      durActive -= 1;
+      pumpDurations();
+    };
+    audio.preload = 'metadata';
+    audio.addEventListener('loadedmetadata', () => finish(audio.duration));
+    audio.addEventListener('error', () => finish(null));
+    setTimeout(() => finish(null), 9000);
+    audio.src = audioUrlFor(v, state.reciter);
+  }
+}
+
+let observer = null;
+function watchDurations(){
+  if(observer) observer.disconnect();
+  observer = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if(en.isIntersecting){
+        const key = en.target.dataset.key;
+        const v = state.verses.find(x => x.key === key);
+        if(v) requestDuration(v);
+      }
+    });
+  }, { root: dom.queueList, rootMargin: '120px' });
+
+  dom.queueList.querySelectorAll('.track').forEach(t => observer.observe(t));
+}
+
+/* ------------------------- muat data ------------------------- */
+let loadToken = 0;
+
+async function loadUnit({ autoplay = false, startKey = null } = {}){
+  const token = ++loadToken;
+  state.loading = true;
+  dom.queueList.innerHTML = '<div class="queue-empty">Memuat ayat…</div>';
+
+  try{
+    let verses = [];
+    if(state.scope === 'page')      verses = await getByPage(state.page);
+    else if(state.scope === 'juz')  verses = await getByJuz(state.juz);
+    else if(state.scope === 'half') verses = await getByHizb(state.hizb);
+    else                            verses = await getAyahRange(state.surah, state.ayah, Math.min(state.ayah + 19, surahVerseCount(state.surah)));
+
+    if(token !== loadToken) return;
+
+    if(!verses.length){
+      dom.queueList.innerHTML = '<div class="queue-empty">Tidak ada ayat pada cakupan ini.</div>';
+      return;
+    }
+
+    state.verses = verses;
+    let startIndex = 0;
+    if(startKey){
+      const i = verses.findIndex(v => v.key === startKey);
+      if(i >= 0) startIndex = i;
+    }else if(state.scope === 'ayah'){
+      const i = verses.findIndex(v => v.surah === state.surah && v.ayah === state.ayah);
+      if(i >= 0) startIndex = i;
+    }
+
+    drawQueue();
+    player.load(verses, startIndex, { autoplay });
+    updateNowPlaying(verses[startIndex] || verses[0]);
+    writeHash();
+  }catch(err){
+    if(token !== loadToken) return;
+    console.error(err);
+    dom.queueList.innerHTML = `<div class="queue-empty">Gagal memuat: ${String(err.message || err)}</div>`;
+    toast('Gagal memuat data Qur\'an. Periksa koneksi lalu coba lagi.');
+  }finally{
+    if(token === loadToken) state.loading = false;
+  }
+}
+
+function drawQueue(){
+  renderQueue(dom.queueList, state.verses, {
+    mode: state.mode,
+    currentKey: player.current?.key,
+    durationOf,
+    onPick: v => { player.goToKey(v.key); player.play(); },
+  });
+  watchDurations();
+  dom.queueMeta.textContent = `${state.verses.length} ayat · ${scopeLabel()}`;
+  dom.unitLabel.textContent = scopeLabel();
+}
+
+/* ---------------------- now playing + cover ---------------------- */
+function updateNowPlaying(v){
+  if(!v) return;
+  const ch = chapterOf(v.surah);
+  const name = chapterName(v.surah);
+
+  // dropdown surah mengikuti ayat yang sedang tampil (satu halaman bisa beda surah)
+  if(dom.surahSelect.value !== String(v.surah)) dom.surahSelect.value = String(v.surah);
+
+  dom.nowTitle.textContent = `${name} · Ayat ${v.ayah}`;
+  dom.nowSub.textContent = [reciterLabel(), `Juz ${v.juz ?? '—'}`, `Hal. ${v.page ?? '—'}`].join(' · ');
+
+  dom.cover.style.setProperty('--hue', String(100 + ((v.surah * 37) % 120)));
+  dom.coverArabic.textContent = ch?.arabic || '';
+  dom.coverNum.textContent = `${v.surah}:${v.ayah}`;
+  dom.coverCaption.textContent = `${name}${v.juz ? ` · Juz ${v.juz}` : ''}`;
+
+  if(state.mode === 'perkata'){
+    dom.wordsStrip.hidden = false;
+    renderWordsStrip(dom.wordsStrip, v, player.activeWordIndex());
+  }else{
+    dom.wordsStrip.hidden = true;
+    dom.wordsStrip.textContent = '';
+  }
+  dom.queueMeta.textContent = `${state.verses.length} ayat · ${scopeLabel()}`;
+}
+
+/* --------------------------- kontrol UI --------------------------- */
+function setScope(scope){
+  state.scope = scope;
+  document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === scope));
+  persist();
+  loadUnit();
+}
+
+function setMode(mode){
+  state.mode = mode;
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('is-active', b.dataset.mode === mode));
+  persist();
+  lyric.setMode(mode);
+  drawQueue();
+  if(player.current) updateNowPlaying(player.current);
+}
+
+function cycleRepeat(){
+  const order = [1, 2, 3, Infinity];
+  const i = order.indexOf(player.repeat);
+  player.setRepeat(order[(i + 1) % order.length]);
+  dom.repeatLabel.textContent = player.repeat === Infinity ? '∞' : `${player.repeat}×`;
+  dom.btnRepeat.classList.toggle('is-on', player.repeat > 1);
+}
+function cycleSpeed(){
+  const order = [0.75, 1, 1.25, 1.5];
+  const i = order.indexOf(player.speed);
+  player.setSpeed(order[(i + 1) % order.length]);
+  dom.btnSpeed.textContent = `${player.speed}×`;
+  dom.btnSpeed.classList.toggle('is-on', player.speed !== 1);
+}
+
+/* ---------------------------- pemutaran ---------------------------- */
+function onVerseChange(v){
+  if(!v) return;
+  updateNowPlaying(v);
+  markCurrent(dom.queueList, v.key, true);
+  const idx = state.verses.findIndex(x => x.key === v.key);
+  const prev = idx > 0 ? state.verses[idx - 1] : null;
+  const next = idx >= 0 && idx + 1 < state.verses.length ? state.verses[idx + 1] : null;
+  lyric.update({ ...v, surahName: chapterName(v.surah) }, { prevVerse: prev, nextVerse: next });
+  if(state.scope === 'ayah') maybeExtend(idx);
+}
+
+async function maybeExtend(idx){
+  if(idx < state.verses.length - 3) return;
+  const last = state.verses[state.verses.length - 1];
+  if(last.ayah >= surahVerseCount(last.surah)) return;
+  try{
+    const more = await getAyahRange(last.surah, last.ayah + 1, Math.min(last.ayah + 20, surahVerseCount(last.surah)));
+    if(more.length){
+      const queue = state.verses.concat(more);
+      state.verses = queue;
+      player.load(queue, player.index, { autoplay: false });
+      drawQueue();
+    }
+  }catch{ /* abaikan */ }
+}
+
+/* ------------------------------ event ------------------------------ */
+player.on('verse', onVerseChange);
+player.on('state', s => {
+  dom.btnPlay.textContent = s === 'playing' ? '❚❚' : '▶';
+  dom.btnPlay.setAttribute('aria-label', s === 'playing' ? 'Jeda' : 'Putar');
+  if(s === 'ended') dom.nowSub.textContent = 'Selesai — tekan putar untuk mengulang';
+});
+player.on('progress', p => {
+  dom.seek.value = String(Math.round(p.ratio * 1000));
+  dom.timeNow.textContent = formatTime(p.currentTime);
+  dom.timeTotal.textContent = formatTime(p.duration);
+  lyric.setProgress(p.ratio);
+  const wi = player.activeWordIndex();
+  if(state.mode === 'perkata') markWord(dom.wordsStrip, wi);
+  lyric.setWord(wi);
+  // durasi pasti dari metadata audio ayat aktif
+  if(p.duration > 0 && player.current){
+    const k = player.current.key;
+    if(!cachedDuration(k)) storeDuration(k, p.duration);
+  }
+});
+player.on('ab', ab => {
+  dom.btnAb.classList.toggle('is-on', ab.on);
+  dom.btnAb.textContent = ab.start == null ? 'A–B' : (ab.end == null ? 'A…' : 'A–B ✓');
+});
+
+document.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => setScope(b.dataset.scope)));
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+dom.btnPlay.addEventListener('click', () => player.toggle());
+dom.btnPrev.addEventListener('click', () => player.prev());
+dom.btnNext.addEventListener('click', () => player.next());
+dom.btnRepeat.addEventListener('click', cycleRepeat);
+dom.btnSpeed.addEventListener('click', cycleSpeed);
+dom.btnAb.addEventListener('click', () => player.markAb());
+dom.seek.addEventListener('input', e => player.seekRatio(Number(e.target.value) / 1000));
+dom.volume.addEventListener('input', e => {
+  state.volume = Number(e.target.value) / 100;
+  player.setVolume(state.volume);
+  persist();
+});
+
+dom.btnPrevUnit.addEventListener('click', () => {
+  if(state.scope === 'page'){ state.page = Math.max(1, state.page - 1); loadUnit(); }
+  else if(state.scope === 'juz'){ state.juz = state.juz - 1 < 1 ? TOTAL_JUZ : state.juz - 1; loadUnit(); }
+  else if(state.scope === 'half'){ state.hizb = state.hizb - 1 < 1 ? TOTAL_HIZB : state.hizb - 1; loadUnit(); }
+  else player.prev();
+});
+dom.btnNextUnit.addEventListener('click', () => {
+  if(state.scope === 'page'){ state.page = Math.min(TOTAL_PAGES, state.page + 1); loadUnit(); }
+  else if(state.scope === 'juz'){ state.juz = state.juz + 1 > TOTAL_JUZ ? 1 : state.juz + 1; loadUnit(); }
+  else if(state.scope === 'half'){ state.hizb = state.hizb + 1 > TOTAL_HIZB ? 1 : state.hizb + 1; loadUnit(); }
+  else player.next();
+});
+
+dom.surahSelect.addEventListener('change', () => {
+  state.surah = Number(dom.surahSelect.value);
+  state.ayah = 1;
+  state.scope = 'ayah';
+  document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === 'ayah'));
+  persist();
+  loadUnit({ autoplay: true });
+});
+
+dom.reciterSelect.addEventListener('change', () => {
+  state.reciter = dom.reciterSelect.value;
+  player.setReciter(state.reciter);
+  durSeen.clear();                   // durasi bisa berbeda per qari
+  persist();
+  drawQueue();
+  if(player.current) updateNowPlaying(player.current);
+});
+
+const toggleLyric = () => lyric.toggle();
+dom.btnLyric.addEventListener('click', toggleLyric);
+
+/* keyboard */
+document.addEventListener('keydown', e => {
+  const tag = (e.target.tagName || '').toLowerCase();
+  if(tag === 'input' || tag === 'select' || tag === 'textarea') return;
+
+  if(e.code === 'Space'){ e.preventDefault(); player.toggle(); return; }
+  if(e.key === 'ArrowRight'){ e.preventDefault(); player.next(); return; }
+  if(e.key === 'ArrowLeft'){ e.preventDefault(); player.prev(); return; }
+  if(e.key === 'f' || e.key === 'F' || e.key === 'l' || e.key === 'L'){ e.preventDefault(); toggleLyric(); return; }
+  if(e.key === 't' || e.key === 'T'){
+    e.preventDefault();
+    if(lyric.isOpen){ state.mode = lyric.cycleMode(); }
+    else {
+      const order = ['arab', 'arti', 'translit', 'perkata'];
+      setMode(order[(order.indexOf(state.mode) + 1) % order.length]);
+    }
+  }
+  if(e.key === 'Escape' && lyric.isOpen) lyric.hide();
+});
+
+/* ------------------------------ hash ------------------------------ */
+function writeHash(){
+  let h = '';
+  if(state.scope === 'page') h = `#p=${state.page}`;
+  else if(state.scope === 'juz') h = `#j=${state.juz}`;
+  else if(state.scope === 'half') h = `#h=${state.hizb}`;
+  else h = `#a=${state.surah}:${state.ayah}`;
+  history.replaceState(null, '', h);
+}
+function readHash(){
+  const m = location.hash.match(/^#(p|j|h|a)=(.+)$/);
+  if(!m) return;
+  const [, k, val] = m;
+  if(k === 'p'){ state.scope = 'page'; state.page = Math.min(TOTAL_PAGES, Math.max(1, Number(val) || 1)); }
+  if(k === 'j'){ state.scope = 'juz';  state.juz  = Math.min(TOTAL_JUZ, Math.max(1, Number(val) || 1)); }
+  if(k === 'h'){ state.scope = 'half'; state.hizb = Math.min(TOTAL_HIZB, Math.max(1, Number(val) || 1)); }
+  if(k === 'a'){ const [s, a] = String(val).split(':').map(Number); state.scope = 'ayah'; state.surah = s || 1; state.ayah = a || 1; }
+}
+
+/* ------------------------------ init ------------------------------ */
+async function init(){
+  const qp = new URLSearchParams(location.search);
+  if(['arab', 'arti', 'translit', 'perkata'].includes(qp.get('mode'))) state.mode = qp.get('mode');
+  if(['ayah', 'page', 'juz', 'half'].includes(qp.get('scope'))) state.scope = qp.get('scope');
+  if(qp.get('page')) state.page = Math.min(TOTAL_PAGES, Math.max(1, Number(qp.get('page')) || 1));
+  if(qp.get('juz'))  state.juz  = Math.min(TOTAL_JUZ, Math.max(1, Number(qp.get('juz')) || 1));
+  if(qp.get('half')) state.hizb = Math.min(TOTAL_HIZB, Math.max(1, Number(qp.get('half')) || 1));
+
+  document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === state.scope));
+  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('is-active', b.dataset.mode === state.mode));
+
+  // qari
+  RECITERS.forEach(r => {
+    const o = document.createElement('option');
+    o.value = r.id; o.textContent = r.label;
+    dom.reciterSelect.append(o);
+  });
+  dom.reciterSelect.value = state.reciter;
+  player.setReciter(state.reciter);
+
+  // volume
+  dom.volume.value = String(Math.round(state.volume * 100));
+  player.setVolume(state.volume);
+
+  dom.repeatLabel.textContent = '1×';
+  dom.btnSpeed.textContent = '1×';
+  dom.btnAb.textContent = 'A–B';
+
+  readHash();
+
+  try{
+    state.chapters = await getChapters();
+    state.chapters.forEach(c => {
+      const o = document.createElement('option');
+      o.value = String(c.id);
+      o.textContent = `${c.id}. ${c.name}`;
+      dom.surahSelect.append(o);
+    });
+    dom.surahSelect.value = String(state.surah);
+  }catch{ toast('Daftar surah gagal dimuat; navigasi per surah dinonaktifkan.'); }
+
+  await loadUnit();
+
+  if(location.hash.includes('lirik')) lyric.show();
+}
+
+init();
+
+/* PWA: cache shell agar bisa dibuka offline */
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* opsional */ });
+  });
+}
+
+/* handle diagnosa/uji */
+window.__alkalam = { player, state, lyric, setScope, setMode, loadUnit };

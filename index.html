@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Al-Kalam · Pemutar Qur'an</title>
+<meta name="description" content="Pemutar murattal Qur'an per ayat, halaman, juz, dan setengah juz, dengan lirik layar penuh dan arti perkata." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="manifest" href="manifest.webmanifest" />
+<meta name="theme-color" content="#0B0F0C" />
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" />
+<link rel="apple-touch-icon" href="icons/icon-192.png" />
+<link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ================= SIDEBAR ================= -->
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <div>
+        <div class="brand-name">Al-Kalam</div>
+        <div class="brand-tag">Qur'an Player</div>
+      </div>
+    </div>
+
+    <div class="lib">
+      <div class="lib-title">Pustaka</div>
+      <button class="lib-item is-active" data-scope="ayah">
+        <span class="li-ico">◍</span><span>Per ayat</span>
+      </button>
+      <button class="lib-item" data-scope="page">
+        <span class="li-ico">▤</span><span>Per halaman</span>
+      </button>
+      <button class="lib-item" data-scope="juz">
+        <span class="li-ico">▦</span><span>Per juz</span>
+      </button>
+      <button class="lib-item" data-scope="half">
+        <span class="li-ico">◫</span><span>Setengah juz</span>
+      </button>
+    </div>
+
+    <div class="field">
+      <label for="reciterSelect">Qari</label>
+      <select id="reciterSelect" class="select"></select>
+    </div>
+
+    <div class="field">
+      <label>Tampilan teks</label>
+      <div class="modes">
+        <button class="mode is-active" data-mode="arab">Arab</button>
+        <button class="mode" data-mode="arti">Terjemahan</button>
+        <button class="mode" data-mode="translit">Transliterasi</button>
+        <button class="mode" data-mode="perkata">Arti perkata</button>
+      </div>
+    </div>
+
+    <div class="sidebar-foot">
+      <button class="btn-lyric" id="btnLyric">⛶ Lirik layar penuh</button>
+      <div class="hint-mini"><kbd>F</kbd> lirik · <kbd>Spasi</kbd> putar</div>
+    </div>
+  </aside>
+
+  <!-- ================= UTAMA ================= -->
+  <main class="main">
+
+    <header class="topbar">
+      <div class="crumbs">
+        <select id="surahSelect" class="select select-flat" aria-label="Pilih surah"></select>
+        <span class="sep">/</span>
+        <span id="unitLabel" class="unit-label">Halaman 1 / 604</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="ghost" id="btnPrevUnit" title="Sebelumnya (←)">‹</button>
+        <button class="ghost" id="btnNextUnit" title="Berikutnya (→)">›</button>
+      </div>
+    </header>
+
+    <div class="main-body">
+
+      <!-- --- PANGGUNG NOW PLAYING --- -->
+      <section class="stage">
+        <div class="cover" id="cover" aria-hidden="true">
+          <div class="cover-glow"></div>
+          <div class="cover-pattern"></div>
+          <div class="cover-arabic" id="coverArabic">الفاتحة</div>
+          <div class="cover-num" id="coverNum">1</div>
+          <div class="cover-caption" id="coverCaption">Al-Fatihah</div>
+        </div>
+
+        <div class="now">
+          <div class="now-kicker" id="nowKicker">Sedang diputar</div>
+          <h1 class="now-title" id="nowTitle">—</h1>
+          <div class="now-sub" id="nowSub">Pilih cakupan lalu tekan putar</div>
+
+          <div class="words-strip" id="wordsStrip" hidden></div>
+
+          <div class="progress-row">
+            <span id="timeNow">00:00</span>
+            <input type="range" id="seek" class="seek" min="0" max="1000" value="0" step="1" aria-label="Posisi audio" />
+            <span id="timeTotal">00:00</span>
+          </div>
+
+          <div class="transport">
+            <button class="tbtn" id="btnRepeat" title="Ulang ayat">⟲ <b id="repeatLabel">1×</b></button>
+            <div class="transport-main">
+              <button class="tbtn" id="btnPrev" title="Ayat sebelumnya">⏮</button>
+              <button class="play" id="btnPlay" aria-label="Putar">▶</button>
+              <button class="tbtn" id="btnNext" title="Ayat berikutnya">⏭</button>
+            </div>
+            <div class="transport-right">
+              <button class="tbtn" id="btnSpeed" title="Kecepatan">1×</button>
+              <button class="tbtn" id="btnAb" title="Ulang rentang A–B">A–B</button>
+            </div>
+          </div>
+
+          <div class="volume-row">
+            <span aria-hidden="true">🔈</span>
+            <input type="range" id="volume" class="volume" min="0" max="100" value="100" aria-label="Volume" />
+            <span aria-hidden="true">🔊</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- --- ANTREAN --- -->
+      <aside class="queue">
+        <header class="queue-head">
+          <h2>Antrean</h2>
+          <span class="queue-meta" id="queueMeta">—</span>
+        </header>
+        <div class="queue-list" id="queueList" role="listbox" aria-label="Daftar ayat"></div>
+      </aside>
+
+    </div>
+  </main>
+</div>
+
+<!-- ================= LIRIK LAYAR PENUH ================= -->
+<div class="lyric-overlay" id="lyricOverlay" hidden>
+  <div class="lyric-bg" aria-hidden="true"></div>
+
+  <div class="lyric-top">
+    <div class="lyric-label" id="lyricLabel">—</div>
+    <div class="lyric-top-right">
+      <button class="chip-dark" id="lyricMode" title="Ganti mode teks (T)">Arab</button>
+      <button class="chip-dark" id="lyricClose" title="Keluar (Esc)">Tutup ✕</button>
+    </div>
+  </div>
+
+  <div class="lyric-body">
+    <div class="lyric-prev" id="lyricPrev" dir="rtl"></div>
+    <div class="lyric-current" id="lyricCurrent" dir="rtl"></div>
+    <div class="lyric-sub" id="lyricSub"></div>
+    <div class="lyric-words" id="lyricWords" hidden></div>
+    <div class="lyric-next" id="lyricNext" dir="rtl"></div>
+  </div>
+
+  <div class="lyric-bottom">
+    <div class="lyric-progress"><div class="lyric-progress-fill" id="lyricProgress"></div></div>
+    <div class="lyric-hints">
+      <span><kbd>Spasi</kbd> putar/jeda</span>
+      <span><kbd>←</kbd><kbd>→</kbd> ayat</span>
+      <span><kbd>T</kbd> mode teks</span>
+      <span><kbd>Esc</kbd> keluar</span>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
