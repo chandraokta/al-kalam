@@ -19,6 +19,11 @@ const $ = s => document.querySelector(s);
 const dom = {
   surahSelect: $('#surahSelect'),
   unitLabel: $('#unitLabel'),
+  unitKind: $('#unitKind'),
+  unitSelect: $('#unitSelect'),
+  unitTotal: $('#unitTotal'),
+  prevLabel: $('#prevLabel'),
+  nextLabel: $('#nextLabel'),
   btnPrevUnit: $('#btnPrevUnit'),
   btnNextUnit: $('#btnNextUnit'),
   btnLyric: $('#btnLyric'),
@@ -144,6 +149,58 @@ function scopeLabel(){
     case 'half': return `Hizb ${state.hizb} / ${TOTAL_HIZB} (setengah juz)`;
     default    : return `${chapterName(state.surah)} · ayat ${state.ayah}`;
   }
+}
+
+/* ------------------- pemilih satuan + label tombol ------------------- */
+const UNIT_TEXT = {
+  page: { kind: 'Halaman', prev: 'Halaman sebelumnya', next: 'Halaman berikutnya' },
+  juz : { kind: 'Juz',     prev: 'Juz sebelumnya',     next: 'Juz berikutnya' },
+  half: { kind: 'Setengah juz', prev: 'Setengah juz sebelumnya', next: 'Setengah juz berikutnya' },
+  ayah: { kind: 'Ayat',    prev: 'Ayat sebelumnya',    next: 'Ayat berikutnya' },
+};
+
+let unitSig = '';
+
+function unitTotal(){
+  if(state.scope === 'page') return TOTAL_PAGES;
+  if(state.scope === 'juz')  return TOTAL_JUZ;
+  if(state.scope === 'half') return TOTAL_HIZB;
+  return surahVerseCount(state.surah);
+}
+
+function unitValue(){
+  if(state.scope === 'page') return state.page;
+  if(state.scope === 'juz')  return state.juz;
+  if(state.scope === 'half') return state.hizb;
+  return player.current?.ayah ?? state.ayah;
+}
+
+/* Membangun ulang daftar pilihan hanya saat cakupan/jumlah berubah. */
+function syncUnitControls(){
+  const text = UNIT_TEXT[state.scope] || UNIT_TEXT.page;
+  const total = Math.max(1, unitTotal());
+  const value = Math.min(total, Math.max(1, Number(unitValue()) || 1));
+  const sig = `${state.scope}|${total}`;
+
+  if(sig !== unitSig){
+    unitSig = sig;
+    dom.unitKind.textContent = text.kind;
+    dom.unitTotal.textContent = `dari ${total}`;
+    dom.unitSelect.textContent = '';
+    for(let i = 1; i <= total; i++){
+      const o = document.createElement('option');
+      o.value = String(i);
+      o.textContent = String(i);
+      dom.unitSelect.append(o);
+    }
+  }
+
+  dom.unitSelect.value = String(value);
+  dom.prevLabel.textContent = text.prev;
+  dom.nextLabel.textContent = text.next;
+  dom.btnPrevUnit.title = `${text.prev} (←)`;
+  dom.btnNextUnit.title = `${text.next} (→)`;
+  dom.unitLabel.textContent = `${text.kind} ${value} / ${total}`;
 }
 
 /* ----------------------- cache durasi audio ----------------------- */
@@ -301,6 +358,7 @@ function updateNowPlaying(v){
     dom.wordsStrip.textContent = '';
   }
   dom.queueMeta.textContent = `${state.verses.length} ayat · ${scopeLabel()}`;
+  syncUnitControls();
 }
 
 /* ---------------------- panel metode hafalan ---------------------- */
@@ -438,6 +496,7 @@ function setScope(scope){
   state.scope = scope;
   document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === scope));
   persist();
+  syncUnitControls();
   loadUnit();
 }
 
@@ -545,6 +604,15 @@ dom.btnNextUnit.addEventListener('click', () => {
   else if(state.scope === 'juz'){ state.juz = state.juz + 1 > TOTAL_JUZ ? 1 : state.juz + 1; loadUnit(); }
   else if(state.scope === 'half'){ state.hizb = state.hizb + 1 > TOTAL_HIZB ? 1 : state.hizb + 1; loadUnit(); }
   else player.next();
+});
+
+dom.unitSelect.addEventListener('change', () => {
+  const n = Number(dom.unitSelect.value) || 1;
+  if(state.scope === 'page'){ state.page = n; loadUnit(); }
+  else if(state.scope === 'juz'){ state.juz = n; loadUnit(); }
+  else if(state.scope === 'half'){ state.hizb = n; loadUnit(); }
+  else { state.ayah = n; loadUnit({ autoplay: true }); }
+  persist();
 });
 
 dom.surahSelect.addEventListener('change', () => {
@@ -660,6 +728,7 @@ async function init(){
   dom.btnAb.textContent = 'A–B';
 
   readHash();
+  syncUnitControls();
 
   try{
     state.chapters = await getChapters();

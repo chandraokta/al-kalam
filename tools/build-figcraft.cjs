@@ -154,11 +154,15 @@ function framePlayer(doc, page, ox, opts = {}) {
   /* ---------- TOPBAR ---------- */
   doc.rect(f, 'Topbar', 264, 0, W - 264, 56, C.bg);
   doc.rect(f, 'Topbar garis', 264, 55, W - 264, 1, C.line);
-  doc.text(f, 'Surah select', '1. Al-Fatihah', 288, 20, 13, C.ink, { weight: 'SemiBold', width: 170 });
+  doc.text(f, 'Surah select', '2. Al-Baqarah', 288, 20, 13, C.ink, { weight: 'SemiBold', width: 170 });
   doc.text(f, 'Pemisah', '/', 452, 20, 13, C.muted2, { width: 12 });
-  doc.text(f, 'Unit label', 'Halaman 2 / 604', 476, 20, 12.5, C.muted, { width: 180 });
-  doc.text(f, 'Unit prev', '‹', 1376, 16, 18, C.ink2, { width: 20 });
-  doc.text(f, 'Unit next', '›', 1408, 16, 18, C.ink2, { width: 20 });
+  doc.text(f, 'Unit kind', 'HALAMAN', 474, 21, 10.5, C.muted2, { weight: 'Bold', tracking: 10, width: 80 });
+  doc.text(f, 'Unit value', '2', 552, 19, 13, C.ink, { weight: 'SemiBold', width: 24 });
+  doc.text(f, 'Unit total', 'dari 604', 580, 21, 12, C.muted2, { width: 80 });
+  doc.rect(f, 'Nav prev btn', 1120, 13, 148, 32, C.panel2, { radius: 9, stroke: C.line });
+  doc.text(f, 'Nav prev text', '‹ Halaman sebelumnya', 1132, 22, 12, C.ink2, { weight: 'SemiBold', width: 130 });
+  doc.rect(f, 'Nav next btn', 1276, 13, 146, 32, C.panel2, { radius: 9, stroke: C.line });
+  doc.text(f, 'Nav next text', 'Halaman berikutnya ›', 1286, 22, 12, C.ink2, { weight: 'SemiBold', width: 130 });
 
   /* ---------- COVER ---------- */
   const cx = 490, cy = 200, cs = 310;

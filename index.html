@@ -77,12 +77,21 @@
       <div class="crumbs">
         <select id="surahSelect" class="select select-flat" aria-label="Pilih surah"></select>
         <span class="sep">/</span>
-        <span id="unitLabel" class="unit-label">Halaman 1 / 604</span>
+        <div class="unit-picker">
+          <span class="unit-kind" id="unitKind">Halaman</span>
+          <select id="unitSelect" class="select select-flat unit-select" aria-label="Pilih nomor"></select>
+          <span class="unit-total" id="unitTotal">dari 604</span>
+        </div>
+        <span id="unitLabel" class="sr-only">Halaman 1 / 604</span>
       </div>
       <div class="topbar-actions">
         <button class="haf-chip" id="hafChip" hidden>Hafalan</button>
-        <button class="ghost" id="btnPrevUnit" title="Sebelumnya (←)">‹</button>
-        <button class="ghost" id="btnNextUnit" title="Berikutnya (→)">›</button>
+        <button class="nav-btn" id="btnPrevUnit">
+          <span class="nav-arrow">‹</span><span class="nav-text" id="prevLabel">Sebelumnya</span>
+        </button>
+        <button class="nav-btn" id="btnNextUnit">
+          <span class="nav-text" id="nextLabel">Berikutnya</span><span class="nav-arrow">›</span>
+        </button>
       </div>
     </header>
 

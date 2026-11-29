@@ -16,6 +16,8 @@ export class LyricView {
     this.refs = refs;          // { overlay, label, prev, current, sub, words, next, progress, modeBtn, closeBtn }
     this.open = false;
     this.mode = 'arab';
+    this._key = null;          // ayat yang sedang dirender sebagai span kata
+    this._spans = [];
     this._onFullscreenChange = () => {
       // pengguna keluar fullscreen lewat Esc/F11 → tutup overlay
       if(this.open && !document.fullscreenElement) this.hide();
@@ -76,9 +78,10 @@ export class LyricView {
 
     this.refs.label.textContent = `${verse.surahName || `Surah ${verse.surah}`} · ayat ${verse.ayah}${verse.juz ? ` · Juz ${verse.juz}` : ''}`;
 
-    // ayat aktif
-    if(opts.force || this.refs.current.textContent !== verse.arabic){
-      this.refs.current.textContent = verse.arabic;
+    // ayat aktif — dipecah per kata agar bisa disorot satu-satu
+    if(opts.force || this._key !== verse.key){
+      this._renderCurrent(verse);
+      this._key = verse.key;
     }
 
     // ayat sebelum / sesudah
@@ -125,8 +128,42 @@ export class LyricView {
     });
   }
 
+  /* Pecah ayat menjadi span per kata (dasar sorotan kata). */
+  _renderCurrent(verse){
+    const box = this.refs.current;
+    box.textContent = '';
+    this._spans = [];
+
+    const words = Array.isArray(verse.words) ? verse.words : null;
+    if(!words || !words.length){
+      box.textContent = verse.arabic;
+      return;
+    }
+    words.forEach(w => {
+      const s = document.createElement('span');
+      s.className = 'lw';
+      s.textContent = w.arabic + ' ';
+      box.append(s);
+      this._spans.push(s);
+    });
+  }
+
   setWord(index){
-    if(!this.open || this.mode !== 'perkata') return;
+    if(!this.open) return;
+
+    // sorotan kata pada baris Arab (semua mode)
+    if(this._spans.length){
+      this._spans.forEach((el, i) => {
+        el.classList.toggle('is-active', i === index);
+        el.classList.toggle('is-past', index >= 0 && i < index);
+      });
+    }
+
+    // chip arti perkata
+    if(this.mode === 'perkata') this._markChip(index);
+  }
+
+  _markChip(index){
     const chips = this.refs.words.querySelectorAll('.word');
     chips.forEach(c => c.classList.remove('is-active'));
     const t = chips[index];

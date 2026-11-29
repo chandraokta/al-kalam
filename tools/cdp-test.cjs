@@ -113,6 +113,16 @@ async function main() {
     check('teks Arab terisi', /[\u0600-\u06FF]/.test(arabic), arabic);
     await cdp.shot(path.join(OUT, 'preview-main.png'));
 
+    // label tombol + pemilih halaman (mode halaman)
+    const pageUI = await cdp.eval(`(() => ({
+      prev: document.getElementById('prevLabel').textContent,
+      next: document.getElementById('nextLabel').textContent,
+      options: document.getElementById('unitSelect').options.length,
+      kind: document.getElementById('unitKind').textContent,
+    }))()`);
+    check('label tombol & pemilih halaman', pageUI && /Halaman sebelumnya/.test(pageUI.prev)
+      && /Halaman berikutnya/.test(pageUI.next) && pageUI.options === 604, JSON.stringify(pageUI));
+
     // audio src sesuai qari + koordinat surah:ayat
     const src = await cdp.eval(`window.__alkalam?.player?.audio?.src || ''`);
     check('sumber audio benar', /everyayah\.com\/data\/Alafasy_128kbps\/002001\.mp3$/.test(src), src);
@@ -139,6 +149,16 @@ async function main() {
     }
     check('durasi trek terisi', durOk, durSample || 'semua "—"');
 
+    // pemilihan halaman langsung (604 pilihan) → lompat ke halaman 3
+    await cdp.eval(`(() => {
+      const s = document.getElementById('unitSelect');
+      s.value = '3';
+      s.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await sleep(4000);
+    const jumped = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, tracks: document.querySelectorAll('.track').length })`);
+    check('pemilihan halaman melompat ke halaman 3', /Halaman 3/.test(jumped.label) && jumped.tracks > 0, JSON.stringify(jumped));
+
     await cdp.shot(path.join(OUT, 'preview-playing.png'));
 
     // mode perkata: strip kata di panel now playing
@@ -148,12 +168,37 @@ async function main() {
     check('arti perkata tampil', words && words.n > 0 && words.hidden === false, JSON.stringify(words));
     await cdp.shot(path.join(OUT, 'preview-perkata.png'));
 
+    // pilih ayat panjang agar sorotan kata teruji, lalu buka lirik
+    await cdp.eval(`(() => {
+      const h = window.__alkalam;
+      const idx = h.state.verses.findIndex(v => v.words.length > 5);
+      if(idx >= 0) h.player.goToIndex(idx, true);
+    })()`);
+    await sleep(1500);
+
     // buka lirik layar penuh dengan tombol F
     await cdp.eval(`document.body.focus()`);
     await cdp.key('f', 'KeyF', 70);
     await sleep(900);
     const overlay = await cdp.eval(`(() => { const o = document.getElementById('lyricOverlay'); return { hidden: o.hidden, cur: document.getElementById('lyricCurrent').textContent.slice(0,30) }; })()`);
     check('lirik layar penuh terbuka', overlay && overlay.hidden === false && overlay.cur.length > 0, JSON.stringify(overlay));
+
+    // sorotan tiap kata yang diucapkan
+    await cdp.eval(`window.__alkalam.player.play()`);
+    let wordHl = null;
+    for (let i = 0; i < 14; i++) {
+      wordHl = await cdp.eval(`(() => {
+        const spans = document.querySelectorAll('#lyricCurrent .lw');
+        return {
+          total: spans.length,
+          active: document.querySelectorAll('#lyricCurrent .lw.is-active').length,
+          past: document.querySelectorAll('#lyricCurrent .lw.is-past').length,
+        };
+      })()`);
+      if (wordHl && wordHl.active === 1 && wordHl.past >= 1) break;
+      await sleep(700);
+    }
+    check('sorotan kata di lirik', wordHl && wordHl.total > 5 && wordHl.active === 1 && wordHl.past >= 1, JSON.stringify(wordHl));
 
     await sleep(400);
     await cdp.shot(path.join(OUT, 'preview-lyric.png'));
@@ -188,18 +233,22 @@ async function main() {
     await sleep(2500);
     const juzInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: document.querySelectorAll('.track').length })`);
     check('cakupan per juz', juzInfo && juzInfo.verses > 0 && /Juz/.test(juzInfo.label), JSON.stringify(juzInfo));
+    const juzNav = await cdp.eval(`({ prev: document.getElementById('prevLabel').textContent, options: document.getElementById('unitSelect').options.length })`);
+    check('label & pemilih juz', /Juz sebelumnya/.test(juzNav.prev) && juzNav.options === 30, JSON.stringify(juzNav));
 
     // scope: setengah juz (hizb)
     await cdp.eval(`document.querySelector('[data-scope="half"]').click()`);
     await sleep(2500);
     const halfInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: document.querySelectorAll('.track').length })`);
-    check('cakupan setengah juz', halfInfo && halfInfo.verses > 0 && /Hizb/i.test(halfInfo.label), JSON.stringify(halfInfo));
+    check('cakupan setengah juz', halfInfo && halfInfo.verses > 0 && /Setengah juz/i.test(halfInfo.label), JSON.stringify(halfInfo));
 
     // scope: per ayat
     await cdp.eval(`document.querySelector('[data-scope="ayah"]').click()`);
     await sleep(4000);
     const ayahInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: document.querySelectorAll('.track').length, audio: window.__alkalam.player.audio.src })`);
-    check('cakupan per ayat', ayahInfo && ayahInfo.verses > 0 && /ayat/.test(ayahInfo.label), JSON.stringify(ayahInfo));
+    check('cakupan per ayat', ayahInfo && ayahInfo.verses > 0 && /ayat/i.test(ayahInfo.label), JSON.stringify(ayahInfo));
+    const ayahNav = await cdp.eval(`({ prev: document.getElementById('prevLabel').textContent, next: document.getElementById('nextLabel').textContent })`);
+    check('label tombol per ayat', /Ayat sebelumnya/.test(ayahNav.prev) && /Ayat berikutnya/.test(ayahNav.next), JSON.stringify(ayahNav));
 
     /* ---------------- metode hafalan ---------------- */
 

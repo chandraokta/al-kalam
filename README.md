@@ -30,7 +30,7 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | **Sidebar kiri** | brand, pustaka (per ayat / halaman / juz / setengah juz), pilihan qari, tampilan teks |
 | **Tengah** | cover prosedural (nama surah + nomor ayat), judul trek, qari · juz · halaman, progres, transport, volume |
 | **Kanan** | **Antrean**: nomor, potongan Arab, arti ringkas, durasi; baris aktif disorot & digulirkan |
-| **Lirik layar penuh** | ayat aktif besar, ayat lain redup, terjemahan/transliterasi/arti perkata, progres, hint |
+| **Lirik layar penuh** | ayat aktif besar dipecah per kata dengan sorotan karaoke, ayat lain redup, terjemahan/transliterasi/arti perkata, progres, hint |
 
 ## Fitur
 
@@ -43,7 +43,9 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | Antrean bergaya playlist + durasi trek | ya — durasi diambil dari metadata audio, dimuat hanya untuk baris terlihat |
 | Mode **Arab** / **arti** / **transliterasi** / **arti perkata** | ya — berlaku di antrean dan lirik |
 | **Lirik layar penuh** ala MiniLyrics | ya — Fullscreen API, menutup seluruh layar |
+| **Sorotan kata** di lirik | ya — kata yang sedang diucapkan menyala (kata lewat = emas) |
 | **Metode hafalan** (program ulangan) | ya — langkah ayat → gabungan → seluruh rentang, N putaran, resume |
+| Navigasi berlabel + pemilih nomor | ya — tombol "Halaman/Ayat/Juz sebelumnya", pemilih 1–604 / 1–30 / 1–60 |
 | Ulang 1×/2×/3×/∞, laju 0.75–1.5×, rentang A–B, volume | ya |
 | Pilih qari (5 terverifikasi) | ya |
 | PWA (bisa dipasang, shell offline) | ya |
