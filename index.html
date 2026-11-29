@@ -59,6 +59,11 @@
       </div>
     </div>
 
+    <button class="btn-hafalan" id="btnHafalan">
+      <span class="bh-ico">◎</span>
+      <span class="bh-text">Hafalan<small>program ulangan</small></span>
+    </button>
+
     <div class="sidebar-foot">
       <button class="btn-lyric" id="btnLyric">⛶ Lirik layar penuh</button>
       <div class="hint-mini"><kbd>F</kbd> lirik · <kbd>Spasi</kbd> putar</div>
@@ -75,6 +80,7 @@
         <span id="unitLabel" class="unit-label">Halaman 1 / 604</span>
       </div>
       <div class="topbar-actions">
+        <button class="haf-chip" id="hafChip" hidden>Hafalan</button>
         <button class="ghost" id="btnPrevUnit" title="Sebelumnya (←)">‹</button>
         <button class="ghost" id="btnNextUnit" title="Berikutnya (→)">›</button>
       </div>
@@ -137,6 +143,59 @@
 
     </div>
   </main>
+</div>
+
+<!-- ================= PANEL HAFALAN ================= -->
+<div class="sheet" id="hafalanSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="hafTitle">
+    <header class="sheet-head">
+      <div>
+        <div class="sheet-kicker">Metode hafalan</div>
+        <h2 id="hafTitle">Susun program ulangan</h2>
+      </div>
+      <button class="ghost" id="hafClose" title="Tutup">✕</button>
+    </header>
+
+    <div class="haf-target" id="hafTarget">—</div>
+
+    <div class="haf-settings" id="hafSettings">
+      <label class="haf-field">Kelompok
+        <select id="hafGroup" class="select"></select>
+      </label>
+      <label class="haf-field">Ulangan per langkah
+        <select id="hafRepeat" class="select"></select>
+      </label>
+    </div>
+
+    <div class="haf-preview" id="hafPreview">
+      <div class="haf-steps-head">
+        <span id="hafStepsCount">0 langkah</span>
+        <span id="hafEstimate">≈ —</span>
+      </div>
+      <ol class="haf-steps" id="hafSteps"></ol>
+    </div>
+
+    <div class="haf-run" id="hafRun" hidden>
+      <div class="haf-run-line">
+        <span id="hafStepCounter">Langkah 1 / 1</span>
+        <span id="hafListenCounter">putaran 0 / 20</span>
+      </div>
+      <div class="haf-bar"><div id="hafBar"></div></div>
+      <div class="haf-now" id="hafNow">—</div>
+      <div class="haf-controls">
+        <button class="haf-btn" id="hafToggle">Jeda</button>
+        <button class="haf-btn" id="hafRestart">Ulang langkah</button>
+        <button class="haf-btn" id="hafNext">Langkah berikutnya</button>
+        <button class="haf-btn haf-btn-quiet" id="hafStop">Selesai</button>
+      </div>
+      <div class="haf-hint"><kbd>Shift</kbd>+<kbd>Spasi</kbd> langkah berikutnya · <kbd>Spasi</kbd> jeda/lanjut</div>
+    </div>
+
+    <footer class="sheet-foot">
+      <button class="haf-btn haf-btn-quiet" id="hafResume" hidden>Lanjutkan sesi</button>
+      <button class="btn-primary" id="hafStart">Mulai hafalan</button>
+    </footer>
+  </div>
 </div>
 
 <!-- ================= LIRIK LAYAR PENUH ================= -->

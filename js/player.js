@@ -17,6 +17,7 @@ export class Player {
     this._played = 0;           // berapa kali ayat aktif sudah diputar
     this.speed = 1;
     this.ab = { start: null, end: null, on: false };
+    this.range = null;           // { start, end } — dipakai mode hafalan
     this.state = 'idle';        // idle | loading | playing | paused | ended
     this._prefetch = new Map();
     this._listeners = new Map();
@@ -122,6 +123,12 @@ export class Player {
   }
 
   _safeNext(){
+    // batas langkah hafalan: berhenti di ujung rentang, jangan lanjut
+    if(this.range && this.index >= this.range.end){
+      this._setState('ended');
+      this._emit('range-end', { index: this.index });
+      return;
+    }
     if(this.ab.on && this.ab.start != null && this.ab.end != null && this.index >= this.ab.end){
       this._goTo(this.ab.start);
       return;
@@ -135,6 +142,20 @@ export class Player {
     this._goTo(nx);
   }
 
+  /* ---------------- rentang langkah (mode hafalan) ---------------- */
+  setRange(start, end){
+    this.range = { start: Math.max(0, start), end: Math.max(start, end) };
+  }
+  clearRange(){ this.range = null; }
+
+  /* lompat ke indeks tertentu dan (opsional) putar */
+  goToIndex(i, autoplay = true){
+    if(!this.queue.length) return;
+    let target = Math.max(0, Math.min(i, this.queue.length - 1));
+    if(this.range) target = Math.max(this.range.start, Math.min(target, this.range.end));
+    this._goTo(target, autoplay);
+  }
+
   _safePrev(){
     if(this.ab.on && this.ab.start != null && this.ab.end != null && this.index <= this.ab.start){
       this._goTo(this.ab.end);
@@ -145,7 +166,9 @@ export class Player {
 
   _goTo(i, autoplay = true){
     if(!this.queue.length) return;
-    this.index = Math.max(0, Math.min(i, this.queue.length - 1));
+    let target = Math.max(0, Math.min(i, this.queue.length - 1));
+    if(this.range) target = Math.max(this.range.start, Math.min(target, this.range.end));
+    this.index = target;
     this._played = 0;
     this._syncSource();
     this._emit('verse', this.current);

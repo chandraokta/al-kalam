@@ -9,6 +9,10 @@ import {
 import { Player } from './player.js';
 import { renderQueue, markCurrent, setDuration, renderWordsStrip, markWord } from './render.js';
 import { LyricView } from './lyric.js';
+import {
+  Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
+  buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration,
+} from './hafalan.js';
 
 /* ----------------------------- DOM ----------------------------- */
 const $ = s => document.querySelector(s);
@@ -39,6 +43,30 @@ const dom = {
   repeatLabel: $('#repeatLabel'),
   btnSpeed: $('#btnSpeed'),
   btnAb: $('#btnAb'),
+
+  btnHafalan: $('#btnHafalan'),
+  hafChip: $('#hafChip'),
+  hafSheet: $('#hafalanSheet'),
+  hafClose: $('#hafClose'),
+  hafTarget: $('#hafTarget'),
+  hafSettings: $('#hafSettings'),
+  hafGroup: $('#hafGroup'),
+  hafRepeat: $('#hafRepeat'),
+  hafPreview: $('#hafPreview'),
+  hafSteps: $('#hafSteps'),
+  hafStepsCount: $('#hafStepsCount'),
+  hafEstimate: $('#hafEstimate'),
+  hafRun: $('#hafRun'),
+  hafStepCounter: $('#hafStepCounter'),
+  hafListenCounter: $('#hafListenCounter'),
+  hafBar: $('#hafBar'),
+  hafNow: $('#hafNow'),
+  hafToggle: $('#hafToggle'),
+  hafRestart: $('#hafRestart'),
+  hafNext: $('#hafNext'),
+  hafStop: $('#hafStop'),
+  hafStart: $('#hafStart'),
+  hafResume: $('#hafResume'),
 };
 
 const lyric = new LyricView({
@@ -82,6 +110,13 @@ function persist(){
     localStorage.setItem('alkalam:state', JSON.stringify({ scope, mode, page, juz, hizb, surah, ayah, reciter, volume }));
   }catch{ /* abaikan */ }
 }
+
+/* ---------------------- metode hafalan ---------------------- */
+const hafalan = new Hafalan(player, {
+  verses: state.verses,
+  onUpdate: snap => renderHafalan(snap),
+  onFinish: () => toast('Program hafalan selesai. Alhamdulillah.'),
+});
 
 /* ------------------------- util tampilan ------------------------- */
 function toast(msg, ms = 3800){
@@ -204,6 +239,8 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
     }
 
     state.verses = verses;
+    if(hafalan.active) hafalan.stop();      // program lama tidak berlaku untuk cakupan baru
+    hafalan.verses = verses;
     let startIndex = 0;
     if(startKey){
       const i = verses.findIndex(v => v.key === startKey);
@@ -232,7 +269,7 @@ function drawQueue(){
     mode: state.mode,
     currentKey: player.current?.key,
     durationOf,
-    onPick: v => { player.goToKey(v.key); player.play(); },
+    onPick: v => { if(hafalan.active) hafalan.stop(); player.goToKey(v.key); player.play(); },
   });
   watchDurations();
   dom.queueMeta.textContent = `${state.verses.length} ayat · ${scopeLabel()}`;
@@ -264,6 +301,136 @@ function updateNowPlaying(v){
     dom.wordsStrip.textContent = '';
   }
   dom.queueMeta.textContent = `${state.verses.length} ayat · ${scopeLabel()}`;
+}
+
+/* ---------------------- panel metode hafalan ---------------------- */
+function hafBuild(){
+  const segments = buildSegments(state.verses);
+  const group = Number(dom.hafGroup.value) || DEFAULT_GROUP;
+  const repeat = Number(dom.hafRepeat.value) || DEFAULT_REPEAT;
+  return { segments, steps: buildSteps(segments, group, repeat) };
+}
+
+function hafRefreshTarget(){
+  const v = state.verses;
+  if(!v.length){ dom.hafTarget.textContent = 'Belum ada ayat yang dimuat.'; return; }
+  const first = v[0], last = v[v.length - 1];
+  const range = first.key === last.key ? first.key : `${first.key} – ${last.key}`;
+  const segs = buildSegments(v).length;
+  dom.hafTarget.textContent = `${scopeLabel()} · ${v.length} ayat (${range})${segs > 1 ? ` · ${segs} segmen` : ''}`;
+}
+
+function hafRefreshPreview(){
+  hafRefreshTarget();
+  const { steps } = hafBuild();
+  dom.hafSteps.textContent = '';
+
+  steps.forEach((st, i) => {
+    const li = document.createElement('li');
+    li.dataset.i = String(i);
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = String(i + 1);
+    const label = document.createElement('span');
+    label.textContent = stepLabel(st, state.verses);
+    const kind = document.createElement('span'); kind.className = 'kind';
+    kind.textContent = st.kind === 'all' ? 'seluruh' : st.kind === 'group' ? 'gabungan' : '';
+    const rep = document.createElement('span'); rep.className = 'rep'; rep.textContent = `×${st.repeat}`;
+    li.append(n, label, kind, rep);
+    li.addEventListener('click', () => { if(hafalan.active) hafalan.goTo(i); });
+    dom.hafSteps.append(li);
+  });
+
+  dom.hafStepsCount.textContent = `${steps.length} langkah`;
+  dom.hafEstimate.textContent = steps.length
+    ? `≈ ${formatDuration(estimateTotalMs(steps, state.verses, durationOf))}`
+    : '—';
+  dom.hafStart.disabled = steps.length === 0;
+}
+
+function hafCheckResume(){
+  const saved = Hafalan.loadSaved();
+  const ok = !!(saved && state.verses.length && hafalan.signature() === saved.sig);
+  dom.hafResume.hidden = !ok;
+  if(ok){
+    dom.hafResume.textContent = `Lanjutkan sesi (langkah ${(saved.step ?? 0) + 1}, putaran ${saved.listens ?? 0}/${saved.repeat ?? DEFAULT_REPEAT})`;
+  }
+}
+
+function renderHafalan(snap){
+  // chip status di topbar
+  if(snap.active && snap.step < snap.totalSteps){
+    dom.hafChip.hidden = false;
+    dom.hafChip.textContent = `Hafalan ${snap.step + 1}/${snap.totalSteps} · ${snap.listens}/${snap.repeat}`;
+  }else if(snap.active){
+    dom.hafChip.hidden = false;
+    dom.hafChip.textContent = 'Hafalan selesai';
+  }else{
+    dom.hafChip.hidden = true;
+  }
+
+  // tampilan panel
+  dom.hafRun.hidden = !snap.active;
+  dom.hafPreview.hidden = snap.active;
+  dom.hafSettings.style.display = snap.active ? 'none' : '';
+  dom.hafStart.hidden = snap.active;
+  dom.hafResume.hidden = true;
+
+  if(snap.active){
+    dom.hafStepCounter.textContent = `Langkah ${Math.min(snap.step + 1, snap.totalSteps)} / ${snap.totalSteps}`;
+    dom.hafListenCounter.textContent = `putaran ${snap.listens} / ${snap.repeat}`;
+    dom.hafBar.style.width = `${snap.repeat ? Math.round((snap.listens / snap.repeat) * 100) : 0}%`;
+    dom.hafNow.textContent = snap.stepLabel || '—';
+    dom.hafToggle.textContent = snap.paused ? 'Lanjut' : 'Jeda';
+
+    dom.hafSteps.querySelectorAll('li').forEach(li => {
+      const i = Number(li.dataset.i);
+      li.classList.toggle('is-current', i === snap.step);
+      li.classList.toggle('is-done', i < snap.step);
+    });
+  }else{
+    hafCheckResume();
+  }
+}
+
+function openHafalan(){
+  hafalan.verses = state.verses;
+  if(!dom.hafGroup.options.length){
+    GROUP_OPTIONS.forEach(g => {
+      const o = document.createElement('option');
+      o.value = String(g); o.textContent = `${g} ayat`;
+      dom.hafGroup.append(o);
+    });
+    REPEAT_OPTIONS.forEach(r => {
+      const o = document.createElement('option');
+      o.value = String(r); o.textContent = `${r}×`;
+      dom.hafRepeat.append(o);
+    });
+  }
+  dom.hafGroup.value = String(hafalan.group ?? DEFAULT_GROUP);
+  dom.hafRepeat.value = String(hafalan.repeat ?? DEFAULT_REPEAT);
+  hafRefreshPreview();
+  hafCheckResume();
+  dom.hafSheet.hidden = false;
+  renderHafalan(hafalan.snapshot());
+}
+
+function closeHafalan(){ dom.hafSheet.hidden = true; }
+
+function startHafalan(){
+  hafalan.verses = state.verses;
+  hafalan.configure({ group: Number(dom.hafGroup.value), repeat: Number(dom.hafRepeat.value) });
+  if(!hafalan.steps.length){ toast('Tidak ada langkah untuk cakupan ini.'); return; }
+  hafalan.start();
+  toast(`Hafalan dimulai: ${hafalan.totalSteps} langkah × ${hafalan.repeat} putaran.`);
+}
+
+function resumeHafalan(){
+  const saved = Hafalan.loadSaved();
+  if(!saved) return;
+  hafalan.verses = state.verses;
+  hafalan.configure({ group: saved.group, repeat: saved.repeat });
+  if(!hafalan.restore(saved)){ toast('Sesi tersimpan bukan untuk cakupan ini.'); return; }
+  hafalan.start({ keepListens: true });
+  toast(`Melanjutkan: langkah ${hafalan.step + 1}/${hafalan.totalSteps}, putaran ${hafalan.listens + 1}.`);
 }
 
 /* --------------------------- kontrol UI --------------------------- */
@@ -330,7 +497,7 @@ player.on('verse', onVerseChange);
 player.on('state', s => {
   dom.btnPlay.textContent = s === 'playing' ? '❚❚' : '▶';
   dom.btnPlay.setAttribute('aria-label', s === 'playing' ? 'Jeda' : 'Putar');
-  if(s === 'ended') dom.nowSub.textContent = 'Selesai — tekan putar untuk mengulang';
+  if(s === 'ended' && !hafalan.active) dom.nowSub.textContent = 'Selesai — tekan putar untuk mengulang';
 });
 player.on('progress', p => {
   dom.seek.value = String(Math.round(p.ratio * 1000));
@@ -401,12 +568,32 @@ dom.reciterSelect.addEventListener('change', () => {
 const toggleLyric = () => lyric.toggle();
 dom.btnLyric.addEventListener('click', toggleLyric);
 
+/* panel hafalan */
+dom.btnHafalan.addEventListener('click', openHafalan);
+dom.hafChip.addEventListener('click', openHafalan);
+dom.hafClose.addEventListener('click', closeHafalan);
+dom.hafSheet.addEventListener('click', e => { if(e.target === dom.hafSheet) closeHafalan(); });
+dom.hafStart.addEventListener('click', startHafalan);
+dom.hafResume.addEventListener('click', resumeHafalan);
+dom.hafToggle.addEventListener('click', () => hafalan.toggle());
+dom.hafRestart.addEventListener('click', () => hafalan.restart());
+dom.hafNext.addEventListener('click', () => hafalan.next());
+dom.hafStop.addEventListener('click', () => { hafalan.stop(); toast('Mode hafalan dihentikan.'); });
+dom.hafGroup.addEventListener('change', hafRefreshPreview);
+dom.hafRepeat.addEventListener('change', hafRefreshPreview);
+
 /* keyboard */
 document.addEventListener('keydown', e => {
   const tag = (e.target.tagName || '').toLowerCase();
   if(tag === 'input' || tag === 'select' || tag === 'textarea') return;
 
-  if(e.code === 'Space'){ e.preventDefault(); player.toggle(); return; }
+  if(e.code === 'Space'){
+    e.preventDefault();
+    if(hafalan.active && e.shiftKey) hafalan.next();
+    else if(hafalan.active) hafalan.toggle();
+    else player.toggle();
+    return;
+  }
   if(e.key === 'ArrowRight'){ e.preventDefault(); player.next(); return; }
   if(e.key === 'ArrowLeft'){ e.preventDefault(); player.prev(); return; }
   if(e.key === 'f' || e.key === 'F' || e.key === 'l' || e.key === 'L'){ e.preventDefault(); toggleLyric(); return; }
@@ -418,7 +605,10 @@ document.addEventListener('keydown', e => {
       setMode(order[(order.indexOf(state.mode) + 1) % order.length]);
     }
   }
-  if(e.key === 'Escape' && lyric.isOpen) lyric.hide();
+  if(e.key === 'Escape'){
+    if(!dom.hafSheet.hidden){ closeHafalan(); return; }
+    if(lyric.isOpen) lyric.hide();
+  }
 });
 
 /* ------------------------------ hash ------------------------------ */
@@ -497,4 +687,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
 }
 
 /* handle diagnosa/uji */
-window.__alkalam = { player, state, lyric, setScope, setMode, loadUnit };
+window.__alkalam = {
+  player, state, lyric, setScope, setMode, loadUnit, hafalan,
+  hafalanApi: { buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration, openHafalan },
+};

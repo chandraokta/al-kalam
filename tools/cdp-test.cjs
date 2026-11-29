@@ -201,6 +201,62 @@ async function main() {
     const ayahInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: document.querySelectorAll('.track').length, audio: window.__alkalam.player.audio.src })`);
     check('cakupan per ayat', ayahInfo && ayahInfo.verses > 0 && /ayat/.test(ayahInfo.label), JSON.stringify(ayahInfo));
 
+    /* ---------------- metode hafalan ---------------- */
+
+    // 1) algoritma langkah sesuai spesifikasi (2 ayat, kelompok 2 → 3 langkah)
+    const algo = await cdp.eval(`(() => {
+      const { buildSteps } = window.__alkalam.hafalanApi;
+      const three = buildSteps([{ surah: 2, fromIdx: 0, toIdx: 1, fromAyah: 6, toAyah: 7 }], 2, 20)
+        .map(s => s.kind);
+      const eight = buildSteps([{ surah: 2, fromIdx: 0, toIdx: 4, fromAyah: 6, toAyah: 10 }], 2, 20);
+      return { three, eightCount: eight.length, eightKinds: eight.map(s => s.kind) };
+    })()`);
+    const algoOk = algo && algo.three.join(',') === 'ayah,ayah,group'
+      && algo.eightCount === 8 && algo.eightKinds[algo.eightKinds.length - 1] === 'all';
+    check('algoritma langkah sesuai spesifikasi', algoOk, JSON.stringify(algo));
+
+    // 2) panel hafalan: buka, pratinjau langkah + estimasi
+    await cdp.eval(`document.getElementById('btnHafalan').click()`);
+    await sleep(700);
+    const panel = await cdp.eval(`(() => {
+      const s = document.getElementById('hafalanSheet');
+      return {
+        open: !s.hidden,
+        steps: document.querySelectorAll('#hafSteps li').length,
+        estimate: document.getElementById('hafEstimate').textContent,
+        count: document.getElementById('hafStepsCount').textContent,
+      };
+    })()`);
+    check('panel hafalan menampilkan langkah + estimasi', panel && panel.open && panel.steps > 0 && /≈/.test(panel.estimate), JSON.stringify(panel));
+    await cdp.shot(path.join(OUT, 'preview-hafalan.png'));
+
+    // 3) jalankan sesi pendek: 1 langkah, 1 putaran → harus selesai sendiri
+    const ran = await cdp.eval(`(() => {
+      const h = window.__alkalam.hafalan;
+      h.verses = window.__alkalam.state.verses;
+      h.configure({ group: 2, repeat: 1 });
+      h.steps = h.steps.slice(0, 1);      // satu langkah saja agar uji cepat
+      h.steps[0].repeat = 1;
+      window.__hafStarted = Date.now();
+      h.start();
+      return { active: h.active, steps: h.steps.length, kind: h.steps[0].kind };
+    })()`);
+    check('sesi hafalan dimulai', ran && ran.active === true && ran.steps === 1, JSON.stringify(ran));
+
+    let hafDone = null;
+    for (let i = 0; i < 30; i++) {
+      hafDone = await cdp.eval(`({ active: window.__alkalam.hafalan.active, elapsed: Math.round((Date.now() - window.__hafStarted) / 1000) })`);
+      if (hafDone && hafDone.active === false) break;
+      await sleep(1000);
+    }
+    check('sesi hafalan selesai otomatis', hafDone && hafDone.active === false, JSON.stringify(hafDone));
+
+    // tutup panel
+    await cdp.eval(`document.getElementById('hafClose').click()`);
+    await sleep(300);
+    const sheetClosed = await cdp.eval(`document.getElementById('hafalanSheet').hidden`);
+    check('panel hafalan bisa ditutup', sheetClosed === true, String(sheetClosed));
+
     // error konsol?
     const errs = cdp.logs.filter(l => l.type === 'exception' || l.type === 'error');
     check('tanpa error konsol', errs.length === 0, errs.map(e => e.text).join(' | ').slice(0, 300));

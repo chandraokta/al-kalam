@@ -279,6 +279,66 @@ function frameLyric(doc, page, ox) {
   return f;
 }
 
+/* =========================================================
+   Frame 4 — Panel metode hafalan
+   ========================================================= */
+function frameHafalan(doc, page, ox) {
+  const W = 1440, H = 900;
+  const f = doc.frame(page, 'Panel · Metode hafalan', ox, 0, W, H, C.bg);
+
+  // latar player disuramkan
+  doc.rect(f, 'Sidebar bayangan', 0, 0, 264, H, '#0A0E0B' ? hex('#0A0E0B') : C.sidebar);
+  doc.rect(f, 'Cover bayangan', 490, 200, 310, 310, C.coverB, { radius: 16, opacity: 0.35 });
+  doc.rect(f, 'Antrean bayangan', 1010, 56, W - 1010, H - 56, C.panel);
+  doc.rect(f, 'Overlay gelap', 0, 0, W, H, rgba('#040805', 0.72));
+
+  const cx = 380, cy = 100, cw = 680, ch = 700;
+  doc.frame(f, 'Kartu panel', cx, cy, cw, ch, hex('#111915'), { radius: 16, stroke: C.line });
+
+  doc.text(f, 'Kicker', 'METODE HAFALAN', cx + 20, cy + 16, 10.5, C.muted2, { weight: 'Bold', tracking: 14, width: 240 });
+  doc.text(f, 'Judul', 'Susun program ulangan', cx + 20, cy + 34, 18, C.ink, { weight: 'Bold', width: 420 });
+  doc.text(f, 'Tutup', '✕', cx + cw - 40, cy + 26, 15, C.muted, { width: 20 });
+
+  doc.text(f, 'Target', 'Halaman 2 · 5 ayat (2:1 – 2:5)', cx + 20, cy + 72, 12.5, C.muted, { width: 520 });
+
+  doc.text(f, 'Label kelompok', 'KELOMPOK', cx + 20, cy + 100, 10, C.muted2, { weight: 'Bold', tracking: 12, width: 160 });
+  doc.rect(f, 'Select kelompok', cx + 20, cy + 116, 316, 36, C.panel2, { radius: 9, stroke: C.line });
+  doc.text(f, 'Nilai kelompok', '2 ayat', cx + 32, cy + 126, 12.5, C.ink, { width: 200 });
+
+  doc.text(f, 'Label ulangan', 'ULANGAN PER LANGKAH', cx + 348, cy + 100, 10, C.muted2, { weight: 'Bold', tracking: 12, width: 220 });
+  doc.rect(f, 'Select ulangan', cx + 348, cy + 116, 312, 36, C.panel2, { radius: 9, stroke: C.line });
+  doc.text(f, 'Nilai ulangan', '20×', cx + 360, cy + 126, 12.5, C.ink, { width: 200 });
+
+  doc.rect(f, 'Garis pemisah', cx, cy + 168, cw, 1, C.lineSoft);
+  doc.text(f, 'Jumlah langkah', '8 langkah', cx + 20, cy + 182, 11.5, C.muted2, { width: 140 });
+  doc.text(f, 'Estimasi', '≈ 49 m 00 s', cx + cw - 150, cy + 182, 11.5, C.muted2, { width: 130 });
+
+  const steps = [
+    ['1', '2:1', '', '×20'],
+    ['2', '2:2', '', '×20'],
+    ['3', '2:1–2:2 · gabungan', 'gabungan', '×20'],
+    ['4', '2:3', '', '×20'],
+    ['5', '2:4', '', '×20'],
+    ['6', '2:3–2:4 · gabungan', 'gabungan', '×20'],
+    ['7', '2:5', '', '×20'],
+    ['8', '2:1–2:5 · seluruh', 'seluruh', '×20'],
+  ];
+  steps.forEach(([n, label, kind, rep], i) => {
+    const y = cy + 204 + i * 38;
+    if(i === 2) doc.rect(f, 'Langkah aktif', cx + 8, y - 6, cw - 16, 34, rgba('#4FB477', 0.12), { radius: 8, stroke: rgba('#4FB477', 0.35) });
+    doc.text(f, `Langkah ${n} nomor`, n, cx + 20, y + 4, 11.5, i === 2 ? C.green : C.muted2, { width: 20 });
+    doc.text(f, `Langkah ${n} label`, label, cx + 50, y + 4, 12.5, i === 2 ? C.ink : C.ink2, { width: 380 });
+    if(kind) doc.text(f, `Langkah ${n} jenis`, kind, cx + 400, y + 5, 10, C.gold, { width: 120 });
+    doc.text(f, `Langkah ${n} ulangan`, rep, cx + cw - 56, y + 4, 11.5, C.muted, { width: 40 });
+  });
+
+  doc.rect(f, 'Garis footer', cx, cy + ch - 64, cw, 1, C.lineSoft);
+  doc.rect(f, 'Tombol mulai', cx + cw - 156, cy + ch - 50, 136, 36, C.green, { radius: 10 });
+  doc.text(f, 'Tombol mulai label', 'Mulai hafalan', cx + cw - 142, cy + ch - 40, 13, hex('#06210F'), { weight: 'Bold', width: 120 });
+
+  return f;
+}
+
 /* ========================================================= */
 function main() {
   const doc = new Doc('Al-Kalam Player');
@@ -286,6 +346,7 @@ function main() {
   framePlayer(doc, page, 0, { name: 'Pemutar · Gelap', mode: 'arab' });
   frameLyric(doc, page, 1500);
   framePlayer(doc, page, 3000, { name: 'Pemutar · Arti perkata', mode: 'perkata' });
+  frameHafalan(doc, page, 4500);
 
   const outDir = path.resolve(__dirname, '..', 'dist');
   fs.mkdirSync(outDir, { recursive: true });

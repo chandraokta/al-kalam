@@ -354,3 +354,90 @@ kbd{
   .lyric-hints{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ================= TOMBOL HAFALAN ================= */
+.btn-hafalan{
+  display:flex;align-items:center;gap:11px;width:100%;
+  background:linear-gradient(135deg,rgba(79,180,119,.18),rgba(216,178,94,.10));
+  border:1px solid rgba(79,180,119,.42);border-radius:11px;
+  padding:11px 12px;cursor:pointer;color:var(--ink);text-align:left;
+  margin-top:2px;
+}
+.btn-hafalan:hover{border-color:var(--green);background:linear-gradient(135deg,rgba(79,180,119,.26),rgba(216,178,94,.14))}
+.bh-ico{
+  width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(79,180,119,.18);color:var(--green);font-size:14px;flex:0 0 auto;
+}
+.bh-text{display:flex;flex-direction:column;line-height:1.25;font-size:13.5px;font-weight:600}
+.bh-text small{font-size:10.5px;font-weight:500;color:var(--muted);letter-spacing:.04em}
+
+.haf-chip{
+  background:rgba(79,180,119,.16);border:1px solid rgba(79,180,119,.45);
+  color:var(--green);border-radius:999px;padding:6px 12px;
+  font-size:11.5px;font-weight:700;cursor:pointer;letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;
+}
+.haf-chip[hidden]{display:none}
+.haf-chip:hover{background:rgba(79,180,119,.26)}
+
+/* ================= PANEL (SHEET) ================= */
+.sheet{
+  position:fixed;inset:0;z-index:150;display:grid;place-items:center;
+  background:rgba(4,8,5,.62);backdrop-filter:blur(6px);padding:24px;
+}
+.sheet[hidden]{display:none}
+.sheet-card{
+  width:min(680px,94vw);max-height:86vh;display:flex;flex-direction:column;
+  background:#111915;border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 30px 80px rgba(0,0,0,.6);overflow:hidden;
+}
+.sheet-head{display:flex;align-items:flex-start;justify-content:space-between;padding:18px 20px 10px;gap:12px}
+.sheet-kicker{font-size:10.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted2)}
+.sheet-head h2{margin:3px 0 0;font-size:18px;font-weight:700;letter-spacing:-.2px}
+
+.haf-target{padding:0 20px 12px;font-size:12.5px;color:var(--muted);line-height:1.5}
+.haf-settings{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 20px 14px}
+.haf-field{display:flex;flex-direction:column;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted2)}
+
+.haf-preview{border-top:1px solid var(--line-soft);padding:12px 20px 16px;overflow:auto;min-height:120px}
+.haf-steps-head{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted2);margin-bottom:8px}
+.haf-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.haf-steps li{
+  display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;align-items:center;gap:10px;
+  padding:7px 9px;border-radius:8px;font-size:12.5px;color:var(--ink-2);
+  border:1px solid transparent;cursor:pointer;
+}
+.haf-steps li:hover{background:var(--panel-2)}
+.haf-steps li.is-current{background:rgba(79,180,119,.12);border-color:rgba(79,180,119,.35);color:var(--ink)}
+.haf-steps li.is-done{opacity:.5}
+.haf-steps .n{color:var(--muted2);font-variant-numeric:tabular-nums;text-align:right;font-size:11.5px}
+.haf-steps .kind{font-size:10px;color:var(--gold);letter-spacing:.05em;text-transform:uppercase;justify-self:end;white-space:nowrap}
+.haf-steps .rep{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.haf-run{border-top:1px solid var(--line-soft);padding:14px 20px;display:flex;flex-direction:column;gap:10px}
+.haf-run[hidden]{display:none}
+.haf-run-line{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.haf-bar{height:6px;border-radius:99px;background:var(--panel-3);overflow:hidden}
+.haf-bar > div{height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--gold));transition:width .25s ease}
+.haf-now{font-size:13px;color:var(--ink)}
+.haf-controls{display:flex;flex-wrap:wrap;gap:8px}
+.haf-btn{
+  background:var(--panel-2);border:1px solid var(--line);color:var(--ink);
+  border-radius:9px;padding:9px 12px;font-size:12.5px;font-weight:600;cursor:pointer;
+}
+.haf-btn:hover{background:var(--panel-3);border-color:var(--green)}
+.haf-btn-quiet{background:transparent;color:var(--muted)}
+.haf-hint{font-size:11px;color:var(--muted2)}
+
+.sheet-foot{border-top:1px solid var(--line-soft);padding:14px 20px;display:flex;gap:10px;justify-content:flex-end}
+.btn-primary{
+  background:var(--green);border:1px solid var(--green);color:#06210F;
+  border-radius:10px;padding:11px 18px;font-size:13px;font-weight:700;cursor:pointer;
+}
+.btn-primary:hover{background:#5CC383}
+.btn-primary[disabled]{opacity:.45;cursor:not-allowed}
+
+@media (max-width:760px){
+  .haf-settings{grid-template-columns:1fr}
+  .sheet{padding:12px}
+}

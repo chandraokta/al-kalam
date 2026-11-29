@@ -43,6 +43,7 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | Antrean bergaya playlist + durasi trek | ya — durasi diambil dari metadata audio, dimuat hanya untuk baris terlihat |
 | Mode **Arab** / **arti** / **transliterasi** / **arti perkata** | ya — berlaku di antrean dan lirik |
 | **Lirik layar penuh** ala MiniLyrics | ya — Fullscreen API, menutup seluruh layar |
+| **Metode hafalan** (program ulangan) | ya — langkah ayat → gabungan → seluruh rentang, N putaran, resume |
 | Ulang 1×/2×/3×/∞, laju 0.75–1.5×, rentang A–B, volume | ya |
 | Pilih qari (5 terverifikasi) | ya |
 | PWA (bisa dipasang, shell offline) | ya |
@@ -54,10 +55,37 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | `Spasi` | putar / jeda |
 | `←` `→` | ayat sebelumnya / berikutnya |
 | `F` atau `L` | buka / tutup lirik layar penuh |
+| `Shift`+`Spasi` | (mode hafalan) langkah berikutnya |
 | `T` | ganti mode teks (Arab → Terjemahan → Transliterasi → Perkata) |
-| `Esc` | keluar dari lirik |
+| `Esc` | keluar dari lirik / tutup panel hafalan |
 
-### Tautan langsung
+## Metode hafalan
+
+Tombol **Hafalan** di sidebar menjalankan program pengulangan sesuai
+`docs/LOGIKA-PEMUTAR-QURAN.md`. Target diambil dari cakupan yang sedang aktif
+(halaman / juz / setengah juz / rentang ayat).
+
+1. **Segmen** — ayat berurutan dalam satu surah.
+2. **Langkah** — untuk tiap kelompok (2/4/6/8 ayat): masing-masing ayat diputar
+   `N` kali, lalu gabungan kelompok itu `N` kali; bila segmen punya lebih dari
+   satu kelompok, ditutup dengan langkah **seluruh segmen**.
+3. **Putaran** — setiap langkah diulang `N` kali (5–30, default 20).
+4. **Transisi** — jeda 800 ms lalu langkah berikutnya; sesi berhenti di langkah
+   terakhir (tidak mengulang otomatis).
+5. **Resume** — posisi langkah & putaran disimpan; tombol *Lanjutkan sesi* muncul
+   bila cakupan dan qari masih sama.
+
+Panel menampilkan pratinjau langkah, perkiraan total waktu, lalu status berjalan
+(`Langkah 3/8 · putaran 7/20`) plus chip status di topbar. Kontrol: Jeda/Lanjut,
+Ulang langkah, Langkah berikutnya, Selesai.
+
+> **Deviasi yang disengaja:** spesifikasi memutar **satu file audio per surah**
+> dengan timing QUL (`f`/`t`/`s`) dan `seek`. Aplikasi ini memakai **audio per
+> ayat** (`everyayah.com`) yang sudah terverifikasi, sehingga tidak perlu data
+> timing QUL dan seek. Algoritma langkah, penghitungan putaran, state machine,
+> dan aturan resume tetap sama; yang berbeda hanya cara audio dimuat.
+
+## Tautan langsung
 
 ```
 /?page=42             halaman 42
@@ -87,6 +115,7 @@ css/styles.css        tema gelap player (token warna, grid layout)
 js/api.js             data + cache + normalisasi ayat + URL audio
 js/player.js          mesin audio: antrean, ulang, laju, A–B, volume, prefetch
 js/render.js          baris antrean (track) + strip arti perkata
+js/hafalan.js         metode hafalan: buildSteps, sesi, putaran, resume
 js/lyric.js           tampilan lirik layar penuh
 js/app.js             state, navigasi, durasi lazy, keyboard, deep link, PWA
 serve.cjs             server statis lokal
@@ -105,6 +134,7 @@ dist/                 .figcraft + document.json + frame-*.png
 1. **Pemutar · Gelap** — sidebar, cover, now playing, transport, antrean.
 2. **Lirik · Layar penuh** — ayat aktif besar, terjemahan, progres, hint.
 3. **Pemutar · Arti perkata** — strip kata aktif di bawah judul trek.
+4. **Panel · Metode hafalan** — pratinjau langkah, kelompok/ulangan, estimasi.
 
 `.figcraft` adalah ZIP berisi `document.json` (skema `figcraft` v1) dan `thumbnail.png`.
 Dokumen disusun programatik (`tools/build-figcraft.cjs`) lalu **dirender sendiri** oleh
