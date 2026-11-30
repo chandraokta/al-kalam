@@ -143,7 +143,7 @@ async function main() {
 
     // audio src sesuai qari + koordinat surah:ayat
     const src = await cdp.eval(`window.__alkalam?.player?.audio?.src || ''`);
-    check('sumber audio benar', /everyayah\.com\/data\/Alafasy_128kbps\/002001\.mp3$/.test(src), src);
+    check('sumber audio benar', /download\.quranicaudio\.com\/qdc\/mishari_al_afasy\/murattal\/2\.mp3$/.test(src), src);
 
     // mainkan audio (tunggu adaptif: jaringan ke everyayah bisa lambat)
     await cdp.eval(`document.querySelector('#btnPlay').click()`);
@@ -231,6 +231,33 @@ async function main() {
     }
     check('sorotan kata di lirik', wordHl && wordHl.total > 5 && wordHl.active === 1 && wordHl.past >= 1, JSON.stringify(wordHl));
 
+    // sorotan memakai timing resmi QUL/QDC (segments absolut per kata)
+    const timingInfo = await cdp.eval(`(() => {
+      const p = window.__alkalam.player;
+      const t = p.timings;
+      if(!t) return { ok: false, reason: 'timing tidak dimuat' };
+      const v = p.current;
+      const vt = t.verses && t.verses[v.key];
+      if(!vt) return { ok: false, reason: 'ayat tidak ada di timing' };
+      const real = p.audio;
+      const checks = [];
+      for(const seg of vt.segments){
+        p.audio = { currentTime: (seg[1] + seg[2]) / 2000 };
+        checks.push([seg[0], p.activeWordIndex() + 1]);
+      }
+      p.audio = real;
+      return {
+        ok: checks.every(([w, got]) => w === got),
+        audio: t.audioUrl,
+        words: vt.segments.length,
+        bad: checks.filter(([w, got]) => w !== got).slice(0, 3),
+      };
+    })()`);
+    check('sorotan kata memakai timing QUL', timingInfo && timingInfo.ok === true
+      && /quranicaudio\.com/.test(timingInfo.audio || ''), JSON.stringify(timingInfo));
+
+    const srcNow = await cdp.eval(`window.__alkalam.player.audio.src`);
+    check('audio memakai file surah (bukan per ayat)', /quranicaudio\.com/.test(srcNow || ''), srcNow);
     await sleep(400);
     await cdp.shot(path.join(OUT, 'preview-lyric.png'));
 

@@ -23,8 +23,25 @@ export class Player {
     this._listeners = new Map();
 
     this.audio.addEventListener('ended', () => this._onEnded());
-    this.audio.addEventListener('timeupdate', () => this._emit('progress', this.progress()));
-    this.audio.addEventListener('loadedmetadata', () => this._emit('progress', this.progress()));
+    this.audio.addEventListener('timeupdate', () => {
+      const t = this._verseTiming(this.current);
+      if(t && t.to > 0 && this.audio.currentTime * 1000 >= t.to - 60){
+        if(!this._ending){
+          this._ending = true;
+          this.audio.pause();
+          this._onEnded();
+        }
+        return;
+      }
+      this._emit('progress', this.progress());
+    });
+    this.audio.addEventListener('loadedmetadata', () => {
+      if(this._pendingSeek != null){
+        try{ this.audio.currentTime = this._pendingSeek; }catch{}
+        this._pendingSeek = null;
+      }
+      this._emit('progress', this.progress());
+    });
     this.audio.addEventListener('play',  () => this._setState('playing'));
     this.audio.addEventListener('pause', () => { if(!this.audio.ended) this._setState('paused'); });
     this.audio.addEventListener('waiting', () => this._setState('loading'));
@@ -36,7 +53,22 @@ export class Player {
     });
     this.audio.playbackRate = 1;
     this.audio.volume = 1;
+
+    this.timings = null;        // timing resmi QDC untuk surah aktif
+    this._pendingSeek = null;   // seek yang menunggu metadata
+    this._ending = false;       // penjaga agar akhir ayat tidak dobel
   }
+
+  /* ---------------- timing resmi (QDC) ---------------- */
+  setTimings(t){
+    this.timings = (t && t.audioUrl && t.verses) ? t : null;
+  }
+  _verseTiming(v){
+    const t = this.timings;
+    if(!t || !t.verses || !v) return null;
+    return t.verses[v.key] || null;
+  }
+  hasTimingFor(v){ return !!this._verseTiming(v); }
 
   /* --------------------- event sederhana --------------------- */
   on(evt, cb){
@@ -71,6 +103,23 @@ export class Player {
   _syncSource(){
     const v = this.current;
     if(!v){ this.audio.removeAttribute('src'); return; }
+    this._ending = false;
+
+    // mode timing resmi: satu file surah, seek ke awal ayat
+    const t = this._verseTiming(v);
+    if(t){
+      const url = this.timings.audioUrl;
+      if(this.audio.src !== url){
+        this.audio.src = url;
+        this.audio.load();
+        this._pendingSeek = (t.from / 1000) + 0.02;
+      }else{
+        this.audio.currentTime = (t.from / 1000) + 0.02;
+      }
+      this.audio.playbackRate = this.speed;
+      return;                                  // tanpa prefetch per ayat
+    }
+
     const url = audioUrlFor(v, this.reciter);
     if(this.audio.src !== url){
       this.audio.src = url;
@@ -185,7 +234,8 @@ export class Player {
   _onEnded(){
     this._played += 1;
     if(this.repeat === Infinity || this._played < this.repeat){
-      this.audio.currentTime = 0;
+      const t = this._verseTiming(this.current);
+      this.audio.currentTime = t ? (t.from / 1000) + 0.02 : 0;
       this.play();
       return;
     }
@@ -250,11 +300,23 @@ export class Player {
     this.audio.currentTime = Math.max(0, Math.min(sec, this.audio.duration));
   }
   seekRatio(r){
+    const t = this._verseTiming(this.current);
+    if(t && t.to > t.from){
+      this.audio.currentTime = (t.from + r * (t.to - t.from)) / 1000;
+      return;
+    }
     if(!Number.isFinite(this.audio.duration)) return;
     this.audio.currentTime = r * this.audio.duration;
   }
 
   progress(){
+    const t = this._verseTiming(this.current);
+    if(t && t.to > t.from){
+      const ms = this.audio.currentTime * 1000;
+      const dur = (t.to - t.from) / 1000;
+      const cur = Math.min(dur, Math.max(0, (ms - t.from) / 1000));
+      return { currentTime: cur, duration: dur, ratio: dur > 0 ? Math.min(1, cur / dur) : 0 };
+    }
     const d = this.audio.duration;
     const c = this.audio.currentTime;
     return {
@@ -265,9 +327,22 @@ export class Player {
   }
 
   /* estimasi kata aktif berdasarkan panjang tiap kata (bukan timing asli) */
+  /* kata aktif: timing resmi QDC bila tersedia, jika tidak proporsi panjang kata */
   activeWordIndex(){
     const v = this.current;
     if(!v || !v.words.length) return -1;
+
+    const t = this._verseTiming(v);
+    if(t && t.segments.length){
+      const ms = this.audio.currentTime * 1000;
+      let idx = -1;
+      for(const seg of t.segments){
+        if(ms >= seg[1] - 40) idx = seg[0] - 1;   // seg[0] 1-based
+        else break;
+      }
+      return Math.min(idx, v.words.length - 1);
+    }
+
     const { ratio } = this.progress();
     if(ratio <= 0) return -1;
     const weights = v.words.map(w => Math.max(1, w.arabic.replace(/[\u064B-\u0652\u0670\u06D6-\u06ED]/g, '').length));

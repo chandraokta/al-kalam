@@ -12,11 +12,11 @@ const CACHE_PREFIX = 'alkalam:';
 
 /* ---- qari yang sudah diverifikasi tersedia di everyayah ---- */
 export const RECITERS = [
-  { id: 'alafasy',   label: 'Mishary Alafasy',      folder: 'Alafasy_128kbps' },
-  { id: 'husary',    label: 'Mahmoud Al-Husary',    folder: 'Husary_128kbps' },
-  { id: 'minshawy',  label: 'Al-Minshawi (murattal)', folder: 'Minshawy_Murattal_128kbps' },
-  { id: 'abdulbasit',label: 'Abdul Basit (murattal)', folder: 'Abdul_Basit_Murattal_192kbps' },
-  { id: 'shatri',    label: 'Abu Bakr Al-Shatri',   folder: 'Abu_Bakr_Ash-Shaatree_128kbps' },
+  { id: 'alafasy',   label: 'Mishary Alafasy',      folder: 'Alafasy_128kbps',              qdc: 7 },
+  { id: 'husary',    label: 'Mahmoud Al-Husary',    folder: 'Husary_128kbps',               qdc: 6 },
+  { id: 'minshawy',  label: 'Al-Minshawi (murattal)', folder: 'Minshawy_Murattal_128kbps',  qdc: 9 },
+  { id: 'abdulbasit',label: 'Abdul Basit (murattal)', folder: 'Abdul_Basit_Murattal_192kbps', qdc: 2 },
+  { id: 'shatri',    label: 'Abu Bakr Al-Shatri',   folder: 'Abu_Bakr_Ash-Shaatree_128kbps', qdc: 4 },
 ];
 
 /* ------------------------- cache ------------------------- */
@@ -199,6 +199,45 @@ export async function getAyahRange(surah, from, to, limit = 20){
   return list;
 }
 
+/* ---------------- timing kata resmi (QDC / QUL) ----------------
+   Satu file audio per surah + `verse_timings` berisi segments
+   [kataKe, mulaiMs, selesaiMs] yang ABSOLUT di dalam file surah.
+   Sumber ini yang dipakai quran.com sendiri, jadi sorotan kata
+   mengikuti waktu asli, bukan perkiraan panjang kata. */
+const QDC_BASE = 'https://api.qurancdn.com/api/qdc';
+
+export async function getSurahTimings(reciterId, surah){
+  if(!reciterId) return null;
+  const key = `timings:${reciterId}:${surah}`;
+  const hit = cacheGet(key);
+  if(hit) return hit;
+
+  const data = await getJSON(`${QDC_BASE}/audio/reciters/${reciterId}/audio_files?chapter=${surah}&segments=true`);
+  const file = (data.audio_files || [])[0];
+  if(!file || !file.audio_url) return null;
+
+  const verses = {};
+  (file.verse_timings || []).forEach(vt => {
+    if(!vt || !vt.verse_key) return;
+    verses[vt.verse_key] = {
+      from: Number(vt.timestamp_from) || 0,
+      to: Number(vt.timestamp_to) || 0,
+      segments: Array.isArray(vt.segments)
+        ? vt.segments.map(s => [Number(s[0]), Number(s[1]), Number(s[2])])
+        : [],
+    };
+  });
+
+  const out = {
+    surah: Number(surah),
+    audioUrl: file.audio_url,
+    durationMs: Number(file.duration) || null,
+    verses,
+    source: 'qdc',
+  };
+  cacheSet(key, out);
+  return out;
+}
 /* -------------------------- audio -------------------------- */
 const pad3 = n => String(n).padStart(3, '0');
 

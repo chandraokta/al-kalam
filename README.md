@@ -45,7 +45,7 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | Antrean bergaya playlist + durasi trek | ya — durasi diambil dari metadata audio, dimuat hanya untuk baris terlihat |
 | Mode **Arab** / **arti** / **transliterasi** / **arti perkata** | ya — berlaku di antrean dan lirik |
 | **Lirik layar penuh** ala MiniLyrics | ya — Fullscreen API, menutup seluruh layar |
-| **Sorotan kata** di lirik | ya — kata yang sedang diucapkan menyala (kata lewat = emas) |
+| **Sorotan kata** di lirik | ya — memakai **timing resmi QUL** (segments per kata), bukan perkiraan |
 | **Lirik otomatis** (lebar, transparan, bisa digulir) | ya — tampil sendiri di atas panggung, tidak menutup kontrol |
 | **Teks multi-pilih** | ya — Arab, terjemahan, transliterasi, arti perkata bisa aktif bersamaan |
 | **Metode hafalan** (program ulangan) | ya — langkah ayat → gabungan → seluruh rentang, N putaran, resume |
@@ -64,6 +64,43 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | `Shift`+`Spasi` | (mode hafalan) langkah berikutnya |
 | `T` | ganti mode teks (Arab → Terjemahan → Transliterasi → Perkata) |
 | `Esc` | keluar dari lirik / tutup panel hafalan |
+
+## Sinkronisasi kata (timing QUL)
+
+Sorotan kata **tidak lagi diperkirakan** dari panjang kata. Sumbernya data timing
+resmi yang juga dipakai quran.com:
+
+```
+GET https://api.qurancdn.com/api/qdc/audio/reciters/7/audio_files?chapter=2&segments=true
+→ audio_files[0].audio_url                                   (satu file per surah)
+→ audio_files[0].verse_timings[] = {
+     verse_key, timestamp_from, timestamp_to,
+     segments: [[kataKe, mulaiMs, selesaiMs], ...]            (ms absolut di file surah)
+  }
+```
+
+Cara pakainya:
+
+1. Sebelum memutar, aplikasi mengambil timing surah untuk qari aktif (di-cache).
+2. Audio memakai **file surah** yang sama dengan sumber timing, lalu `seek` ke
+   `timestamp_from` ayat. Jadi audio dan waktu kata berasal dari rekaman yang sama.
+3. Kata aktif = segmen terakhir yang `mulai <= currentTime`, sehingga sorotan
+   tepat pada kata yang sedang diucapkan (bukan estimasi).
+4. Akhir ayat dipantau pada `timestamp_to` (bukan menunggu `ended`), lalu putaran
+   ulang / langkah berikutnya berjalan seperti biasa.
+
+Kesesuaian indeks kata sudah diverifikasi: jumlah kata quran.com (tanpa penanda
+akhir ayat) sama dengan jumlah segmen QDC — 1:1 = 4, 2:2 = 7, 2:282 = 128.
+
+Pemetaan qari: Alafasy 7, Husary 6, Minshawi 9, Abdul Basit 2, Al-Shatri 4.
+
+**Fallback:** bila timing gagal diambil, aplikasi kembali ke audio per ayat
+(`everyayah.com`) dan estimasi proporsi panjang kata — sorotan tetap ada, hanya
+kurang presisi.
+
+**Konsekuensi:** satu file audio per surah. Surah panjang (al-Baqarah ≈ 120 MB)
+di-stream lewat HTTP range, jadi lompatan jauh di dalam surah butuh buffering
+sesaat; aplikasi menunggu metadata lalu seek.
 
 ## Lirik otomatis
 
@@ -140,7 +177,9 @@ Ulang langkah, Langkah berikutnya, Selesai.
 |---|---|---|
 | Teks Arab, arti perkata (Indonesia), transliterasi per kata, halaman/juz/hizb | `api.quran.com/api/v4` | `words=true&word_fields=text_uthmani,translation&language=id`; CORS `*` |
 | Terjemahan per ayat | quran.com `translations=33` | Kemenag; penanda `<sup>` dibuang |
-| Audio per ayat | `everyayah.com/data/<qari>/SSSAAA.mp3` | 5 folder diverifikasi |
+| Audio per ayat | `everyayah.com/data/<qari>/SSSAAA.mp3` | fallback bila timing resmi tidak tersedia |
+| **Timing kata resmi** | `api.qurancdn.com/api/qdc/audio/reciters/<id>/audio_files?chapter=N&segments=true` | data QUL/QDC: satu file audio per surah + `verse_timings[].segments` = `[kata, mulaiMs, selesaiMs]` absolut |
+| Audio per surah (mode timing) | `download.quranicaudio.com/qdc/<qari>/murattal/<surah>.mp3` | CORS `*`, HTTP range didukung |
 | Durasi trek | metadata `Audio` (`preload=metadata`) | header `Range` tidak dipakai karena kena preflight CORS |
 
 Cache: `localStorage` 7 hari untuk teks; durasi per qari disimpan terpisah.

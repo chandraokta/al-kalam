@@ -3,7 +3,7 @@
    ========================================================= */
 
 import {
-  getChapters, getByPage, getByJuz, getByHizb, getByRub, getByAyah, getAyahRange,
+  getChapters, getByPage, getByJuz, getByHizb, getByRub, getByAyah, getAyahRange, getSurahTimings,
   audioUrlFor, RECITERS, formatTime, TOTAL_PAGES, TOTAL_JUZ, TOTAL_HIZB, TOTAL_RUB,
 } from './api.js';
 import { Player } from './player.js';
@@ -169,6 +169,37 @@ function persist(){
   }catch{ /* abaikan */ }
 }
 
+/* ---------------- timing resmi per surah (QDC/QUL) ----------------
+   Satu file audio per surah + segments per kata. Ini yang membuat
+   sorotan kata mengikuti waktu asli, bukan perkiraan. */
+const TIMED = new Map();
+const qdcId = () => (RECITERS.find(r => r.id === state.reciter) || RECITERS[0]).qdc;
+
+async function ensureTimings(surah){
+  const id = qdcId();
+  const key = `${id}:${surah}`;
+  if(TIMED.has(key)) return TIMED.get(key);
+  try{
+    const t = await getSurahTimings(id, surah);
+    TIMED.set(key, t);
+    return t;
+  }catch(err){
+    console.warn('timing QDC gagal untuk surah', surah, err);
+    TIMED.set(key, null);
+    return null;
+  }
+}
+
+function ensureTimingsForVerse(v){
+  if(!v) return;
+  if(player.timings && player.timings.surah === v.surah) return;
+  ensureTimings(v.surah).then(t => {
+    if(!t) return;
+    const same = player.current && player.current.key === v.key;
+    player.setTimings(t);
+    if(same) player.goToIndex(player.index, true);   // mulai ulang ayat ini dengan timing asli
+  });
+}
 /* ---------------------- metode hafalan ---------------------- */
 const hafalan = new Hafalan(player, {
   verses: state.verses,
@@ -299,7 +330,12 @@ function cachedDuration(key){
 function storeDuration(key, sec){
   try{ localStorage.setItem(DUR_KEY(state.reciter, key), String(Math.round(sec))); }catch{}
 }
-const durationOf = key => cachedDuration(key);
+/* durasi trek: pakai timing resmi bila ada, lalu cache metadata audio */
+const durationOf = key => {
+  const t = player.timings && player.timings.verses ? player.timings.verses[key] : null;
+  if(t && t.to > t.from) return Math.round((t.to - t.from) / 1000);
+  return cachedDuration(key);
+};
 
 /* Durasi trek: ambil dari metadata audio (preload=metadata) — satu permintaan
    ringan per baris yang terlihat, tanpa masalah CORS seperti header Range. */
@@ -734,6 +770,7 @@ function onVerseChange(v){
   const next = idx >= 0 && idx + 1 < state.verses.length ? state.verses[idx + 1] : null;
   lyric.update({ ...v, surahName: chapterName(v.surah) }, { prevVerse: prev, nextVerse: next });
   dock.update(state.verses, v.key);
+  ensureTimingsForVerse(v);
   if(state.scope === 'ayah') maybeExtend(idx);
 }
 
