@@ -121,31 +121,6 @@
           <div class="now-sub" id="nowSub">Pilih cakupan lalu tekan putar</div>
 
           <div class="words-strip" id="wordsStrip" hidden></div>
-
-          <div class="progress-row">
-            <span id="timeNow">00:00</span>
-            <input type="range" id="seek" class="seek" min="0" max="1000" value="0" step="1" aria-label="Posisi audio" />
-            <span id="timeTotal">00:00</span>
-          </div>
-
-          <div class="transport">
-            <button class="tbtn" id="btnRepeat" title="Ulang ayat">⟲ <b id="repeatLabel">1×</b></button>
-            <div class="transport-main">
-              <button class="tbtn" id="btnPrev" title="Ayat sebelumnya">⏮</button>
-              <button class="play" id="btnPlay" aria-label="Putar">▶</button>
-              <button class="tbtn" id="btnNext" title="Ayat berikutnya">⏭</button>
-            </div>
-            <div class="transport-right">
-              <button class="tbtn" id="btnSpeed" title="Kecepatan">1×</button>
-              <button class="tbtn" id="btnAb" title="Ulang rentang A–B">A–B</button>
-            </div>
-          </div>
-
-          <div class="volume-row">
-            <span aria-hidden="true">🔈</span>
-            <input type="range" id="volume" class="volume" min="0" max="100" value="100" aria-label="Volume" />
-            <span aria-hidden="true">🔊</span>
-          </div>
         </div>
       </section>
 
@@ -160,6 +135,58 @@
 
     </div>
   </main>
+</div>
+
+<!-- ================= BAR PEMUTAR TETAP ================= -->
+<footer class="playerbar" id="playerbar">
+  <div class="pb-now">
+    <div class="pb-title" id="pbTitle">—</div>
+    <div class="pb-sub" id="pbSub">—</div>
+  </div>
+
+  <div class="pb-mid">
+    <div class="transport">
+      <button class="tbtn" id="btnRepeat" title="Ulang ayat">⟲ <b id="repeatLabel">1×</b></button>
+      <div class="transport-main">
+        <button class="tbtn" id="btnPrev" title="Ayat sebelumnya">⏮</button>
+        <button class="play" id="btnPlay" aria-label="Putar">▶</button>
+        <button class="tbtn" id="btnNext" title="Ayat berikutnya">⏭</button>
+      </div>
+      <div class="transport-right">
+        <button class="tbtn" id="btnSpeed" title="Kecepatan">1×</button>
+        <button class="tbtn" id="btnAb" title="Ulang rentang A–B">A–B</button>
+      </div>
+    </div>
+
+    <div class="progress-row">
+      <span id="timeNow">00:00</span>
+      <input type="range" id="seek" class="seek" min="0" max="1000" value="0" step="1" aria-label="Posisi audio" />
+      <span id="timeTotal">00:00</span>
+    </div>
+  </div>
+
+  <div class="pb-right">
+    <div class="volume-row">
+      <span aria-hidden="true">🔈</span>
+      <input type="range" id="volume" class="volume" min="0" max="100" value="100" aria-label="Volume" />
+      <span aria-hidden="true">🔊</span>
+    </div>
+  </div>
+</footer>
+
+<!-- ================= KONFIRMASI KELUAR HAFALAN ================= -->
+<div class="sheet" id="exitSheet" hidden>
+  <div class="sheet-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle">
+    <div class="sheet-kicker">Mode hafalan aktif</div>
+    <h2 id="exitTitle">Keluar dari mode hafalan?</h2>
+    <p class="confirm-text">
+      Program ulangan sedang berjalan. Kalau keluar, sesi berhenti dan cakupan akan diganti.
+    </p>
+    <div class="confirm-actions">
+      <button class="haf-btn" id="exitStay">Tetap di hafalan</button>
+      <button class="btn-primary" id="exitLeave">Ya, keluar</button>
+    </div>
+  </div>
 </div>
 
 <!-- ================= PANEL HAFALAN ================= -->

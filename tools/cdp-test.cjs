@@ -108,6 +108,16 @@ async function main() {
     }
     check('ayat terender di antrean', verseCount > 0, `${verseCount} baris`);
 
+    const bar = await cdp.eval(`(() => {
+      const b = document.getElementById('btnPlay').getBoundingClientRect();
+      const bar = document.getElementById('playerbar').getBoundingClientRect();
+      return { top: Math.round(b.top), bottom: Math.round(b.bottom), h: innerHeight, barTop: Math.round(bar.top) };
+    })()`);
+    check('tombol putar terlihat di layar', bar && bar.top >= 0 && bar.bottom <= bar.h, JSON.stringify(bar));
+
+    const pb = await cdp.eval(`({ title: document.getElementById('pbTitle').textContent, sub: document.getElementById('pbSub').textContent })`);
+    check('judul bar pemutar terisi', pb && !/—/.test(pb.title) && pb.title.length > 3, JSON.stringify(pb));
+
     // arabic benar-benar Arab
     const arabic = await cdp.eval(`document.querySelector('.t-ar')?.textContent?.slice(0,40) || ''`);
     check('teks Arab terisi', /[\u0600-\u06FF]/.test(arabic), arabic);
@@ -142,8 +152,13 @@ async function main() {
       && /Halaman berikutnya/.test(pageUI.next) && pageUI.options === 604, JSON.stringify(pageUI));
 
     // audio src sesuai qari + koordinat surah:ayat
-    const src = await cdp.eval(`window.__alkalam?.player?.audio?.src || ''`);
-    check('sumber audio benar', /download\.quranicaudio\.com\/qdc\/mishari_al_afasy\/murattal\/2\.mp3$/.test(src), src);
+    let src = '';
+    for (let i = 0; i < 15; i++) {
+      src = await cdp.eval(`window.__alkalam?.player?.audio?.src || ''`);
+      if (/quranicaudio\.com/.test(src)) break;
+      await sleep(800);
+    }
+    check('sumber audio benar (file surah + timing)', /download\.quranicaudio\.com\/qdc\/mishari_al_afasy\/murattal\/2\.mp3$/.test(src), src);
 
     // mainkan audio (tunggu adaptif: jaringan ke everyayah bisa lambat)
     await cdp.eval(`document.querySelector('#btnPlay').click()`);
@@ -418,6 +433,50 @@ async function main() {
     }
     check('sesi hafalan selesai otomatis', hafDone && hafDone.active === false, JSON.stringify(hafDone));
 
+    // konfirmasi saat keluar mode hafalan
+    const guard = await cdp.eval(`(() => {
+      const h = window.__alkalam.hafalan;
+      h.verses = window.__alkalam.state.verses;
+      h.configure({ group: 2, repeat: 20 });
+      h.start();
+      return { active: h.active };
+    })()`);
+    check('sesi hafalan aktif untuk uji konfirmasi', guard && guard.active === true, JSON.stringify(guard));
+
+    const scopeBefore = await cdp.eval(`document.getElementById('unitLabel').textContent`);
+    await cdp.eval(`document.querySelector('[data-scope="juz"]').click()`);
+    await sleep(600);
+    const asked = await cdp.eval(`({
+      sheet: !document.getElementById('exitSheet').hidden,
+      label: document.getElementById('unitLabel').textContent,
+      active: window.__alkalam.hafalan.active,
+    })`);
+    check('pindah cakupan saat hafalan minta konfirmasi', asked && asked.sheet === true
+      && asked.active === true && asked.label === scopeBefore, JSON.stringify({ scopeBefore, asked }));
+
+    // pilih "Tetap di hafalan" → tidak pindah
+    await cdp.eval(`document.getElementById('exitStay').click()`);
+    await sleep(500);
+    const stayed = await cdp.eval(`({
+      sheet: !document.getElementById('exitSheet').hidden,
+      label: document.getElementById('unitLabel').textContent,
+      active: window.__alkalam.hafalan.active,
+    })`);
+    check('menolak keluar: tetap di hafalan', stayed && stayed.sheet === false
+      && stayed.active === true && stayed.label === scopeBefore, JSON.stringify(stayed));
+
+    // coba lagi lalu pilih "Ya, keluar" → cakupan pindah, hafalan berhenti
+    await cdp.eval(`document.querySelector('[data-scope="juz"]').click()`);
+    await sleep(500);
+    await cdp.eval(`document.getElementById('exitLeave').click()`);
+    await sleep(4500);
+    const left = await cdp.eval(`({
+      sheet: !document.getElementById('exitSheet').hidden,
+      label: document.getElementById('unitLabel').textContent,
+      active: window.__alkalam.hafalan.active,
+    })`);
+    check('setuju keluar: cakupan berganti & hafalan berhenti', left && left.sheet === false
+      && left.active === false && /Juz/.test(left.label), JSON.stringify(left));
     // tutup panel
     await cdp.eval(`document.getElementById('hafClose').click()`);
     await sleep(300);

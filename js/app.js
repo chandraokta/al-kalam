@@ -18,6 +18,11 @@ import {
 /* ----------------------------- DOM ----------------------------- */
 const $ = s => document.querySelector(s);
 const dom = {
+  pbTitle: $('#pbTitle'),
+  pbSub: $('#pbSub'),
+  exitSheet: $('#exitSheet'),
+  exitStay: $('#exitStay'),
+  exitLeave: $('#exitLeave'),
   surahSelect: $('#surahSelect'),
   unitLabel: $('#unitLabel'),
   unitKind: $('#unitKind'),
@@ -179,15 +184,20 @@ async function ensureTimings(surah){
   const id = qdcId();
   const key = `${id}:${surah}`;
   if(TIMED.has(key)) return TIMED.get(key);
-  try{
-    const t = await getSurahTimings(id, surah);
-    TIMED.set(key, t);
-    return t;
-  }catch(err){
-    console.warn('timing QDC gagal untuk surah', surah, err);
-    TIMED.set(key, null);
-    return null;
+
+  for(let attempt = 0; attempt < 2; attempt++){
+    try{
+      const t = await getSurahTimings(id, surah);
+      if(t && t.verses){
+        TIMED.set(key, t);
+        return t;
+      }
+    }catch(err){
+      console.warn('timing QDC gagal', surah, 'percobaan', attempt + 1, err);
+    }
+    await new Promise(r => setTimeout(r, 600));
   }
+  return null;                 // tidak di-cache: percobaan berikutnya boleh ulang
 }
 
 function ensureTimingsForVerse(v){
@@ -452,7 +462,7 @@ function drawQueue(){
     modes: state.modes,
     currentKey: player.current?.key,
     durationOf,
-    onPick: v => { if(hafalan.active) hafalan.stop(); player.goToKey(v.key); player.play(); },
+    onPick: v => guardedSwitch(() => { player.goToKey(v.key); player.play(); }),
   });
   watchDurations();
   dom.queueMeta.textContent = `${state.verses.length} ayat · ${scopeLabel()}`;
@@ -470,6 +480,8 @@ function updateNowPlaying(v){
 
   dom.nowTitle.textContent = `${name} · Ayat ${v.ayah}`;
   dom.nowSub.textContent = [reciterLabel(), `Juz ${v.juz ?? '—'}`, `Hal. ${v.page ?? '—'}`].join(' · ');
+  if(dom.pbTitle) dom.pbTitle.textContent = `${name} · Ayat ${v.ayah}`;
+  if(dom.pbSub) dom.pbSub.textContent = dom.nowSub.textContent;
 
   dom.cover.style.setProperty('--hue', String(100 + ((v.surah * 37) % 120)));
   dom.coverArabic.textContent = ch?.arabic || '';
@@ -701,14 +713,42 @@ function resumeHafalan(){
   toast(`Melanjutkan: langkah ${hafalan.step + 1}/${hafalan.totalSteps}, putaran ${hafalan.listens + 1}.`);
 }
 
+/* ------------- konfirmasi keluar dari mode hafalan ------------- */
+let exitResolve = null;
+
+function confirmExitHafalan(){
+  return new Promise(resolve => {
+    exitResolve = resolve;
+    dom.exitSheet.hidden = false;
+  });
+}
+
+function settleExit(answer){
+  dom.exitSheet.hidden = true;
+  const r = exitResolve;
+  exitResolve = null;
+  if(r) r(answer);
+}
+
+/* Jalankan aksi pindah cakupan; bila mode hafalan aktif, tanya dulu.
+   Menjawab "Tetap di hafalan" membatalkan perpindahan. */
+async function guardedSwitch(action){
+  if(!hafalan.active){ action(); return; }
+  const leave = await confirmExitHafalan();
+  if(!leave) return;
+  hafalan.stop();
+  action();
+}
 /* --------------------------- kontrol UI --------------------------- */
-function setScope(scope){
+function applyScope(scope){
   state.scope = scope;
   document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === scope));
   persist();
   syncUnitControls();
   loadUnit();
 }
+
+function setScope(scope){ guardedSwitch(() => applyScope(scope)); }
 
 function applyModeButtons(){
   dom.modeToggles.querySelectorAll('[data-tm]').forEach(b => {
@@ -835,29 +875,29 @@ dom.volume.addEventListener('input', e => {
   persist();
 });
 
-dom.btnPrevUnit.addEventListener('click', () => {
+dom.btnPrevUnit.addEventListener('click', () => guardedSwitch(() => {
   if(state.scope === 'page'){ state.page = Math.max(1, state.page - 1); loadUnit(); }
   else if(state.scope === 'juz'){ state.juz = state.juz - 1 < 1 ? TOTAL_JUZ : state.juz - 1; loadUnit(); }
   else if(state.scope === 'half'){ state.hizb = state.hizb - 1 < 1 ? TOTAL_HIZB : state.hizb - 1; loadUnit(); }
   else if(state.scope === 'rub'){ state.rub = state.rub - 1 < 1 ? TOTAL_RUB : state.rub - 1; loadUnit(); }
   else player.prev();
-});
-dom.btnNextUnit.addEventListener('click', () => {
+}));
+dom.btnNextUnit.addEventListener('click', () => guardedSwitch(() => {
   if(state.scope === 'page'){ state.page = Math.min(TOTAL_PAGES, state.page + 1); loadUnit(); }
   else if(state.scope === 'juz'){ state.juz = state.juz + 1 > TOTAL_JUZ ? 1 : state.juz + 1; loadUnit(); }
   else if(state.scope === 'half'){ state.hizb = state.hizb + 1 > TOTAL_HIZB ? 1 : state.hizb + 1; loadUnit(); }
   else if(state.scope === 'rub'){ state.rub = state.rub + 1 > TOTAL_RUB ? 1 : state.rub + 1; loadUnit(); }
   else player.next();
-});
+}));
 
-dom.unitSelect2.addEventListener('change', () => {
+dom.unitSelect2.addEventListener('change', () => guardedSwitch(() => {
   state.ayahTo = Math.max(Number(dom.unitSelect2.value) || 1, state.ayah);
   persist();
   if(state.scope === 'range'){ loadUnit(); }
   else syncUnitControls();
-});
+}));
 
-dom.unitSelect.addEventListener('change', () => {
+dom.unitSelect.addEventListener('change', () => guardedSwitch(() => {
   const n = Number(dom.unitSelect.value) || 1;
   if(state.scope === 'page'){ state.page = n; loadUnit(); }
   else if(state.scope === 'juz'){ state.juz = n; loadUnit(); }
@@ -865,16 +905,16 @@ dom.unitSelect.addEventListener('change', () => {
   else if(state.scope === 'rub'){ state.rub = n; loadUnit(); }
   else { state.ayah = n; loadUnit({ autoplay: true }); }
   persist();
-});
+}));
 
-dom.surahSelect.addEventListener('change', () => {
+dom.surahSelect.addEventListener('change', () => guardedSwitch(() => {
   state.surah = Number(dom.surahSelect.value);
   state.ayah = 1;
   state.scope = 'ayah';
   document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === 'ayah'));
   persist();
   loadUnit({ autoplay: true });
-});
+}));
 
 dom.reciterSelect.addEventListener('change', () => {
   state.reciter = dom.reciterSelect.value;
@@ -895,6 +935,11 @@ dom.dockFollow.addEventListener('click', () => dock.setFollow(!dock.follow));
 dom.dockMode.addEventListener('click', () => cycleModes());
 
 /* panel hafalan */
+/* konfirmasi keluar hafalan */
+dom.exitStay.addEventListener('click', () => settleExit(false));
+dom.exitLeave.addEventListener('click', () => settleExit(true));
+dom.exitSheet.addEventListener('click', e => { if(e.target === dom.exitSheet) settleExit(false); });
+
 dom.btnHafalan.addEventListener('click', openHafalan);
 dom.hafChip.addEventListener('click', openHafalan);
 dom.hafClose.addEventListener('click', closeHafalan);

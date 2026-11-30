@@ -46,6 +46,7 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | Mode **Arab** / **arti** / **transliterasi** / **arti perkata** | ya — berlaku di antrean dan lirik |
 | **Lirik layar penuh** ala MiniLyrics | ya — Fullscreen API, menutup seluruh layar |
 | **Sorotan kata** di lirik | ya — memakai **timing resmi QUL** (segments per kata), bukan perkiraan |
+| **Bar pemutar tetap** | ya — transport, progres, dan volume selalu terlihat di bawah, tidak ikut tergulir |
 | **Lirik otomatis** (lebar, transparan, bisa digulir) | ya — tampil sendiri di atas panggung, tidak menutup kontrol |
 | **Teks multi-pilih** | ya — Arab, terjemahan, transliterasi, arti perkata bisa aktif bersamaan |
 | **Metode hafalan** (program ulangan) | ya — langkah ayat → gabungan → seluruh rentang, N putaran, resume |
@@ -119,6 +120,12 @@ jadi ayat tetap terbaca tanpa menutupi tombol pemutar, antrean, atau sidebar.
 Panel hafalan dan antrean memakai **satu sumber yang sama**: cakupan aktif.
 Mengubah cakupan di panel (Per ayat / halaman / juz / setengah juz / rubu' /
 pilih ayat & surat) langsung mengubah antrean beranda, dan sebaliknya.
+
+**Keluar dari mode hafalan selalu dikonfirmasi.** Selama program berjalan,
+menekan cakupan lain (sidebar, pemilih nomor, surah, tombol sebelumnya/berikutnya,
+atau baris antrean) memunculkan dialog *"Keluar dari mode hafalan?"*.
+Memilih **Tetap di hafalan** membatalkan perpindahan; **Ya, keluar** baru
+menghentikan sesi dan mengganti cakupan.
 
 Tombol **Hafalan** di sidebar menjalankan program pengulangan sesuai
 `docs/LOGIKA-PEMUTAR-QURAN.md`. Di panel ada **pemilih target sendiri**, jadi
