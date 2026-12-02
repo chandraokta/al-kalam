@@ -162,7 +162,7 @@ function framePlayer(doc, page, ox, opts = {}) {
   doc.rect(f, 'Nav prev btn', 1064, 13, 172, 32, C.panel2, { radius: 9, stroke: C.line });
   doc.text(f, 'Nav prev text', '‹ Halaman sebelumnya', 1075, 22, 11.5, C.ink2, { weight: 'SemiBold', width: 156 });
   doc.rect(f, 'Nav next btn', 1244, 13, 172, 32, C.panel2, { radius: 9, stroke: C.line });
-  doc.text(f, 'Nav next text', '‹ Halaman berikutnya', 1255, 22, 11.5, C.ink2, { weight: 'SemiBold', width: 156 });
+  doc.text(f, 'Nav next text', 'Halaman berikutnya ›', 1255, 22, 11.5, C.ink2, { weight: 'SemiBold', width: 156 });
 
   /* ---------- COVER ---------- */
   const cx = 490, cy = 200, cs = 310;
@@ -193,31 +193,34 @@ function framePlayer(doc, page, ox, opts = {}) {
     });
   }
 
-  const progY = showWords ? 686 : 626;
-  doc.text(f, 'Waktu kini', '00:00', 356, progY - 3, 11.5, C.muted, { width: 44 });
-  doc.rect(f, 'Seek track', 410, progY + 3, 340, 4, C.panel3, { radius: 999 });
-  doc.rect(f, 'Seek isi', 410, progY + 3, 8, 4, C.green, { radius: 999 });
-  doc.text(f, 'Waktu total', '00:07', 760, progY - 3, 11.5, C.muted, { width: 50 });
+  /* ---------- BAR PEMUTAR TETAP ---------- */
+  doc.rect(f, 'Playerbar', 0, 786, W, 114, hex('#090E0B'));
+  doc.rect(f, 'Playerbar garis', 0, 786, W, 1, C.line);
+  doc.text(f, 'PB judul', 'Al-Baqarah · Ayat 1', 22, 804, 13.5, C.ink, { weight: 'Bold', width: 280 });
+  doc.text(f, 'PB sub', 'Mishary Alafasy · Juz 1 · Hal. 2', 22, 826, 11.5, C.muted2, { width: 280 });
 
-  const trY = progY + 44;
-  doc.text(f, 'Repeat', '⟲ 1×', 366, trY, 13, C.ink2, { weight: 'SemiBold', width: 70 });
-  doc.text(f, 'Prev', '⏮', 560, trY - 2, 17, C.ink2, { width: 26 });
-  doc.rect(f, 'Play', 611, trY - 14, 62, 62, C.green, { radius: 999 });
-  doc.text(f, 'Play icon', '❚❚', 630, trY + 6, 17, hex('#04150B'), { width: 28 });
-  doc.text(f, 'Next', '⏭', 698, trY - 2, 17, C.ink2, { width: 26 });
-  doc.text(f, 'Speed', '1×', 836, trY, 13, C.ink2, { weight: 'SemiBold', width: 30 });
-  doc.text(f, 'AB', 'A–B', 884, trY, 13, C.ink2, { weight: 'SemiBold', width: 40 });
+  doc.text(f, 'Repeat', '⟲ 1×', 556, 800, 12, C.ink2, { weight: 'SemiBold', width: 58 });
+  doc.text(f, 'Prev', '⏮', 642, 797, 16, C.ink2, { width: 24 });
+  doc.rect(f, 'Play', 686, 790, 48, 48, C.green, { radius: 999 });
+  doc.text(f, 'Play icon', '▶', 703, 803, 15, hex('#04150B'), { width: 24 });
+  doc.text(f, 'Next', '⏭', 748, 797, 16, C.ink2, { width: 24 });
+  doc.text(f, 'Speed', '1×', 800, 800, 12, C.ink2, { weight: 'SemiBold', width: 26 });
+  doc.text(f, 'AB', 'A–B', 842, 800, 12, C.ink2, { weight: 'SemiBold', width: 36 });
 
-  const volY = trY + 54;
-  doc.text(f, 'Vol ikon kiri', '🔈', 548, volY - 2, 11, C.muted2, { width: 16 });
-  doc.rect(f, 'Vol track', 572, volY + 3, 150, 4, C.panel3, { radius: 999 });
-  doc.rect(f, 'Vol isi', 572, volY + 3, 150, 4, C.green, { radius: 999 });
-  doc.text(f, 'Vol ikon kanan', '🔊', 730, volY - 2, 11, C.muted2, { width: 16 });
+  doc.text(f, 'Waktu kini', '00:00', 372, 843, 11, C.muted, { width: 46 });
+  doc.rect(f, 'Seek track', 420, 849, 620, 4, C.panel3, { radius: 999 });
+  doc.rect(f, 'Seek isi', 420, 849, 10, 4, C.green, { radius: 999 });
+  doc.text(f, 'Waktu total', '00:07', 1046, 843, 11, C.muted, { width: 50 });
+
+  doc.text(f, 'Vol ikon kiri', '🔈', 1276, 843, 11, C.muted2, { width: 16 });
+  doc.rect(f, 'Vol track', 1300, 849, 100, 4, C.panel3, { radius: 999 });
+  doc.text(f, 'Vol ikon kanan', '🔊', 1408, 843, 11, C.muted2, { width: 16 });
+
 
   /* ---------- ANTREAN ---------- */
   const qx = 1010;
-  doc.rect(f, 'Panel antrean', qx, 56, W - qx, H - 56, C.panel);
-  doc.rect(f, 'Antrean garis', qx, 56, 1, H - 56, C.line);
+  doc.rect(f, 'Panel antrean', qx, 56, W - qx, 730, C.panel);
+  doc.rect(f, 'Antrean garis', qx, 56, 1, 730, C.line);
   doc.text(f, 'Judul antrean', 'Antrean', qx + 20, 72, 14, C.ink, { weight: 'Bold', width: 120 });
   doc.text(f, 'Meta antrean', '5 ayat · Halaman 2 / 604', qx + 200, 75, 11.5, C.muted2, { width: 210 });
   doc.rect(f, 'Antrean header garis', qx, 100, W - qx, 1, C.lineSoft);
