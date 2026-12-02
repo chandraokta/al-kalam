@@ -118,6 +118,23 @@ async function main() {
     const pb = await cdp.eval(`({ title: document.getElementById('pbTitle').textContent, sub: document.getElementById('pbSub').textContent })`);
     check('judul bar pemutar terisi', pb && !/—/.test(pb.title) && pb.title.length > 3, JSON.stringify(pb));
 
+    // fitur utama: tombol Hafalan harus terlihat walau layar pendek
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 700, deviceScaleFactor: 1, mobile: false });
+    await sleep(700);
+    const hafVisible = await cdp.eval(`(() => {
+      const b = document.getElementById('btnHafalan').getBoundingClientRect();
+      const sc = document.querySelector('.sidebar-scroll');
+      return {
+        top: Math.round(b.top), bottom: Math.round(b.bottom), h: innerHeight,
+        scrolls: sc ? sc.scrollHeight > sc.clientHeight + 4 : null,
+      };
+    })()`);
+    check('tombol Hafalan terlihat tanpa gulir', hafVisible && hafVisible.top >= 0
+      && hafVisible.bottom <= hafVisible.h, JSON.stringify(hafVisible));
+
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await sleep(400);
+
     // arabic benar-benar Arab
     const arabic = await cdp.eval(`document.querySelector('.t-ar')?.textContent?.slice(0,40) || ''`);
     check('teks Arab terisi', /[\u0600-\u06FF]/.test(arabic), arabic);

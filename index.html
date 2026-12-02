@@ -20,57 +20,58 @@
 
   <!-- ================= SIDEBAR ================= -->
   <aside class="sidebar">
-    <div class="brand">
-      <span class="brand-dot" aria-hidden="true"></span>
-      <div>
-        <div class="brand-name">Al-Kalam</div>
-        <div class="brand-tag">Qur'an Player</div>
+    <div class="sidebar-scroll">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <div>
+          <div class="brand-name">Al-Kalam</div>
+          <div class="brand-tag">Qur'an Player</div>
+        </div>
+      </div>
+
+      <div class="lib">
+        <div class="lib-title">Pustaka</div>
+        <button class="lib-item is-active" data-scope="ayah">
+          <span class="li-ico">◍</span><span>Per ayat</span>
+        </button>
+        <button class="lib-item" data-scope="page">
+          <span class="li-ico">▤</span><span>Per halaman</span>
+        </button>
+        <button class="lib-item" data-scope="juz">
+          <span class="li-ico">▦</span><span>Per juz</span>
+        </button>
+        <button class="lib-item" data-scope="half">
+          <span class="li-ico">◫</span><span>Setengah juz</span>
+        </button>
+        <button class="lib-item" data-scope="rub">
+          <span class="li-ico">◩</span><span>Per rubu'</span>
+        </button>
+        <button class="lib-item" data-scope="range">
+          <span class="li-ico">⌗</span><span>Pilih ayat &amp; surat</span>
+        </button>
+      </div>
+
+      <div class="field">
+        <label for="reciterSelect">Qari</label>
+        <select id="reciterSelect" class="select"></select>
+      </div>
+
+      <div class="field">
+        <label>Tampilan teks <span class="field-hint">bisa lebih dari satu</span></label>
+        <div class="modes" id="modeToggles">
+          <button class="mode is-active" data-tm="arab" aria-pressed="true">Arab</button>
+          <button class="mode" data-tm="arti" aria-pressed="false">Terjemahan</button>
+          <button class="mode" data-tm="translit" aria-pressed="false">Transliterasi</button>
+          <button class="mode" data-tm="perkata" aria-pressed="false">Arti perkata</button>
+        </div>
       </div>
     </div>
-
-    <div class="lib">
-      <div class="lib-title">Pustaka</div>
-      <button class="lib-item is-active" data-scope="ayah">
-        <span class="li-ico">◍</span><span>Per ayat</span>
-      </button>
-      <button class="lib-item" data-scope="page">
-        <span class="li-ico">▤</span><span>Per halaman</span>
-      </button>
-      <button class="lib-item" data-scope="juz">
-        <span class="li-ico">▦</span><span>Per juz</span>
-      </button>
-      <button class="lib-item" data-scope="half">
-        <span class="li-ico">◫</span><span>Setengah juz</span>
-      </button>
-      <button class="lib-item" data-scope="rub">
-        <span class="li-ico">◩</span><span>Per rubu'</span>
-      </button>
-      <button class="lib-item" data-scope="range">
-        <span class="li-ico">⌗</span><span>Pilih ayat &amp; surat</span>
-      </button>
-    </div>
-
-    <div class="field">
-      <label for="reciterSelect">Qari</label>
-      <select id="reciterSelect" class="select"></select>
-    </div>
-
-    <div class="field">
-      <label>Tampilan teks <span class="field-hint">bisa lebih dari satu</span></label>
-      <div class="modes" id="modeToggles">
-        <button class="mode is-active" data-tm="arab" aria-pressed="true">Arab</button>
-        <button class="mode" data-tm="arti" aria-pressed="false">Terjemahan</button>
-        <button class="mode" data-tm="translit" aria-pressed="false">Transliterasi</button>
-        <button class="mode" data-tm="perkata" aria-pressed="false">Arti perkata</button>
-      </div>
-    </div>
-
-    <button class="btn-hafalan" id="btnHafalan">
-      <span class="bh-ico">◎</span>
-      <span class="bh-text">Hafalan<small>program ulangan</small></span>
-    </button>
 
     <div class="sidebar-foot">
+      <button class="btn-hafalan" id="btnHafalan">
+        <span class="bh-ico">◎</span>
+        <span class="bh-text">Hafalan<small>program ulangan</small></span>
+      </button>
       <button class="btn-lyric" id="btnLyric">⛶ Lirik layar penuh</button>
       <div class="hint-mini"><kbd>F</kbd> lirik · <kbd>Spasi</kbd> putar</div>
     </div>

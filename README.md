@@ -47,6 +47,7 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | **Lirik layar penuh** ala MiniLyrics | ya — Fullscreen API, menutup seluruh layar |
 | **Sorotan kata** di lirik | ya — memakai **timing resmi QUL** (segments per kata), bukan perkiraan |
 | **Bar pemutar tetap** | ya — transport, progres, dan volume selalu terlihat di bawah, tidak ikut tergulir |
+| **Tombol Hafalan selalu terlihat** | ya — dipin di bawah sidebar, hanya daftar pustaka yang menggulir |
 | **Lirik otomatis** (lebar, transparan, bisa digulir) | ya — tampil sendiri di atas panggung, tidak menutup kontrol |
 | **Teks multi-pilih** | ya — Arab, terjemahan, transliterasi, arti perkata bisa aktif bersamaan |
 | **Metode hafalan** (program ulangan) | ya — langkah ayat → gabungan → seluruh rentang, N putaran, resume |

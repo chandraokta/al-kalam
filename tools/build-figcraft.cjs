@@ -120,8 +120,8 @@ function framePlayer(doc, page, ox, opts = {}) {
   const f = doc.frame(page, opts.name || 'Pemutar', ox, 0, W, H, C.bg);
 
   /* ---------- SIDEBAR ---------- */
-  doc.rect(f, 'Sidebar', 0, 0, 264, H, C.sidebar);
-  doc.rect(f, 'Sidebar garis', 263, 0, 1, H, C.line);
+  doc.rect(f, 'Sidebar', 0, 0, 264, 786, C.sidebar);
+  doc.rect(f, 'Sidebar garis', 263, 0, 1, 786, C.line);
 
   doc.rect(f, 'Brand dot', 24, 24, 11, 11, C.green, { radius: 4 });
   doc.text(f, 'Brand', 'Al-Kalam', 44, 19, 16, C.ink, { weight: 'Bold', width: 150 });
@@ -147,9 +147,15 @@ function framePlayer(doc, page, ox, opts = {}) {
     doc.text(f, `Mode ${label} label`, label, x + 11, y + 8, 12, isActive ? hex('#06210F') : C.muted, { weight: 'SemiBold', width: 100 });
   });
 
-  doc.rect(f, 'Tombol lirik', 16, 820, 232, 44, C.panel2, { radius: 10, stroke: C.line });
-  doc.text(f, 'Tombol lirik label', '⛶  Lirik layar penuh', 36, 833, 13, C.ink, { weight: 'SemiBold', width: 200 });
-  doc.text(f, 'Hint mini', 'F  lirik   ·   Spasi  putar', 24, 876, 11, C.muted2, { width: 220 });
+  doc.rect(f, 'Tombol hafalan', 16, 650, 232, 46, hex('#11251A'), { radius: 11, stroke: hex('#4FB477') });
+  doc.rect(f, 'Hafalan ico', 28, 662, 24, 24, rgba('#4FB477', 0.18), { radius: 999 });
+  doc.text(f, 'Hafalan ico teks', '◎', 33, 665, 12, C.green, { width: 20 });
+  doc.text(f, 'Hafalan label', 'Hafalan', 60, 657, 13.5, C.ink, { weight: 'SemiBold', width: 160 });
+  doc.text(f, 'Hafalan sub', 'program ulangan', 60, 675, 10.5, C.muted, { width: 160 });
+
+  doc.rect(f, 'Tombol lirik', 16, 704, 232, 44, C.panel2, { radius: 10, stroke: C.line });
+  doc.text(f, 'Tombol lirik label', '⛶  Lirik layar penuh', 36, 717, 13, C.ink, { weight: 'SemiBold', width: 200 });
+  doc.text(f, 'Hint mini', 'F  lirik   ·   Spasi  putar', 24, 760, 11, C.muted2, { width: 220 });
 
   /* ---------- TOPBAR ---------- */
   doc.rect(f, 'Topbar', 264, 0, W - 264, 56, C.bg);
