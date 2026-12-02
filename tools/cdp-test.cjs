@@ -231,6 +231,62 @@ async function main() {
     check('mode teks bisa aktif bersamaan', multi && multi.arab && multi.arti && multi.tl
       && multi.subLines > 0 && multi.tlLines > 0, JSON.stringify(multi));
 
+    // varian transliterasi: default Indonesia (dz), bisa ganti ke akademik (dh)
+    const schemeInfo = await cdp.eval(`(() => {
+      const vs = window.__alkalam.state.verses;
+      const v = vs.find(x => x.translitVariants && /dh/.test(x.translitVariants.academic)) || vs[0];
+      return {
+        scheme: window.__alkalam.state.translitScheme,
+        key: v && v.key,
+        id: v && v.translitVariants ? v.translitVariants.id.slice(0, 44) : null,
+        ak: v && v.translitVariants ? v.translitVariants.academic.slice(0, 44) : null,
+      };
+    })()`);
+    check('transliterasi default Indonesia (dz)', schemeInfo && schemeInfo.scheme === 'id'
+      && schemeInfo.id && schemeInfo.ak
+      && /dz/.test(schemeInfo.id) && /dh/.test(schemeInfo.ak) && !/dh/.test(schemeInfo.id),
+      JSON.stringify(schemeInfo));
+
+    await cdp.eval(`(() => {
+      const s = document.getElementById('translitScheme');
+      s.value = 'academic';
+      s.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await sleep(800);
+    const akShown = await cdp.eval(`(() => ({
+      scheme: window.__alkalam.state.translitScheme,
+      rows: [...document.querySelectorAll('.track .t-tl')].map(e => e.textContent).join(' ').slice(0, 160),
+    }))()`);
+    check('pilihan ejaan akademik (dh) berlaku', akShown && akShown.scheme === 'academic'
+      && /dh/.test(akShown.rows), JSON.stringify(akShown));
+
+    // gaya font lirik: ukuran, tebal, warna
+    await cdp.eval(`document.getElementById('dockStyle').click()`);
+    await sleep(500);
+    const styleOpen = await cdp.eval(`!document.getElementById('lyricStyleSheet').hidden`);
+    check('panel gaya lirik terbuka', styleOpen === true, String(styleOpen));
+
+    await cdp.eval(`(() => {
+      const s = document.getElementById('lsSize');
+      s.value = '150';
+      s.dispatchEvent(new Event('input', { bubbles: true }));
+    })()`);
+    await cdp.eval(`document.getElementById('lsBold').click()`);
+    await cdp.eval(`document.querySelector('.ls-color[data-color="gold"]').click()`);
+    await sleep(500);
+    const styleState = await cdp.eval(`(() => {
+      const cs = getComputedStyle(document.documentElement);
+      return {
+        scale: cs.getPropertyValue('--lyric-scale').trim(),
+        weight: cs.getPropertyValue('--lyric-weight').trim(),
+        color: cs.getPropertyValue('--lyric-color').trim(),
+      };
+    })()`);
+    check('ukuran/tebal/warna lirik bisa diubah', styleState && styleState.scale === '1.5'
+      && styleState.weight === '700' && /#F0D48A/i.test(styleState.color), JSON.stringify(styleState));
+    await cdp.eval(`document.getElementById('lsClose').click()`);
+
+
     // pilih ayat panjang agar sorotan kata teruji, lalu buka lirik
     await cdp.eval(`(() => {
       const h = window.__alkalam;

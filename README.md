@@ -50,6 +50,8 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | **Tombol Hafalan selalu terlihat** | ya — dipin di bawah sidebar, hanya daftar pustaka yang menggulir |
 | **Lirik otomatis** (lebar, transparan, bisa digulir) | ya — tampil sendiri di atas panggung, tidak menutup kontrol |
 | **Teks multi-pilih** | ya — Arab, terjemahan, transliterasi, arti perkata bisa aktif bersamaan |
+| **Varian transliterasi** | ya — 3 ejaan (Indonesia/dz, akademik/dh, sederhana), default Indonesia |
+| **Gaya font lirik** | ya — ukuran 70–200%, tebal, dan 6 pilihan warna (ala MiniLyrics) |
 | **Metode hafalan** (program ulangan) | ya — langkah ayat → gabungan → seluruh rentang, N putaran, resume |
 | Navigasi berlabel + pemilih nomor | ya — tombol "Halaman/Ayat/Juz sebelumnya", pemilih 1–604 / 1–30 / 1–60 |
 | Ulang 1×/2×/3×/∞, laju 0.75–1.5×, rentang A–B, volume | ya |
@@ -103,6 +105,35 @@ kurang presisi.
 **Konsekuensi:** satu file audio per surah. Surah panjang (al-Baqarah ≈ 120 MB)
 di-stream lewat HTTP range, jadi lompatan jauh di dalam surah butuh buffering
 sesaat; aplikasi menunggu metadata lalu seek.
+
+## Transliterasi: dh vs dz
+
+Perbedaan **"innaladhi"** dan **"innaladzi"** bukan dua bacaan berbeda — itu **dua
+ejaan untuk huruf yang sama**, ذ. Transliterasi akademik (quran.com) menulisnya
+`dh` (`alladhīna`), ejaan Indonesia menulisnya `dz` (`alladziina`).
+
+Tersedia tiga pilihan (sidebar → *Ejaan transliterasi*):
+
+| Skema | Contoh (2:6) |
+|---|---|
+| **Indonesia (dz)** — default | `inna alladziina kafaruu sawaaon alayhim` |
+| Akademik (dh) | `inna alladhīna kafarū sawāon ʿalayhim` |
+| Sederhana (tanpa diakritik) | `inna alladziina kafaruu sawaaon alayhim` |
+
+Varian diturunkan dari transliterasi per kata quran.com dengan aturan ejaan
+(ذ=dz, ث=ts, ش=sy, ص=sh, ط=th, ظ=zh, vokal panjang aa/ii/uu). Pilihan berlaku di
+antrean, lirik otomatis, dan lirik layar penuh, serta tersimpan.
+
+## Gaya font lirik
+
+Tombol **Aa** di lirik otomatis dan di lirik layar penuh membuka panel:
+
+- **Ukuran** 70–200% (berlaku pada baris Arab, di layar penuh maupun dock)
+- **Tebal** on/off
+- **Warna** 6 pilihan: putih (default), emas, hijau, biru, merah, ungu
+- **Kembalikan** untuk kembali ke default
+
+Semua tersimpan di `localStorage`, jadi bertahan setelah reload.
 
 ## Lirik otomatis
 

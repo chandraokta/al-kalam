@@ -5,6 +5,8 @@
    arti perkata — bisa aktif bersamaan.
    ========================================================= */
 
+import { translitOf } from './api.js';
+
 const LABEL = {
   arab: 'Arab',
   arti: 'Terjemahan',
@@ -39,6 +41,7 @@ export class LyricView {
     this.refs = refs;   // { overlay, label, prev, current, sub, translit, words, next, progress, modeBtn, closeBtn }
     this.open = false;
     this.modes = { arab: true };
+    this.scheme = 'id';
     this._key = null;
     this._spans = [];
     this.onModesChange = null;
@@ -79,6 +82,11 @@ export class LyricView {
 
   toggle(){ this.open ? this.hide() : this.show(); }
 
+  setScheme(scheme){
+    this.scheme = scheme || 'id';
+    if(this.last) this.update(this.last, { force: true });
+  }
+
   setModes(modes){
     // ganti penuh: preset harus bisa mematikan mode yang tidak dipilih
     this.modes = {
@@ -118,7 +126,7 @@ export class LyricView {
     this.refs.sub.textContent = m.arti ? (verse.translation || '') : '';
     this.refs.sub.dir = 'ltr';
 
-    this.refs.translit.textContent = m.translit ? (verse.transliteration || '') : '';
+    this.refs.translit.textContent = m.translit ? translitOf(verse, this.scheme) : '';
     this.refs.translit.dir = 'ltr';
 
     if(m.perkata) this._renderWords(verse);

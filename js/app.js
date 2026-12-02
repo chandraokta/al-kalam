@@ -5,6 +5,7 @@
 import {
   getChapters, getByPage, getByJuz, getByHizb, getByRub, getByAyah, getAyahRange, getSurahTimings,
   audioUrlFor, RECITERS, formatTime, TOTAL_PAGES, TOTAL_JUZ, TOTAL_HIZB, TOTAL_RUB,
+  TRANSLIT_SCHEMES, translitOf,
 } from './api.js';
 import { Player } from './player.js';
 import { renderQueue, markCurrent, setDuration, renderWordsStrip, markWord } from './render.js';
@@ -62,6 +63,16 @@ const dom = {
   hafChip: $('#hafChip'),
   hafSheet: $('#hafalanSheet'),
   hafClose: $('#hafClose'),
+  translitScheme: $('#translitScheme'),
+  dockStyle: $('#dockStyle'),
+  lyricStyleBtn: $('#lyricStyleBtn'),
+  styleSheet: $('#lyricStyleSheet'),
+  lsSize: $('#lsSize'),
+  lsBold: $('#lsBold'),
+  lsColors: $('#lsColors'),
+  lsReset: $('#lsReset'),
+  lsClose: $('#lsClose'),
+  lsPreview: $('#lsPreview'),
   hafTarget: $('#hafTarget'),
   hafTargetBox: $('.haf-target-box'),
   hafModes: $('#hafModes'),
@@ -159,6 +170,8 @@ const state = {
   ayah: saved.ayah || 1,
   ayahTo: saved.ayahTo || 3,
   reciter: saved.reciter || 'alafasy',
+  translitScheme: saved.translitScheme || 'id',
+  lyricStyle: saved.lyricStyle || { scale: 1, bold: false, color: 'default' },
   volume: typeof saved.volume === 'number' ? saved.volume : 1,
   verses: [],
   chapters: [],
@@ -166,10 +179,10 @@ const state = {
 };
 
 function persist(){
-  const { scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume } = state;
+  const { scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle } = state;
   try{
     localStorage.setItem('alkalam:state', JSON.stringify({
-      scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume,
+      scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle,
     }));
   }catch{ /* abaikan */ }
 }
@@ -460,6 +473,7 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
 function drawQueue(){
   renderQueue(dom.queueList, state.verses, {
     modes: state.modes,
+    translitScheme: state.translitScheme,
     currentKey: player.current?.key,
     durationOf,
     onPick: v => guardedSwitch(() => { player.goToKey(v.key); player.play(); }),
@@ -739,6 +753,35 @@ async function guardedSwitch(action){
   hafalan.stop();
   action();
 }
+/* ------------------- gaya font lirik (ala MiniLyrics) ------------------- */
+const LYRIC_COLORS = [
+  ['default', 'Putih', '#FFFFFF'],
+  ['gold',    'Emas',  '#F0D48A'],
+  ['green',   'Hijau', '#8FE0A8'],
+  ['blue',    'Biru',  '#9CC7FF'],
+  ['rose',    'Merah', '#FFB3C1'],
+  ['violet',  'Ungu',  '#CDB4FF'],
+];
+
+function applyLyricStyle(){
+  const st = state.lyricStyle || { scale: 1, bold: false, color: 'default' };
+  const hex = (LYRIC_COLORS.find(c => c[0] === st.color) || LYRIC_COLORS[0])[2];
+  const root = document.documentElement;
+  root.style.setProperty('--lyric-scale', String(st.scale || 1));
+  root.style.setProperty('--lyric-weight', st.bold ? '700' : '400');
+  root.style.setProperty('--lyric-color', hex);
+  root.style.setProperty('--lyric-color-dim', hex + '99');
+  if(dom.lsSize) dom.lsSize.value = String(Math.round((st.scale || 1) * 100));
+  if(dom.lsPreview) dom.lsPreview.textContent = `${Math.round((st.scale || 1) * 100)}% · ${st.bold ? 'tebal' : 'normal'}`;
+  dom.lsBold.classList.toggle('is-on', !!st.bold);
+  dom.lsColors.querySelectorAll('[data-color]').forEach(b => {
+    b.classList.toggle('is-on', b.dataset.color === (st.color || 'default'));
+  });
+}
+
+function openLyricStyle(){ dom.styleSheet.hidden = false; applyLyricStyle(); }
+function closeLyricStyle(){ dom.styleSheet.hidden = true; }
+
 /* --------------------------- kontrol UI --------------------------- */
 function applyScope(scope){
   state.scope = scope;
@@ -761,7 +804,9 @@ function applyModeButtons(){
 
 function pushModes(){
   lyric.setModes(state.modes);
+  lyric.setScheme(state.translitScheme);
   dock.setModes(state.modes);
+  dock.setScheme(state.translitScheme);
   applyModeButtons();
 }
 
@@ -935,6 +980,24 @@ dom.dockFollow.addEventListener('click', () => dock.setFollow(!dock.follow));
 dom.dockMode.addEventListener('click', () => cycleModes());
 
 /* panel hafalan */
+/* gaya font lirik */
+dom.dockStyle.addEventListener('click', openLyricStyle);
+dom.lyricStyleBtn.addEventListener('click', openLyricStyle);
+dom.lsClose.addEventListener('click', closeLyricStyle);
+dom.styleSheet.addEventListener('click', e => { if(e.target === dom.styleSheet) closeLyricStyle(); });
+dom.lsSize.addEventListener('input', () => {
+  state.lyricStyle.scale = Math.max(0.7, Number(dom.lsSize.value) / 100);
+  persist(); applyLyricStyle();
+});
+dom.lsBold.addEventListener('click', () => {
+  state.lyricStyle.bold = !state.lyricStyle.bold;
+  persist(); applyLyricStyle();
+});
+dom.lsReset.addEventListener('click', () => {
+  state.lyricStyle = { scale: 1, bold: false, color: 'default' };
+  persist(); applyLyricStyle();
+});
+
 /* konfirmasi keluar hafalan */
 dom.exitStay.addEventListener('click', () => settleExit(false));
 dom.exitLeave.addEventListener('click', () => settleExit(true));
@@ -1038,6 +1101,38 @@ async function init(){
   });
   dom.reciterSelect.value = state.reciter;
   player.setReciter(state.reciter);
+
+  // pilihan ejaan transliterasi
+  if(dom.translitScheme){
+    TRANSLIT_SCHEMES.forEach(sc => {
+      const o = document.createElement('option');
+      o.value = sc.id; o.textContent = sc.label;
+      dom.translitScheme.append(o);
+    });
+    dom.translitScheme.value = state.translitScheme;
+    dom.translitScheme.addEventListener('change', () => {
+      state.translitScheme = dom.translitScheme.value;
+      persist();
+      pushModes();
+      drawQueue();
+      if(player.current) updateNowPlaying(player.current);
+    });
+  }
+
+  // gaya font lirik (ukuran, tebal, warna)
+  LYRIC_COLORS.forEach(([id, label, hex]) => {
+    const b = document.createElement('button');
+    b.className = 'ls-color';
+    b.dataset.color = id;
+    b.title = label;
+    b.style.background = hex;
+    b.addEventListener('click', () => {
+      state.lyricStyle.color = id;
+      persist(); applyLyricStyle();
+    });
+    dom.lsColors.append(b);
+  });
+  applyLyricStyle();
 
   // volume
   dom.volume.value = String(Math.round(state.volume * 100));

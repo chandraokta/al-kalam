@@ -64,6 +64,10 @@
           <button class="mode" data-tm="translit" aria-pressed="false">Transliterasi</button>
           <button class="mode" data-tm="perkata" aria-pressed="false">Arti perkata</button>
         </div>
+
+        <label class="translit-pick" for="translitScheme">Ejaan transliterasi
+          <select id="translitScheme" class="select select-sm"></select>
+        </label>
       </div>
     </div>
 
@@ -175,6 +179,38 @@
   </div>
 </footer>
 
+<!-- ================= GAYA FONT LIRIK ================= -->
+<div class="sheet" id="lyricStyleSheet" hidden>
+  <div class="sheet-card style-card" role="dialog" aria-modal="true" aria-labelledby="lsTitle">
+    <header class="sheet-head">
+      <div>
+        <div class="sheet-kicker">Tampilan lirik</div>
+        <h2 id="lsTitle">Ukuran, tebal, warna</h2>
+      </div>
+      <button class="ghost" id="lsClose" title="Tutup">✕</button>
+    </header>
+
+    <div class="style-row">
+      <label for="lsSize">Ukuran <span id="lsPreview">100% · normal</span></label>
+      <input type="range" id="lsSize" min="70" max="200" step="5" value="100" />
+    </div>
+
+    <div class="style-row">
+      <label>Tebal</label>
+      <button class="style-toggle" id="lsBold"><b>B</b> Tebal</button>
+    </div>
+
+    <div class="style-row">
+      <label>Warna</label>
+      <div class="ls-colors" id="lsColors"></div>
+    </div>
+
+    <footer class="sheet-foot">
+      <button class="haf-btn haf-btn-quiet" id="lsReset">Kembalikan</button>
+    </footer>
+  </div>
+</div>
+
 <!-- ================= KONFIRMASI KELUAR HAFALAN ================= -->
 <div class="sheet" id="exitSheet" hidden>
   <div class="sheet-card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="exitTitle">
@@ -261,6 +297,7 @@
     <span class="dock-title" id="dockTitle">—</span>
     <div class="dock-actions">
       <button class="dock-chip" id="dockMode" title="Ganti tampilan teks (T)">Arab</button>
+      <button class="dock-btn" id="dockStyle" title="Ukuran &amp; warna lirik">Aa</button>
       <button class="dock-btn" id="dockFollow" title="Ikuti ayat aktif">Ikuti</button>
       <button class="dock-btn" id="dockFull" title="Layar penuh (F)">⛶</button>
       <button class="dock-btn" id="dockClose" title="Sembunyikan lirik">✕</button>
@@ -276,6 +313,7 @@
   <div class="lyric-top">
     <div class="lyric-label" id="lyricLabel">—</div>
     <div class="lyric-top-right">
+      <button class="chip-dark" id="lyricStyleBtn" title="Ukuran &amp; warna lirik">Aa</button>
       <button class="chip-dark" id="lyricMode" title="Ganti mode teks (T)">Arab</button>
       <button class="chip-dark" id="lyricClose" title="Keluar (Esc)">Tutup ✕</button>
     </div>

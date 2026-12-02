@@ -5,6 +5,8 @@
    setelah 4 detik.
    ========================================================= */
 
+import { translitOf } from './api.js';
+
 const WINDOW_BEFORE = 2;
 const WINDOW_AFTER = 5;
 
@@ -14,6 +16,7 @@ export class LyricDock {
     this.visible = false;
     this.follow = true;
     this._modes = { arab: true };
+    this._scheme = 'id';
     this._verses = [];
     this._currentKey = null;
     this._programmatic = false;
@@ -56,6 +59,11 @@ export class LyricDock {
     this.refs.follow.classList.toggle('is-on', this.follow);
     this.refs.follow.textContent = this.follow ? 'Ikuti' : 'Bebas';
     this.refs.follow.title = this.follow ? 'Mengikuti ayat aktif' : 'Menggulir bebas';
+  }
+
+  setScheme(scheme){
+    this._scheme = scheme || 'id';
+    if(this.visible) this.render();
   }
 
   setModes(modes){
@@ -142,7 +150,7 @@ export class LyricDock {
       if(m.translit && v.transliteration){
         const p = document.createElement('div');
         p.className = 'dock-tl';
-        p.textContent = v.transliteration;
+        p.textContent = translitOf(v, this._scheme);
         block.append(p);
       }
 

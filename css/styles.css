@@ -684,3 +684,42 @@ body{ overflow:hidden; }
   .sidebar-scroll{overflow:visible;min-height:0}
   .sidebar-foot{border-top:0;padding-top:6px}
 }
+
+
+/* ================= VARIAN TRANSLITERASI ================= */
+.translit-pick{
+  display:flex;flex-direction:column;gap:5px;margin-top:8px;
+  font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);
+}
+.translit-pick .select{font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink)}
+
+/* ================= GAYA FONT LIRIK ================= */
+:root{ --lyric-scale:1; --lyric-weight:400; --lyric-color:#FFFFFF; --lyric-color-dim:#FFFFFF99; }
+
+.lyric-current{
+  font-size:calc(clamp(36px,6.2vw,100px) * var(--lyric-scale)) !important;
+  font-weight:var(--lyric-weight) !important;
+}
+.lyric-current .lw{color:var(--lyric-color)}
+.dock-ar{
+  font-size:calc(21px * var(--lyric-scale));
+  font-weight:var(--lyric-weight);
+}
+.dock-verse.is-current .dock-ar{font-size:calc(25px * var(--lyric-scale))}
+.dock-verse.is-current .lw{color:var(--lyric-color)}
+
+.style-card{width:min(440px,92vw);padding-bottom:6px}
+.style-row{display:flex;flex-direction:column;gap:8px;padding:10px 20px}
+.style-row label{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted2);display:flex;justify-content:space-between;gap:10px}
+.style-row label span{font-weight:600;letter-spacing:0;text-transform:none;color:var(--muted)}
+.style-row input[type=range]{width:100%}
+.style-toggle{
+  align-self:flex-start;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+  border-radius:9px;padding:8px 14px;font-size:13px;cursor:pointer;
+}
+.style-toggle.is-on{background:var(--green);border-color:var(--green);color:#06210F}
+.ls-colors{display:flex;gap:8px;flex-wrap:wrap}
+.ls-color{
+  width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer;
+}
+.ls-color.is-on{outline:2px solid var(--green);outline-offset:2px}

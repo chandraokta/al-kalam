@@ -8,7 +8,7 @@
 const BASE = 'https://api.quran.com/api/v4';
 const AUDIO_BASE = 'https://everyayah.com/data';
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;   // cache lokal 7 hari
-const CACHE_PREFIX = 'alkalam:';
+const CACHE_PREFIX = 'alkalam:v3:';   // versi cache dinaikkan saat bentuk data berubah
 
 /* ---- qari yang sudah diverifikasi tersedia di everyayah ---- */
 export const RECITERS = [
@@ -78,6 +78,48 @@ async function collect(pathWithQuery){
   return out;
 }
 
+/* ---------------- varian transliterasi ----------------
+   Sumber dasar: transliterasi per kata quran.com (gaya akademik: dh, ā).
+   Dua varian diturunkan dengan aturan ejaan yang umum dipakai:
+   - id    : ejaan Indonesia (ذ=dz, ث=ts, ش=sy, vokal panjang aa/ii/uu)
+   - plain : tanpa tanda diakritik sama sekali
+   Perbedaan "innaladhi" vs "innaladzi" adalah ejaan huruf ذ:
+   akademik menulis "dh", Indonesia menulis "dz". */
+export const TRANSLIT_SCHEMES = [
+  { id: 'id',       label: 'Indonesia (dz)' },
+  { id: 'academic', label: 'Akademik (dh)' },
+  { id: 'plain',    label: 'Sederhana (tanpa diakritik)' },
+];
+
+function toIndonesian(s){
+  return String(s || '')
+    .replace(/dh/g, 'dz')
+    .replace(/th/g, 'ts')
+    .replace(/sh/g, 'sy')
+    .replace(/ā/g, 'aa').replace(/ī/g, 'ii').replace(/ū/g, 'uu')
+    .replace(/ḥ/g, 'h').replace(/ṣ/g, 'sh').replace(/ṭ/g, 'th').replace(/ẓ/g, 'zh')
+    .replace(/[ʿʾ']/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function toPlain(s){
+  return toIndonesian(s)
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function translitOf(verse, scheme){
+  if(!verse) return '';
+  const v = verse.translitVariants;
+  if(v && v[scheme]) return v[scheme];
+  // data lama dari cache mungkin belum punya varian: turunkan saat dipakai
+  const base = verse.transliteration || '';
+  if(scheme === 'academic') return base;
+  if(scheme === 'plain') return toPlain(base);
+  return toIndonesian(base);
+}
 /* --------------------- normalisasi ayat --------------------- */
 export function normalizeVerse(v){
   const [surah, ayah] = String(v.verse_key).split(':').map(Number);
@@ -102,12 +144,19 @@ export function normalizeVerse(v){
     .filter(Boolean)
     .join(' ');
 
+  const tr = words.map(w => w.tr).filter(Boolean).join(' ');
+
   return {
     key: v.verse_key,
     surah, ayah,
     arabic: (v.text_uthmani || words.map(w => w.arabic).join(' ')).trim(),
     translation,
-    transliteration: words.map(w => w.tr).filter(Boolean).join(' '),
+    transliteration: tr,
+    translitVariants: {
+      academic: tr,
+      id: toIndonesian(tr),
+      plain: toPlain(tr),
+    },
     words,
     page: v.page_number ?? null,
     juz : v.juz_number ?? null,

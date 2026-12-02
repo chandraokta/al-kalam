@@ -2,6 +2,8 @@
    js/render.js — daftar antrean (track) + strip arti perkata
    ========================================================= */
 
+import { translitOf } from './api.js';
+
 function el(tag, cls, text){
   const n = document.createElement(tag);
   if(cls) n.className = cls;
@@ -42,7 +44,7 @@ function trackRow(v, i, opts){
 
   if(m.arab) main.append(el('div', 't-ar', v.arabic));
   if(m.arti && v.translation) main.append(el('div', 't-sub', v.translation));
-  if(m.translit && v.transliteration) main.append(el('div', 't-tl', v.transliteration));
+  if(m.translit && v.transliteration) main.append(el('div', 't-tl', translitOf(v, opts.translitScheme)));
   if(m.perkata && v.words && v.words.length){
     const words = v.words.filter(w => w.id).slice(0, 8).map(w => `${w.arabic} ${w.id}`).join(' · ');
     if(words) main.append(el('div', 't-sub t-perkata', words));
