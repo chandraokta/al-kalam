@@ -316,14 +316,14 @@ dan berapa lama**:
 ```
 PERULANGAN                        siap
 8 langkah · tiap langkah 20× · 5 ayat + 2 grup + 1 penuh
-≈ 39 m 40 s total
+≈ 39 menit 40 detik total
 ```
 
 Saat berjalan, baris pertama berubah menjadi cakupan langkah aktif
-(`2:3 · putaran 4/20`) dan sisa waktu dihitung ulang (`sisa ≈ 31 m 20 s`).
+(`2:3 · putaran 4/20`) dan sisa waktu dihitung ulang (`sisa ≈ 31 menit 20 detik`).
 
 Cara menghitung: setiap langkah = jumlah ayat pada langkah × 20 putaran, memakai
-durasi audio tiap ayat (dari timing QUL; bila belum ada dipakai 8,5 s/ayat).
+durasi audio tiap ayat (dari timing QUL; bila belum ada dipakai 8,5 detik/ayat).
 Total = jumlah seluruh langkah; sisa = total − langkah yang sudah lewat.
 
 ## Lirik penuh di ponsel

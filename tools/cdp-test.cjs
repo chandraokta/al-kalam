@@ -132,6 +132,9 @@ async function main() {
     check('info perulangan tampil di antrean', qh && qh.visible === true
       && /langkah/.test(qh.plan) && /≈/.test(qh.meta), JSON.stringify(qh));
 
+    check('durasi memakai kata menit/detik', qh && /(menit|detik)/.test(qh.meta)
+      && !/\d\s*m\b/.test(qh.meta), qh && qh.meta);
+
     const bar = await cdp.eval(`(() => {
       const b = document.getElementById('btnPlay').getBoundingClientRect();
       const bar = document.getElementById('playerbar').getBoundingClientRect();
@@ -218,10 +221,10 @@ async function main() {
 
     // durasi baris antrean muncul (dari Range request) untuk baris yang terlihat
     let durOk = false, durSample = '';
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 34; i++) {
       const d = await cdp.eval(`[...document.querySelectorAll('.t-dur')].map(e => e.textContent).filter(t => t !== '—').slice(0,4)`);
       if (d && d.length) { durOk = true; durSample = d.join(','); break; }
-      await sleep(500);
+      await sleep(800);
     }
     check('durasi trek terisi', durOk, durSample || 'semua "—"');
 

@@ -84,11 +84,11 @@ export function estimateTotalMs(steps, verses, durationOf){
 }
 
 export function formatDuration(ms){
-  const total = Math.round(ms / 1000);
+  const total = Math.max(0, Math.round(ms / 1000));
   const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
-  if(h > 0) return `${h} j ${m} m`;
-  if(m > 0) return `${m} m ${String(s).padStart(2, '0')} s`;
-  return `${s} s`;
+  if(h > 0) return m > 0 ? `${h} jam ${m} menit` : `${h} jam`;
+  if(m > 0) return s > 0 ? `${m} menit ${s} detik` : `${m} menit`;
+  return `${s} detik`;
 }
 
 /* =========================================================
