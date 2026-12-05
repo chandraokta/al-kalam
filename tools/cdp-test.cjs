@@ -728,6 +728,26 @@ async function main() {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await sleep(800);
 
+    // halaman tidak boleh ikut tergulir saat ayat berganti (topbar tetap terlihat)
+    await cdp.eval(`window.scrollTo(0, 0)`);
+    await cdp.eval(`(() => {
+      const p = window.__alkalam.player;
+      p.goToIndex(Math.min(p.index + 1, p.queue.length - 1), true);
+    })()`);
+    await sleep(1500);
+    const scrollInfo = await cdp.eval(`(() => {
+      const tb = document.querySelector('.topbar').getBoundingClientRect();
+      return {
+        y: Math.round(window.scrollY),
+        topbarTop: Math.round(tb.top),
+        topbarBottom: Math.round(tb.bottom),
+        h: innerHeight,
+      };
+    })()`);
+    check('halaman tidak ikut tergulir (topbar terlihat)', scrollInfo
+      && scrollInfo.y === 0 && scrollInfo.topbarTop >= 0
+      && scrollInfo.topbarBottom <= scrollInfo.h, JSON.stringify(scrollInfo));
+
     // error konsol?
     const errs = cdp.logs.filter(l => l.type === 'exception' || l.type === 'error');
     check('tanpa error konsol', errs.length === 0, errs.map(e => e.text).join(' | ').slice(0, 300));

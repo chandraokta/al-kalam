@@ -84,11 +84,17 @@ export function markCurrent(container, key, scroll = true){
   node.classList.add('is-current');
   node.setAttribute('aria-selected', 'true');
   if(scroll){
-    const box = container.getBoundingClientRect();
+    // gulir HANYA di dalam daftar antrean (jangan pernah menggulir halaman,
+    // karena itu membuat topbar ikut hilang)
+    const list = container.closest('.queue-body') || container;
+    if(!list || list === container) return;
+    const box = list.getBoundingClientRect();
     const r = node.getBoundingClientRect();
     const above = r.top < box.top + 8;
     const below = r.bottom > box.bottom - 8;
-    if(above || below) node.scrollIntoView({ block: 'nearest' });
+    if(above || below){
+      list.scrollTop += r.top - box.top - 8;
+    }
   }
 }
 

@@ -1229,3 +1229,39 @@ body{ overflow:hidden; }
   .now-title{font-size:17px}
   .lp-verse.is-current .lp-ar{font-size:24px}
 }
+
+/* ================= topbar desktop menyesuaikan lebar ================= */
+@media (min-width: 761px){
+  .topbar{gap:10px;padding:0 16px}
+  .crumbs{flex:1 1 auto;min-width:0}
+  .topbar-actions{flex:0 0 auto;gap:8px}
+}
+@media (min-width: 761px) and (max-width: 1420px){
+  .crumbs .sep{display:none}
+  .select-flat{min-width:118px}
+  .unit-total{display:none}
+}
+@media (min-width: 761px) and (max-width: 1300px){
+  .nav-text{display:none}          /* cukup panah, label pindah ke tooltip */
+  .nav-btn{min-width:38px;padding:8px 10px;justify-content:center}
+  .topbar{gap:8px}
+  .th-text{display:none}
+  .top-hafalan{padding:9px 11px}
+}
+@media (min-width: 761px) and (max-width: 1100px){
+  .unit-kind{display:none}
+  .select-flat{min-width:104px}
+}
+
+/* kolom kanan: panel menyusut, antrean tidak terpotong */
+@media (min-width: 761px){
+  .right-col{overflow:hidden}
+  .lyric-panel{flex:1 1 0;min-height:0}
+  .lp-body{flex:1 1 0;min-height:0}
+  .queue{flex:0 0 auto}
+  .q-haf{flex:0 0 auto}
+}
+
+/* halaman tidak boleh menggulir: semua gulir terjadi di panel masing-masing */
+html, body{ height:100%; overflow:hidden; overscroll-behavior:none; }
+.app{ height:calc(100dvh - var(--pbh)); }
