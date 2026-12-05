@@ -69,24 +69,37 @@ export class LyricPanel {
       if(on) active = el;
     });
     if(active) this._keepWordVisible(active);
+    else this._paintBand();
   }
 
-  /* pastikan kata yang sedang dibaca selalu berada di layar */
+  /* pastikan kata yang sedang dibaca berada di "zona aman" (28%-72% tinggi panel).
+     Hanya bergeser bila kata keluar dari zona itu, dan tanpa animasi supaya
+     tidak terlihat bergoyang saat mengikuti bacaan. */
   _keepWordVisible(el){
     if(!this._follow) return;
     const body = this.refs.body;
     if(!body) return;
     const br = body.getBoundingClientRect();
     const wr = el.getBoundingClientRect();
-    const margin = 28;
-    const above = wr.top < br.top + margin;
-    const below = wr.bottom > br.bottom - margin;
-    if(!above && !below) return;
+    const safeTop = br.top + br.height * 0.28;
+    const safeBottom = br.top + br.height * 0.72;
+    if(wr.top >= safeTop && wr.bottom <= safeBottom) return;
+
+    let delta = wr.top < safeTop
+      ? wr.top - safeTop - 8
+      : wr.bottom - safeBottom + 8;
 
     this._programmatic = true;
-    const target = body.scrollTop + (wr.top - br.top) - body.clientHeight / 2 + el.clientHeight / 2;
-    body.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
-    setTimeout(() => { this._programmatic = false; }, 350);
+    body.scrollTop = Math.max(0, body.scrollTop + delta);
+    clearTimeout(this._wordTimer);
+    this._wordTimer = setTimeout(() => { this._programmatic = false; }, 260);
+  }
+
+  /* penanda zona aman (opsional, untuk debug/keterbacaan) */
+  _paintBand(){
+    const body = this.refs.body;
+    if(!body) return;
+    body.classList.toggle('is-following', this._follow);
   }
 
   _index(){
@@ -152,7 +165,8 @@ export class LyricPanel {
     if(!body || !cur) return;
     this._programmatic = true;
     const top = cur.offsetTop - body.clientHeight / 2 + cur.clientHeight / 2;
-    body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-    setTimeout(() => { this._programmatic = false; }, 400);
+    body.scrollTop = Math.max(0, top);
+    clearTimeout(this._wordTimer);
+    this._wordTimer = setTimeout(() => { this._programmatic = false; }, 260);
   }
 }

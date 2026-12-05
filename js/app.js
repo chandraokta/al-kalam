@@ -245,6 +245,7 @@ function ensureTimingsForVerse(v){
     if(!t) return;
     const same = player.current && player.current.key === v.key;
     player.setTimings(t);
+    applyTimingDurations();
     if(same) player.goToIndex(player.index, true);   // mulai ulang ayat ini dengan timing asli
   });
 }
@@ -397,6 +398,15 @@ function cachedDuration(key){
 function storeDuration(key, sec){
   try{ localStorage.setItem(DUR_KEY(state.reciter, key), String(Math.round(sec))); }catch{}
 }
+/* isi durasi dari timing resmi (bila sudah dimuat) tanpa menunggu metadata */
+function applyTimingDurations(){
+  if(!player.timings || !dom.queueList) return;
+  (state.verses || []).forEach(v => {
+    const t = player.timings.verses[v.key];
+    if(t && t.to > t.from) setDuration(dom.queueList, v.key, Math.round((t.to - t.from) / 1000));
+  });
+}
+
 /* durasi trek: pakai timing resmi bila ada, lalu cache metadata audio */
 const durationOf = key => {
   const t = player.timings && player.timings.verses ? player.timings.verses[key] : null;
@@ -527,6 +537,7 @@ function drawQueue(){
     durationOf,
     onPick: v => guardedSwitch(() => { player.goToKey(v.key); player.play(); }),
   });
+  applyTimingDurations();
   watchDurations();
   dom.queueMeta.textContent = `${state.verses.length} ayat · ${scopeLabel()}`;
   dom.unitLabel.textContent = scopeLabel();
@@ -1362,6 +1373,6 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
 
 /* handle diagnosa/uji */
 window.__alkalam = {
-  player, state, lyric, dock, setScope, toggleMode, cycleModes, loadUnit, hafalan,
+  player, state, lyric, dock, panel, setScope, toggleMode, cycleModes, loadUnit, hafalan,
   hafalanApi: { buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration, openHafalan },
 };

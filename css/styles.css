@@ -1331,3 +1331,12 @@ html, body{ height:100%; overflow:hidden; overscroll-behavior:none; }
   mask-image: linear-gradient(to left, transparent 0, #000 12px);
   -webkit-mask-image: linear-gradient(to left, transparent 0, #000 12px);
 }
+
+
+/* lirik stabil: tanpa animasi yang memicu reflow */
+.lp-body{scroll-behavior:auto}
+.lp-ar{transition:none}
+.lp-verse{transition:opacity .25s ease}
+.lp-verse .lw{transition:color .18s,opacity .18s,text-shadow .18s}
+.lp-verse .lw.is-active{transform:none}   /* jangan geser posisi kata */
+.lp-verse.is-current{padding-top:14px;padding-bottom:16px}

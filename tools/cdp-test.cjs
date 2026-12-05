@@ -789,6 +789,23 @@ async function main() {
     })()`);
     check('kata aktif tetap terlihat', wordVis && wordVis.total > 3 && wordVis.inside === true,
       JSON.stringify(wordVis));
+    const wobble = await cdp.eval(`(() => {
+      const panel = window.__alkalam.panel;
+      const body = document.getElementById('lpBody');
+      const long = window.__alkalam.state.verses.find(v => v.words.length > 8);
+      if (long) panel.update(window.__alkalam.state.verses, long.key);
+      const cur = document.querySelector('.lp-verse.is-current');
+      const n = cur ? cur.querySelectorAll('.lw').length : 0;
+      if (!body || !panel || n < 4) return null;
+      body.scrollTop = 0;
+      const tops = [];
+      for (let i = 0; i < n; i++) { panel.setWord(i); tops.push(Math.round(body.scrollTop)); }
+      let back = 0;
+      for (let i = 1; i < tops.length; i++) if (tops[i] < tops[i - 1] - 1) back++;
+      return { n, tops, back };
+    })()`);
+    check('gulir lirik tidak bergoyang', wobble && wobble.back === 0, JSON.stringify(wobble));
+
 
     // ---------- tampilan smartphone ----------
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
