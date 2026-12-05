@@ -127,7 +127,7 @@ function framePlayer(doc, page, ox, opts = {}) {
   doc.text(f, 'Brand', 'Al-Kalam', 44, 19, 16, C.ink, { weight: 'Bold', width: 150 });
   doc.text(f, 'Brand tag', "QUR'AN PLAYER", 44, 40, 10.5, C.muted2, { tracking: 8, width: 150 });
 
-  doc.text(f, 'Label pustaka', 'PUSTAKA', 24, 82, 10.5, C.muted2, { weight: 'Bold', tracking: 12, width: 120 });
+  doc.text(f, 'Label pustaka', 'PILIHAN MENGHAFAL', 24, 82, 10.5, C.muted2, { weight: 'Bold', tracking: 12, width: 120 });
   const libs = [['◍', 'Per ayat', 108, false], ['▤', 'Per halaman', 138, true], ['▦', 'Per juz', 168, false], ['◫', 'Setengah juz', 198, false], ['◩', 'Per rubu\'', 228, false]];
   libs.forEach(([ico, label, y, active]) => {
     if (active) doc.rect(f, 'Pustaka aktif', 16, y - 6, 232, 31, C.panel3, { radius: 9 });

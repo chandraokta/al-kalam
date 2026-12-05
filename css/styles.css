@@ -1340,3 +1340,17 @@ html, body{ height:100%; overflow:hidden; overscroll-behavior:none; }
 .lp-verse .lw{transition:color .18s,opacity .18s,text-shadow .18s}
 .lp-verse .lw.is-active{transform:none}   /* jangan geser posisi kata */
 .lp-verse.is-current{padding-top:14px;padding-bottom:16px}
+
+/* ================= item ke-6: tipe 1 (pilih ayat & surat) ================= */
+.lib-item.is-type-1{
+  border:1px solid rgba(216,178,94,.38);
+  background:linear-gradient(135deg, rgba(216,178,94,.10), rgba(79,180,119,.05));
+}
+.lib-item.is-type-1 .li-ico{color:var(--gold)}
+.lib-item.is-type-1 span:last-child{color:#F0E3C2}
+.lib-item.is-type-1:hover{border-color:rgba(216,178,94,.65);background:linear-gradient(135deg, rgba(216,178,94,.16), rgba(79,180,119,.08))}
+.lib-item.is-type-1.is-active{
+  border-color:var(--gold);
+  background:linear-gradient(135deg, rgba(216,178,94,.20), rgba(79,180,119,.10));
+  box-shadow:0 8px 22px rgba(216,178,94,.16);
+}
