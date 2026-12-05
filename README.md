@@ -298,11 +298,13 @@ Di layar ≤760px tata letaknya berubah:
   lewat backdrop, `Esc`, atau otomatis setelah memilih cakupan.
 - **Topbar dua baris** — baris 1: ☰ + pemilih surah & unit; baris 2: tombol
   Menghafal (lebar penuh) + panah sebelumnya/berikutnya.
-- **Cover disembunyikan**, judul & subjudul dipadatkan, sehingga antrean ayat
+- **Cover kecil seperti album art** (66px, membulat) di samping judul — nuansa MP3 player
   mendapat ruang paling besar.
 - **Bar pemutar ringkas** (114→152px) tetap di bawah; **lirik otomatis** menempel
   tepat di atasnya dengan lebar penuh dan tinggi maksimum 30vh.
-- Antrean bisa digulir; item terakhir tidak tertutup bar.
+- Antrean berupa kartu membulat (aktif bergradien hijau), bukan daftar bergaris.
+- **Bar pemutar mengapung** (radius 22px, gradien, bayangan) dengan tombol bundar.
+- FigCraft menyertakan frame **Ponsel · Pemutar** (390×844) di \dist/frame-5.png\.
 
 Diuji otomatis pada **390×844**: tanpa geser samping (`overflowX = 0`), tombol
 putar dan Menghafal terlihat, laci terbuka/tertutup benar.

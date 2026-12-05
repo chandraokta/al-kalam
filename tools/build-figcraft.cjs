@@ -387,6 +387,84 @@ function frameHafalan(doc, page, ox) {
   return f;
 }
 
+
+/* =========================================================
+   Frame 5 — Ponsel 390 x 844 (nuansa MP3 player)
+   ========================================================= */
+function framePhone(doc, page, ox) {
+  const PW = 390, PH = 844;
+  const f = doc.frame(page, 'Ponsel · Pemutar', ox, 0, PW, PH, C.bg);
+
+  /* topbar */
+  doc.rect(f, 'Phone topbar', 0, 0, PW, 118, hex('#0B1410'));
+  doc.rect(f, 'Menu', 12, 14, 40, 34, hex('#1A2620'), { radius: 12 });
+  doc.text(f, 'Menu ico', '☰', 26, 22, 14, C.ink, { width: 22 });
+  doc.rect(f, 'Surah pill', 60, 14, 150, 34, hex('#1A2620'), { radius: 10 });
+  doc.text(f, 'Surah label', '2. Al-Baqarah', 72, 23, 12.5, C.ink, { weight: 'SemiBold', width: 128 });
+  doc.rect(f, 'Unit pill', 218, 14, 56, 34, hex('#1A2620'), { radius: 10 });
+  doc.text(f, 'Unit label', '2', 236, 23, 12.5, C.ink, { weight: 'SemiBold', width: 22 });
+
+  doc.rect(f, 'Hafal pill', 12, 58, 300, 38, C.green, { radius: 999 });
+  doc.text(f, 'Hafal label', '◎  Hafal Halaman Ini', 76, 68, 12, hex('#04150B'), { weight: 'Bold', width: 220 });
+  doc.rect(f, 'Nav prev', 320, 58, 30, 38, hex('#1A2620'), { radius: 999 });
+  doc.text(f, 'Nav prev ico', '‹', 331, 66, 16, C.ink2, { width: 14 });
+  doc.rect(f, 'Nav next', 356, 58, 30, 38, hex('#1A2620'), { radius: 999 });
+  doc.text(f, 'Nav next ico', '›', 366, 66, 16, C.ink2, { width: 14 });
+
+  /* now playing + cover */
+  doc.rect(f, 'Cover art', 14, 132, 66, 66, C.coverB, { radius: 18 });
+  doc.text(f, 'Cover arabic', 'البقرة', 22, 152, 20, hex('#EAF6EE'), { width: 52 });
+  doc.text(f, 'Now title', 'Al-Baqarah · Ayat 1', 92, 142, 15, C.ink, { weight: 'Bold', width: 260 });
+  doc.text(f, 'Now sub', 'Mishary Alafasy · Juz 1 · Hal. 2', 92, 166, 11, C.muted2, { width: 280 });
+
+  /* kartu perulangan */
+  doc.rect(f, 'Haf card', 12, 210, 366, 74, hex('#13251B'), { radius: 16 });
+  doc.text(f, 'Haf kicker', 'PERULANGAN', 26, 222, 9.5, C.green, { weight: 'Bold', width: 120 });
+  doc.rect(f, 'Haf badge', 322, 218, 44, 20, hex('#1E4A31'), { radius: 999 });
+  doc.text(f, 'Haf badge label', 'siap', 333, 222, 10, C.ink, { weight: 'SemiBold', width: 30 });
+  doc.text(f, 'Haf plan', '8 langkah · tiap langkah 20× · 5 ayat + 2 grup + 1 penuh', 26, 242, 11.5, C.ink, { width: 336 });
+  doc.text(f, 'Haf meta', '≈ 39 menit 40 detik total', 26, 262, 10.5, C.muted2, { width: 300 });
+
+  /* antrean kartu */
+  doc.text(f, 'Antrean judul', 'Antrean', 16, 300, 12, C.ink, { weight: 'Bold', width: 100 });
+  doc.text(f, 'Antrean meta', '5 ayat · Halaman 2 / 604', 250, 301, 10, C.muted2, { width: 130 });
+
+  const rows = [
+    ['1', 'الٓمٓ', '00:07', true],
+    ['2', 'ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ ۛ فِيهِ', '', false],
+    ['3', 'ٱلَّذِينَ يُؤْمِنُونَ بِٱلْغَيْبِ', '00:11', false],
+    ['4', 'وَٱلَّذِينَ يُؤْمِنُونَ بِمَا أُنزِلَ', '', false],
+  ];
+  let ry = 318;
+  rows.forEach(([num, text, dur, active]) => {
+    doc.rect(f, 'Card ' + num, 12, ry, 366, 54, active ? hex('#17301F') : hex('#111A15'), { radius: 14 });
+    doc.text(f, 'Num ' + num, num, 26, ry + 18, 12, C.muted2, { width: 16 });
+    doc.text(f, 'Ayat ' + num, text, 60, ry + 10, 15, C.ink, { width: 240 });
+    if (dur) {
+      doc.rect(f, 'Dur bg ' + num, 330, ry + 18, 40, 18, hex('#0B120E'), { radius: 999 });
+      doc.text(f, 'Dur ' + num, dur, 336, ry + 21, 9.5, C.muted2, { width: 36 });
+    }
+    ry += 60;
+  });
+
+  /* bar pemutar mengapung */
+  doc.rect(f, 'Player bar', 8, 700, 374, 136, hex('#101A14'), { radius: 22, stroke: hex('#1E2A22') });
+  doc.text(f, 'Repeat', '⟲ 1×', 26, 720, 12, C.ink2, { weight: 'SemiBold', width: 54 });
+  doc.text(f, 'Prev ico', '⏮', 110, 716, 15, C.ink2, { width: 22 });
+  doc.rect(f, 'Play', 166, 706, 58, 58, C.green, { radius: 999 });
+  doc.text(f, 'Play ico', '▶', 187, 722, 16, hex('#06210F'), { width: 22 });
+  doc.text(f, 'Next ico', '⏭', 250, 716, 15, C.ink2, { width: 22 });
+  doc.text(f, 'Speed', '1×', 288, 720, 12, C.ink2, { weight: 'SemiBold', width: 24 });
+  doc.text(f, 'AB', 'A–B', 322, 720, 12, C.ink2, { weight: 'SemiBold', width: 32 });
+
+  doc.text(f, 'Waktu kini', '00:00', 26, 784, 10, C.muted, { width: 40 });
+  doc.rect(f, 'Seek track', 72, 790, 250, 4, hex('#1E2A22'), { radius: 999 });
+  doc.rect(f, 'Seek isi', 72, 790, 12, 4, C.green, { radius: 999 });
+  doc.text(f, 'Waktu total', '00:07', 330, 784, 10, C.muted, { width: 44 });
+
+  return f;
+}
+
 /* ========================================================= */
 function main() {
   const doc = new Doc('Al-Kalam Player');
@@ -395,6 +473,7 @@ function main() {
   frameLyric(doc, page, 1500);
   framePlayer(doc, page, 3000, { name: 'Pemutar · Arti perkata', mode: 'perkata' });
   frameHafalan(doc, page, 4500);
+  framePhone(doc, page, 6000);
 
   const outDir = path.resolve(__dirname, '..', 'dist');
   fs.mkdirSync(outDir, { recursive: true });

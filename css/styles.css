@@ -970,3 +970,123 @@ body{ overflow:hidden; }
   .lyric-current .lw.is-active{opacity:1}
   .lyric-current .lw.is-past{opacity:1}
 }
+
+/* =========================================================
+   PONSEL: nuansa MP3 player (kartu membulat, tanpa kotak kaku)
+   ========================================================= */
+@media (max-width: 760px){
+  :root{ --pbh:132px; --r-card:16px; }
+
+  body{background:radial-gradient(900px 520px at 50% -8%, #12271B 0%, #070C09 62%, #050806 100%)}
+
+  /* --- topbar lembut --- */
+  .topbar{
+    border-bottom:0;
+    background:linear-gradient(180deg, rgba(12,21,15,.94), rgba(8,13,10,.72));
+    -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+    padding:10px 12px 8px; row-gap:7px;
+  }
+  .menu-btn{background:rgba(255,255,255,.07);border:0;border-radius:12px}
+  .select-flat{
+    background:rgba(255,255,255,.06);border:0;border-radius:10px;
+    padding:7px 22px 7px 10px;font-weight:600;
+  }
+  .top-hafalan{
+    background:linear-gradient(135deg,#6FD79B,#3E9E68);
+    border:0;border-radius:999px;padding:9px 14px;color:#04150B;
+    box-shadow:0 8px 22px rgba(79,180,119,.30);
+  }
+  .top-hafalan .th-ico{color:#04150B}
+  .nav-btn{
+    background:rgba(255,255,255,.07);border:0;border-radius:50%;
+    width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+  }
+
+  /* --- kartu now playing dengan cover album --- */
+  .stage{
+    display:flex;flex-direction:row;align-items:center;gap:11px;
+    padding:12px 14px 10px;
+  }
+  .cover{
+    display:flex;position:relative;
+    width:66px;height:66px;flex:0 0 66px;border-radius:18px;
+    box-shadow:0 12px 28px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.07);
+  }
+  .cover-glow{opacity:.9}
+  .cover-arabic{font-size:20px;line-height:1.1}
+  .cover-num{font-size:12px;top:6px;left:8px}
+  .cover-caption{display:none}
+  .now{align-items:flex-start;text-align:left;gap:3px;min-width:0}
+  .now-kicker{display:none}
+  .now-title{font-size:16px;line-height:1.3}
+  .now-sub{font-size:11.5px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+  /* --- info perulangan jadi kartu gradien --- */
+  .q-haf{
+    margin:4px 12px 8px;border:0;border-radius:var(--r-card);
+    padding:11px 13px;gap:3px;
+    background:linear-gradient(135deg, rgba(79,180,119,.17), rgba(216,178,94,.07));
+    box-shadow:0 10px 26px rgba(0,0,0,.35);
+  }
+  .qh-kicker{color:#8FE0A8}
+  .qh-status{background:rgba(79,180,119,.22);border:0;border-radius:999px}
+
+  /* --- antrean: kartu lembut --- */
+  .queue{border-top:0;background:transparent}
+  .queue-head{padding:4px 16px 6px;border-bottom:0}
+  .queue-list{padding:4px 10px 12px;gap:6px;display:flex;flex-direction:column}
+  .track{
+    border:0 !important;border-radius:14px;
+    background:rgba(255,255,255,.04);
+    box-shadow:0 2px 10px rgba(0,0,0,.22);
+    padding:10px 12px;
+  }
+  .track.is-current{
+    background:linear-gradient(135deg, rgba(79,180,119,.22), rgba(79,180,119,.05));
+    box-shadow:0 10px 24px rgba(79,180,119,.18);
+  }
+  .track .t-dur{
+    background:rgba(0,0,0,.35);border:0;border-radius:999px;padding:1px 7px;
+  }
+
+  /* --- bar pemutar mengapung --- */
+  .playerbar{
+    left:8px;right:8px;bottom:8px;
+    height:var(--pbh);
+    border-radius:22px;
+    border:1px solid rgba(255,255,255,.07);
+    background:linear-gradient(180deg, rgba(20,31,23,.97), rgba(10,16,12,.99));
+    box-shadow:0 20px 44px rgba(0,0,0,.62);
+    padding:10px 14px 12px;
+    -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+  }
+  .playerbar .play{
+    width:52px;height:52px;border-radius:50%;
+    background:linear-gradient(135deg,#7BE0A6,#3E9E68);
+    box-shadow:0 10px 26px rgba(79,180,119,.45), inset 0 0 0 1px rgba(255,255,255,.15);
+  }
+  .playerbar .tbtn{
+    background:rgba(255,255,255,.06);border:0;border-radius:50%;
+    width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;
+  }
+  .playerbar .progress-row{grid-template-columns:42px 1fr 42px;gap:8px}
+  .playerbar .seek:hover{transform:none}
+
+  .lyric-dock{
+    left:10px;right:10px;border-radius:18px;border:1px solid rgba(255,255,255,.06);
+    box-shadow:0 18px 40px rgba(0,0,0,.55);
+  }
+}
+
+/* ponsel: rapikan cover & tombol */
+@media (max-width: 760px){
+  .cover .cover-num{display:none}
+  .cover .cover-arabic{
+    font-size:22px;text-align:center;line-height:1.25;
+    padding:0 6px;text-shadow:0 2px 10px rgba(0,0,0,.5);
+  }
+  .playerbar .tbtn{white-space:nowrap}
+  .playerbar .transport{gap:12px}
+  .lyric-dock{max-height:min(26vh,205px)}
+  .dock-body{padding:6px 10px 8px}
+}
