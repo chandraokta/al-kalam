@@ -471,6 +471,30 @@ async function main() {
     await cdp.eval(`document.querySelector('[data-scope="half"]').click()`);
     await waitTracks();
     const halfInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: document.querySelectorAll('.track').length })`);
+    // paruh kedua tiap juz juga harus bisa dipilih (hizb 2 = 2:75-2:141)
+    const half2 = await cdp.eval(`(async () => {
+      const sel = document.getElementById('unitSelect');
+      const opts = sel.options.length;
+      sel.value = '2';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise(r => setTimeout(r, 4500));
+      const a = window.__alkalam;
+      return {
+        opts,
+        hizb: a.state.hizb,
+        label: document.getElementById('unitLabel').textContent,
+        count: a.state.verses.length,
+        first: a.state.verses[0] && a.state.verses[0].key,
+      };
+    })()`);
+    check('paruh kedua setengah juz bisa dipilih', half2
+      && half2.opts === 60 && half2.hizb === 2 && half2.count > 0
+      && half2.first === '2:75', JSON.stringify(half2));
+
+    // kembalikan ke cakupan halaman agar uji berikutnya tidak terpengaruh
+    await cdp.eval(`document.querySelector('[data-scope="page"]').click()`);
+    await waitTracks();
+
     check('cakupan setengah juz', halfInfo && halfInfo.verses > 0 && /Setengah juz/i.test(halfInfo.label), JSON.stringify(halfInfo));
 
     // scope: per rubu' (240 rub')

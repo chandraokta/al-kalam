@@ -278,7 +278,11 @@ function scopeLabel(){
   switch(state.scope){
     case 'page': return `Halaman ${state.page} / ${TOTAL_PAGES}`;
     case 'juz' : return `Juz ${state.juz} / ${TOTAL_JUZ}`;
-    case 'half': return `Hizb ${state.hizb} / ${TOTAL_HIZB} (setengah juz)`;
+    case 'half': {
+      const jz = Math.ceil(state.hizb / 2);
+      const part = state.hizb % 2 === 1 ? 1 : 2;
+      return `Juz ${jz} · paruh ${part}/2 (setengah juz ${state.hizb}/${TOTAL_HIZB})`;
+    }
     case 'rub' : return `Rubu' ${state.rub} / ${TOTAL_RUB}`;
     case 'range': return `${chapterName(state.surah)} ayat ${state.ayah}–${state.ayahTo}`;
     default    : return `${chapterName(state.surah)} · ayat ${state.ayah}`;
@@ -333,6 +337,7 @@ function syncUnitControls(){
       const o = document.createElement('option');
       o.value = String(i);
       o.textContent = String(i);
+      if(state.scope === 'half') o.title = `Juz ${Math.ceil(i / 2)} paruh ${i % 2 === 1 ? 1 : 2}`;
       dom.unitSelect.append(o);
     }
 
@@ -362,9 +367,14 @@ function syncUnitControls(){
   dom.nextLabel.textContent = text.next;
   dom.btnPrevUnit.title = `${text.prev} (←)`;
   dom.btnNextUnit.title = `${text.next} (→)`;
-  dom.unitLabel.textContent = isRange
-    ? `Ayat ${value} – ${Math.min(total, Math.max(value, state.ayahTo || value))} / ${total}`
-    : `${text.kind} ${value} / ${total}`;
+  if(isRange){
+    dom.unitLabel.textContent = `Ayat ${value} – ${Math.min(total, Math.max(value, state.ayahTo || value))} / ${total}`;
+  }else if(state.scope === 'half'){
+    const jz = Math.ceil(value / 2), part = value % 2 === 1 ? 1 : 2;
+    dom.unitLabel.textContent = `Juz ${jz} · paruh ${part}/2 — setengah juz ${value}/${total}`;
+  }else{
+    dom.unitLabel.textContent = `${text.kind} ${value} / ${total}`;
+  }
 }
 
 /* ----------------------- cache durasi audio ----------------------- */
@@ -492,7 +502,7 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
     writeHash();
   }catch(err){
     if(token !== loadToken) return;
-    console.error(err);
+    if(!(err && err.name === 'AbortError')) console.error(err);
     dom.queueList.innerHTML = `<div class="queue-empty">Gagal memuat: ${String(err.message || err)}</div>`;
     toast('Gagal memuat data Qur\'an. Periksa koneksi lalu coba lagi.');
   }finally{

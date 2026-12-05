@@ -47,7 +47,7 @@ async function getJSON(url, tries = 2){
   let lastErr = null;
   for(let attempt = 0; attempt < tries; attempt++){
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 8000);   // jangan menggantung
+    const timer = setTimeout(() => ctrl.abort(), 12000);   // jangan menggantung
     try{
       const res = await fetch(url, { headers: { accept: 'application/json' }, signal: ctrl.signal });
       if(!res.ok){ throw Object.assign(new Error('HTTP ' + res.status), { status: res.status }); }
