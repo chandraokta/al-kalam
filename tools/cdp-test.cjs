@@ -590,6 +590,25 @@ async function main() {
     }
     check('sesi hafalan selesai otomatis', hafDone && hafDone.active === false, JSON.stringify(hafDone));
 
+    // mulai hafalan menutup popup; kontrol pindah ke kartu perulangan
+    const popup = await cdp.eval(`(() => {
+      const h = window.__alkalam.hafalan;
+      h.verses = window.__alkalam.state.verses;
+      h.configure({ group: 2, repeat: 5 });
+      document.getElementById('hafalanSheet').hidden = false;
+      window.__alkalam.hafalanApi.openHafalan && 0;
+      document.getElementById('hafStart').click();
+      return {
+        sheet: document.getElementById('hafalanSheet').hidden,
+        actions: !document.getElementById('qhActions').hidden,
+        active: h.active,
+      };
+    })()`);
+    check('mulai hafalan menutup popup & aksi di kartu', popup
+      && popup.sheet === true && popup.actions === true && popup.active === true,
+      JSON.stringify(popup));
+    await cdp.eval(`window.__alkalam.hafalan.stop()`);
+
     // konfirmasi saat keluar mode hafalan
     const guard = await cdp.eval(`(() => {
       const h = window.__alkalam.hafalan;

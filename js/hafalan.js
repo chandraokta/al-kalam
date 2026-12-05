@@ -63,7 +63,7 @@ export const stepLabel = (step, verses) => {
   if(!a || !b) return '—';
   const range = step.fromIdx === step.toIdx ? `${a.surah}:${a.ayah}` : `${a.surah}:${a.ayah}–${b.ayah}`;
   const kindText = step.kind === 'all' ? 'seluruh' : step.kind === 'group' ? 'gabungan' : '';
-  return `${a.surah}:${range}${kindText ? ' · ' + kindText : ''}`;
+  return `${range}${kindText ? ' · ' + kindText : ''}`;
 };
 
 /* Perkiraan durasi satu langkah (ms). Pakai durasi audio yang sudah diketahui;
@@ -122,8 +122,9 @@ export class Hafalan {
 
   /* ---------------- penyiapan ---------------- */
   configure({ group, repeat }){
-    this.group = group ?? DEFAULT_GROUP;
-    this.repeat = repeat ?? DEFAULT_REPEAT;
+    const g = Number(group), r = Number(repeat);
+    this.group = Number.isFinite(g) && g >= 2 ? g : DEFAULT_GROUP;
+    this.repeat = Number.isFinite(r) && r >= 1 ? r : DEFAULT_REPEAT;
     this.segments = buildSegments(this.verses);
     this.steps = buildSteps(this.segments, this.group, this.repeat);
     this.step = 0;

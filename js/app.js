@@ -72,6 +72,10 @@ const dom = {
   hafClose: $('#hafClose'),
   hafLabel: $('#hafLabel'),
   qHaf: $('#qHaf'),
+  qhActions: $('#qhActions'),
+  qhToggle: $('#qhToggle'),
+  qhNext: $('#qhNext'),
+  qhStop: $('#qhStop'),
   qhStatus: $('#qhStatus'),
   qhPlan: $('#qhPlan'),
   qhMeta: $('#qhMeta'),
@@ -731,6 +735,9 @@ function renderQueueHaf(){
   const leftMs = Math.max(0, totalMs - doneMs);
   const st = hafalan.currentStep;
 
+  if(dom.qhActions) dom.qhActions.hidden = !hafalan.active;
+  if(dom.qhToggle) dom.qhToggle.textContent = hafalan.paused ? 'Lanjut' : 'Jeda';
+
   dom.qhStatus.textContent = hafalan.active
     ? `langkah ${Math.min(hafalan.step + 1, steps.length)}/${steps.length}`
     : (hafalan.step >= steps.length ? 'selesai' : 'siap');
@@ -747,7 +754,7 @@ function renderQueueHaf(){
 function renderHafalan(snap){
   if(snap.active && snap.step < snap.totalSteps){
     dom.hafChip.hidden = false;
-    dom.hafChip.textContent = `Hafalan ${snap.step + 1}/${snap.totalSteps} · ${snap.listens}/${snap.repeat}`;
+    dom.hafChip.textContent = `Hafalan ${snap.step + 1}/${snap.totalSteps} · ${Math.min(snap.listens + 1, snap.repeat)}/${snap.repeat}`;
   }else if(snap.active){
     dom.hafChip.hidden = false;
     dom.hafChip.textContent = 'Hafalan selesai';
@@ -809,17 +816,18 @@ function closeHafalan(){ dom.hafSheet.hidden = true; }
 function startHafalan(){
   if(!state.verses.length){ toast('Tidak ada ayat untuk target ini.'); return; }
   hafalan.verses = hafalTargetVerses();
-  hafalan.configure({ group: Number(dom.hafGroup.value), repeat: Number(dom.hafRepeat.value) });
+  hafalan.configure({ group: Number(dom.hafGroup.value) || DEFAULT_GROUP, repeat: Number(dom.hafRepeat.value) || DEFAULT_REPEAT });
   if(!hafalan.steps.length){ toast('Tidak ada langkah untuk target ini.'); return; }
   hafalan.start();
-  toast(`Hafalan dimulai: ${hafalan.totalSteps} langkah × ${hafalan.repeat} putaran.`);
+  closeHafalan();
+  toast(`Hafalan dimulai: ${hafalan.totalSteps} langkah × ${hafalan.repeat} putaran. Kontrol ada di kartu Perulangan.`);
 }
 
 function resumeHafalan(){
   const saved2 = Hafalan.loadSaved();
   if(!saved2) return;
   hafalan.verses = hafalTargetVerses();
-  hafalan.configure({ group: saved2.group, repeat: saved2.repeat });
+  hafalan.configure({ group: saved2.group || DEFAULT_GROUP, repeat: saved2.repeat || DEFAULT_REPEAT });
   if(!hafalan.restore(saved2)){ toast('Sesi tersimpan bukan untuk target ini.'); return; }
   hafalan.start({ keepListens: true });
   toast(`Melanjutkan: langkah ${hafalan.step + 1}/${hafalan.totalSteps}, putaran ${hafalan.listens + 1}.`);
@@ -1107,6 +1115,11 @@ dom.dockMode.addEventListener('click', () => cycleModes());
 /* panel lirik berjalan */
 dom.lpMode.addEventListener('click', () => cycleModes());
 dom.lpStyle.addEventListener('click', openLyricStyle);
+
+/* kontrol hafalan di kartu perulangan */
+dom.qhToggle.addEventListener('click', () => hafalan.toggle());
+dom.qhNext.addEventListener('click', () => hafalan.next());
+dom.qhStop.addEventListener('click', () => { hafalan.stop(); toast('Mode hafalan dihentikan.'); });
 
 /* antrean bisa dilipat */
 function setQueueOpen(open){

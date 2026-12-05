@@ -326,6 +326,10 @@ PERULANGAN                        siap
 Saat berjalan, baris pertama berubah menjadi cakupan langkah aktif
 (`2:3 · putaran 4/20`) dan sisa waktu dihitung ulang (`sisa ≈ 31 menit 20 detik`).
 
+Mulai hafalan **langsung menutup panel pengaturan** (tidak lagi menutupi layar);
+kontrol **Jeda / Berikutnya / Selesai** ada di kartu Perulangan, dan chip status
+di topbar menunjukkan langkah berjalan.
+
 Cara menghitung: setiap langkah = jumlah ayat pada langkah × 20 putaran, memakai
 durasi audio tiap ayat (dari timing QUL; bila belum ada dipakai 8,5 detik/ayat).
 Total = jumlah seluruh langkah; sisa = total − langkah yang sudah lewat.
