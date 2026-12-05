@@ -1191,3 +1191,41 @@ body{ overflow:hidden; }
 @media (max-width: 760px){
   .lp-verse.is-current .lp-ar{font-size:27px}
 }
+
+/* ================= desktop: header tidak menutupi isi ================= */
+@media (min-width: 761px){
+  /* tinggi baris topbar mengikuti isinya, tidak dipatok 56px */
+  .main{grid-template-rows:auto minmax(0,1fr)}
+  .topbar{
+    position:sticky;top:0;z-index:30;
+    min-height:54px;
+    background:var(--bg);
+  }
+  .main-body{min-height:0}
+
+  /* header panel lirik menahan konten saat digulir */
+  .lp-head{
+    position:sticky;top:0;z-index:3;
+    background:linear-gradient(180deg, rgba(8,13,10,.98), rgba(8,13,10,.86));
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    border-bottom:1px solid rgba(122,164,132,.10);
+    padding-bottom:8px;
+  }
+  .lp-body{padding-top:6px}
+  .lp-verse.is-current{scroll-margin-top:58px}
+  .stage{overflow:auto;padding-top:18px}
+}
+
+/* desktop pendek: panggung menyesuaikan agar tidak ada bagian terpotong */
+@media (min-width: 761px) and (max-height: 800px){
+  .stage{padding-top:8px;padding-bottom:8px;align-content:start}
+  .cover{width:min(232px,29vh)}
+  .now-title{font-size:19px}
+  .now{gap:4px}
+}
+@media (min-width: 761px) and (max-height: 680px){
+  .cover{width:min(176px,27vh)}
+  .now-sub{display:none}
+  .now-title{font-size:17px}
+  .lp-verse.is-current .lp-ar{font-size:24px}
+}
