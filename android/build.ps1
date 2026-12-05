@@ -53,7 +53,7 @@ if ($LASTEXITCODE -ne 0) { throw "aapt2 compile gagal" }
     -R (Join-Path $build "res.zip") `
     -A (Join-Path $proj "assets") `
     --min-sdk-version 24 --target-sdk-version 35 `
-    --version-code 1 --version-name "1.0" `
+    --version-code 2 --version-name "1.0.1" `
     --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link gagal" }
 
@@ -67,8 +67,11 @@ if ($LASTEXITCODE -ne 0) { throw "javac gagal" }
 Write-Host "== dex (d8) =="
 $dexDir = Join-Path $build "dex"
 New-Item -ItemType Directory -Path $dexDir -Force | Out-Null
-$classFiles = Get-ChildItem $classes -Recurse -Filter *.class | ForEach-Object { $_.FullName }
-& (Join-Path $bt "d8.bat") --lib $plat --min-api 24 --output $dexDir @classFiles
+$classJar = Join-Path $build "classes.jar"
+Push-Location $classes
+& $seven a -tzip $classJar * | Out-Null
+Pop-Location
+& (Join-Path $bt "d8.bat") --lib $plat --min-api 24 --output $dexDir $classJar
 if ($LASTEXITCODE -ne 0) { throw "d8 gagal" }
 
 Write-Host "== masukkan classes.dex =="
