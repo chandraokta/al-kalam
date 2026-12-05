@@ -53,7 +53,7 @@ if ($LASTEXITCODE -ne 0) { throw "aapt2 compile gagal" }
     -R (Join-Path $build "res.zip") `
     -A (Join-Path $proj "assets") `
     --min-sdk-version 24 --target-sdk-version 35 `
-    --version-code 2 --version-name "1.0.1" `
+    --version-code 3 --version-name "1.0.2" `
     --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link gagal" }
 
