@@ -49,7 +49,7 @@ if ($LASTEXITCODE -ne 0) { throw "aapt2 compile gagal" }
     --manifest (Join-Path $proj "AndroidManifest.xml") `
     -R (Join-Path $build "res.zip") `
     --min-sdk-version 24 --target-sdk-version 35 `
-    --version-code 5 --version-name "1.0.4" `
+    --version-code 6 --version-name "1.0.5" `
     --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link gagal" }
 

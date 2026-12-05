@@ -120,18 +120,20 @@ async function main() {
     const libInfo = await cdp.eval(`(() => {
       const title = document.querySelector('.lib-title');
       const items = [...document.querySelectorAll('.lib-item')];
-      const sixth = items[5];
+      const first = items[0];
       return {
         title: title ? title.textContent.trim() : null,
         n: items.length,
-        scope: sixth ? sixth.dataset.scope : null,
-        type: sixth ? sixth.dataset.type : null,
-        styled: sixth ? sixth.classList.contains('is-type-1') : false,
+        scope: first ? first.dataset.scope : null,
+        type: first ? first.dataset.type : null,
+        styled: first ? first.classList.contains('is-type-1') : false,
+        order: items.map(b => b.dataset.scope).join(','),
       };
     })()`);
-    check('judul pustaka jadi Pilihan Menghafal & item ke-6 bertipe 1', libInfo
+    check('judul Pilihan Menghafal & Pilih ayat di paling atas', libInfo
       && /Pilihan Menghafal/i.test(libInfo.title) && libInfo.n === 6
-      && libInfo.scope === 'range' && libInfo.type === '1' && libInfo.styled === true,
+      && libInfo.scope === 'range' && libInfo.type === '1' && libInfo.styled === true
+      && /^range,ayah,page,juz,half,rub$/.test(libInfo.order),
       JSON.stringify(libInfo));
 
     check('ayat terender di antrean', verseCount > 0, `${verseCount} baris`);

@@ -128,19 +128,22 @@ function framePlayer(doc, page, ox, opts = {}) {
   doc.text(f, 'Brand tag', "QUR'AN PLAYER", 44, 40, 10.5, C.muted2, { tracking: 8, width: 150 });
 
   doc.text(f, 'Label pustaka', 'PILIHAN MENGHAFAL', 24, 82, 10.5, C.muted2, { weight: 'Bold', tracking: 12, width: 120 });
-  const libs = [['◍', 'Per ayat', 108, false], ['▤', 'Per halaman', 138, true], ['▦', 'Per juz', 168, false], ['◫', 'Setengah juz', 198, false], ['◩', 'Per rubu\'', 228, false]];
-  libs.forEach(([ico, label, y, active]) => {
-    if (active) doc.rect(f, 'Pustaka aktif', 16, y - 6, 232, 31, C.panel3, { radius: 9 });
-    doc.text(f, `Ikon ${label}`, ico, 26, y, 12, active ? C.green : C.muted2, { width: 20 });
-    doc.text(f, `Label ${label}`, label, 48, y - 1, 13.5, active ? C.white : C.ink2, { weight: active ? 'SemiBold' : 'Regular', width: 180 });
+  const libs = [['⌗', 'Pilih ayat & surat', 108, false, true], ['◍', 'Per ayat', 140, false], ['▤', 'Per halaman', 170, true], ['▦', 'Per juz', 200, false], ['◫', 'Setengah juz', 230, false], ['◩', 'Per rubu\'', 260, false]];
+  libs.forEach(([ico, label, y, active, type1]) => {
+    if (type1) doc.rect(f, 'Pustaka tipe 1', 16, y - 6, 232, 31, hex('#1D2417'), { radius: 9, stroke: hex('#D8B25E') });
+    else if (active) doc.rect(f, 'Pustaka aktif', 16, y - 6, 232, 31, C.panel3, { radius: 9 });
+    const icoColor = type1 ? hex('#D8B25E') : (active ? C.green : C.muted2);
+    const labelColor = type1 ? hex('#F0E3C2') : (active ? C.white : C.ink2);
+    doc.text(f, `Ikon ${label}`, ico, 26, y, 12, icoColor, { width: 20 });
+    doc.text(f, `Label ${label}`, label, 48, y - 1, 13.5, labelColor, { weight: (active || type1) ? 'SemiBold' : 'Regular', width: 180 });
   });
 
-  doc.text(f, 'Label qari', 'QARI', 24, 268, 10.5, C.muted2, { weight: 'Bold', tracking: 12, width: 120 });
-  doc.rect(f, 'Select qari', 16, 284, 232, 38, C.panel2, { radius: 9, stroke: C.line });
-  doc.text(f, 'Qari nilai', 'Mishary Alafasy', 28, 296, 13, C.ink, { width: 190 });
+  doc.text(f, 'Label qari', 'QARI', 24, 300, 10.5, C.muted2, { weight: 'Bold', tracking: 12, width: 120 });
+  doc.rect(f, 'Select qari', 16, 316, 232, 38, C.panel2, { radius: 9, stroke: C.line });
+  doc.text(f, 'Qari nilai', 'Mishary Alafasy', 28, 328, 13, C.ink, { width: 190 });
 
-  doc.text(f, 'Label teks', 'TAMPILAN TEKS', 24, 346, 10.5, C.muted2, { weight: 'Bold', tracking: 12, width: 160 });
-  const modes = [['Arab', 16, 362, true], ['Terjemahan', 129, 362, false], ['Transliterasi', 16, 395, false], ['Arti perkata', 129, 395, false]];
+  doc.text(f, 'Label teks', 'TAMPILAN TEKS', 24, 378, 10.5, C.muted2, { weight: 'Bold', tracking: 12, width: 160 });
+  const modes = [['Arab', 16, 394, true], ['Terjemahan', 129, 394, false], ['Transliterasi', 16, 427, false], ['Arti perkata', 129, 427, false]];
   modes.forEach(([label, x, y, active]) => {
     const isActive = showWords ? label === 'Arti perkata' : active;
     doc.rect(f, `Mode ${label}`, x, y, 113, 30, isActive ? C.green : C.panel2, { radius: 8, stroke: isActive ? C.green : C.line });
