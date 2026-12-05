@@ -131,22 +131,41 @@
         </div>
       </section>
 
-      <!-- --- ANTREAN --- -->
-      <aside class="queue">
-        <div class="q-haf" id="qHaf" hidden>
-        <div class="qh-head">
-          <span class="qh-kicker">Perulangan</span>
-          <span class="qh-status" id="qhStatus">siap</span>
-        </div>
-        <div class="qh-plan" id="qhPlan">—</div>
-        <div class="qh-meta" id="qhMeta">—</div>
-      </div>
+      <!-- --- LIRIK BERJALAN + ANTREAN (bisa dilipat) --- -->
+      <aside class="right-col">
 
-      <header class="queue-head">
-          <h2>Antrean</h2>
-          <span class="queue-meta" id="queueMeta">—</span>
-        </header>
-        <div class="queue-list" id="queueList" role="listbox" aria-label="Daftar ayat"></div>
+        <section class="lyric-panel" id="lyricPanel">
+          <header class="lp-head">
+            <span class="lp-kicker">Lirik berjalan</span>
+            <div class="lp-actions">
+              <button class="dock-chip" id="lpMode" title="Ganti tampilan teks (T)">Arab</button>
+              <button class="dock-btn" id="lpStyle" title="Ukuran &amp; warna lirik">Aa</button>
+            </div>
+          </header>
+          <div class="lp-body" id="lpBody"></div>
+        </section>
+
+        <div class="queue is-collapsed" id="queueBox">
+          <div class="q-haf" id="qHaf" hidden>
+            <div class="qh-head">
+              <span class="qh-kicker">Perulangan</span>
+              <span class="qh-status" id="qhStatus">siap</span>
+            </div>
+            <div class="qh-plan" id="qhPlan">—</div>
+            <div class="qh-meta" id="qhMeta">—</div>
+          </div>
+
+          <button class="queue-toggle" id="queueToggle" aria-expanded="false">
+            <span class="qt-title">Antrean ayat</span>
+            <span class="queue-meta" id="queueMeta">—</span>
+            <span class="qt-caret" aria-hidden="true">▾</span>
+          </button>
+
+          <div class="queue-body">
+            <div class="queue-list" id="queueList" role="listbox" aria-label="Daftar ayat"></div>
+          </div>
+        </div>
+
       </aside>
 
     </div>

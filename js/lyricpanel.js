@@ -1,0 +1,136 @@
+/* =========================================================
+   js/lyricpanel.js — lirik berjalan di dalam tata letak
+   (bukan overlay): ayat aktif besar + kata menyala, ayat
+   tetangga samar, menggulir sendiri mengikuti pemutaran.
+   ========================================================= */
+
+import { translitOf } from './api.js';
+
+const BEFORE = 1;
+const AFTER = 3;
+
+export class LyricPanel {
+  constructor(refs){
+    this.refs = refs;                 // { root, body, mode, style, modeLabel }
+    this._modes = { arab: true };
+    this._scheme = 'id';
+    this._verses = [];
+    this._key = null;
+    this._follow = true;
+    this._programmatic = false;
+    this._timer = null;
+
+    refs.body.addEventListener('scroll', () => {
+      if(this._programmatic) return;
+      this._follow = false;
+      this._paintFollow();
+      clearTimeout(this._timer);
+      this._timer = setTimeout(() => {
+        this._follow = true;
+        this._paintFollow();
+        this.scrollToCurrent();
+      }, 4000);
+    }, { passive: true });
+  }
+
+  get follow(){ return this._follow; }
+
+  _paintFollow(){
+    if(!this.refs.root) return;
+    this.refs.root.classList.toggle('is-follow', this._follow);
+  }
+
+  setModes(modes){
+    this._modes = { ...(modes || { arab: true }) };
+    this._paint();
+  }
+
+  setScheme(scheme){
+    this._scheme = scheme || 'id';
+    this._paint();
+  }
+
+  update(verses, key){
+    this._verses = verses || [];
+    this._key = key || null;
+    this._paint();
+    if(this._follow) this.scrollToCurrent();
+  }
+
+  /* kata aktif di ayat yang sedang tampil */
+  setWord(index){
+    const cur = this.refs.body.querySelector('.lp-verse.is-current');
+    if(!cur) return;
+    cur.querySelectorAll('.lw').forEach((el, i) => {
+      el.classList.toggle('is-active', i === index);
+      el.classList.toggle('is-past', index >= 0 && i < index);
+    });
+  }
+
+  _index(){
+    if(!this._verses.length) return -1;
+    const i = this._verses.findIndex(v => v.key === this._key);
+    return i < 0 ? 0 : i;
+  }
+
+  _paint(){
+    const body = this.refs.body;
+    if(!body) return;
+
+    if(!this._verses.length){
+      body.innerHTML = '<div class="lp-empty">Pilih cakupan lalu tekan putar untuk melihat lirik berjalan.</div>';
+      return;
+    }
+
+    const idx = this._index();
+    const from = Math.max(0, idx - BEFORE);
+    const to = Math.min(this._verses.length - 1, idx + AFTER);
+    const frag = document.createDocumentFragment();
+
+    for(let i = from; i <= to; i++){
+      const v = this._verses[i];
+      const row = document.createElement('div');
+      row.className = 'lp-verse' + (i === idx ? ' is-current' : '');
+      row.dataset.key = v.key;
+
+      const ar = document.createElement('div');
+      ar.className = 'lp-ar';
+      ar.dir = 'rtl';
+      (v.words && v.words.length ? v.words : [{ arabic: v.arabic }]).forEach(w => {
+        const s = document.createElement('span');
+        s.className = 'lw';
+        s.textContent = (w.arabic || '').trim();
+        ar.append(s);
+        ar.append(document.createTextNode(' '));
+      });
+      row.append(ar);
+
+      if(this._modes.arti && v.translation){
+        const t = document.createElement('div');
+        t.className = 'lp-sub';
+        t.textContent = v.translation;
+        row.append(t);
+      }
+      if(this._modes.translit && v.transliteration){
+        const t = document.createElement('div');
+        t.className = 'lp-tl';
+        t.textContent = translitOf(v, this._scheme);
+        row.append(t);
+      }
+      frag.append(row);
+    }
+
+    body.textContent = '';
+    body.append(frag);
+  }
+
+  scrollToCurrent(){
+    const body = this.refs.body;
+    const cur = body && body.querySelector('.lp-verse.is-current');
+    if(!body || !cur) return;
+    this._programmatic = true;
+    const top = cur.offsetTop - body.clientHeight / 2 + cur.clientHeight / 2;
+    body.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    setTimeout(() => { this._programmatic = false; }, 400);
+  }
+}

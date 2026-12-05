@@ -11,6 +11,7 @@ import { Player } from './player.js';
 import { renderQueue, markCurrent, setDuration, renderWordsStrip, markWord } from './render.js';
 import { LyricView, labelOf, nextPreset } from './lyric.js';
 import { LyricDock } from './lyricdock.js';
+import { LyricPanel } from './lyricpanel.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
   buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration,
@@ -46,6 +47,12 @@ const dom = {
   wordsStrip: $('#wordsStrip'),
   queueList: $('#queueList'),
   queueMeta: $('#queueMeta'),
+  lyricPanel: $('#lyricPanel'),
+  lpBody: $('#lpBody'),
+  lpMode: $('#lpMode'),
+  lpStyle: $('#lpStyle'),
+  queueBox: $('#queueBox'),
+  queueToggle: $('#queueToggle'),
   reciterSelect: $('#reciterSelect'),
   timeNow: $('#timeNow'),
   timeTotal: $('#timeTotal'),
@@ -137,6 +144,11 @@ const dock = new LyricDock({
   fullBtn: dom.dockFull,
 });
 
+const panel = new LyricPanel({
+  root: dom.lyricPanel,
+  body: dom.lpBody,
+});
+
 /* pengguna menutup lirik otomatis → jangan munculkan lagi otomatis */
 let dockDismissed = false;
 
@@ -180,6 +192,7 @@ const state = {
   reciter: saved.reciter || 'alafasy',
   translitScheme: saved.translitScheme || 'id',
   lyricStyle: saved.lyricStyle || { scale: 1, bold: false, color: 'default' },
+  queueOpen: typeof saved.queueOpen === 'boolean' ? saved.queueOpen : false,
   volume: typeof saved.volume === 'number' ? saved.volume : 1,
   verses: [],
   chapters: [],
@@ -187,10 +200,10 @@ const state = {
 };
 
 function persist(){
-  const { scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle } = state;
+  const { scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen } = state;
   try{
     localStorage.setItem('alkalam:state', JSON.stringify({
-      scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle,
+      scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen,
     }));
   }catch{ /* abaikan */ }
 }
@@ -469,7 +482,8 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
     updateNowPlaying(verses[startIndex] || verses[0]);
     onVerseChange(verses[startIndex] || verses[0]);
     dock.update(state.verses, player.current ? player.current.key : null);
-    if(!dock.visible && !dockDismissed) dock.show();
+    panel.update(state.verses, player.current ? player.current.key : null);
+    // lirik kini tampil permanen di panel kanan; dock melayang hanya atas permintaan
     if(!dom.hafSheet.hidden){ renderHafParams(); hafRefreshPreview(); hafCheckResume(); }
     writeHash();
   }catch(err){
@@ -907,6 +921,8 @@ function pushModes(){
   lyric.setScheme(state.translitScheme);
   dock.setModes(state.modes);
   dock.setScheme(state.translitScheme);
+  panel.setModes(state.modes);
+  panel.setScheme(state.translitScheme);
   applyModeButtons();
 }
 
@@ -956,6 +972,7 @@ function onVerseChange(v){
   const next = idx >= 0 && idx + 1 < state.verses.length ? state.verses[idx + 1] : null;
   lyric.update({ ...v, surahName: chapterName(v.surah) }, { prevVerse: prev, nextVerse: next });
   dock.update(state.verses, v.key);
+  panel.update(state.verses, v.key);
   if(state.scope === 'ayah' && !hafalan.active) syncHafTarget();
   ensureTimingsForVerse(v);
   if(state.scope === 'ayah') maybeExtend(idx);
@@ -992,6 +1009,7 @@ player.on('progress', p => {
   if(state.modes.perkata) markWord(dom.wordsStrip, wi);
   lyric.setWord(wi);
   dock.setWord(wi);
+  panel.setWord(wi);
   // durasi pasti dari metadata audio ayat aktif
   if(p.duration > 0 && player.current){
     const k = player.current.key;
@@ -1086,6 +1104,22 @@ dom.dockFollow.addEventListener('click', () => dock.setFollow(!dock.follow));
 dom.dockMode.addEventListener('click', () => cycleModes());
 
 /* panel hafalan */
+/* panel lirik berjalan */
+dom.lpMode.addEventListener('click', () => cycleModes());
+dom.lpStyle.addEventListener('click', openLyricStyle);
+
+/* antrean bisa dilipat */
+function setQueueOpen(open){
+  dom.queueBox.classList.toggle('is-collapsed', !open);
+  dom.queueToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  state.queueOpen = open;
+  persist();
+}
+
+dom.queueToggle.addEventListener('click', () => {
+  setQueueOpen(dom.queueBox.classList.contains('is-collapsed'));
+});
+
 /* gaya font lirik */
 dom.dockStyle.addEventListener('click', openLyricStyle);
 dom.lyricStyleBtn.addEventListener('click', openLyricStyle);
@@ -1238,6 +1272,9 @@ async function init(){
       if(player.current) updateNowPlaying(player.current);
     });
   }
+
+  // kondisi awal antrean (default: terlipat)
+  setQueueOpen(state.queueOpen === true);
 
   // gaya font lirik (ukuran, tebal, warna)
   LYRIC_COLORS.forEach(([id, label, hex]) => {

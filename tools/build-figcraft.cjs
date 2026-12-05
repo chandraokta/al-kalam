@@ -426,8 +426,8 @@ function framePhone(doc, page, ox) {
   doc.text(f, 'Haf meta', '≈ 39 menit 40 detik total', 26, 262, 10.5, C.muted2, { width: 300 });
 
   /* antrean kartu */
-  doc.text(f, 'Antrean judul', 'Antrean', 16, 300, 12, C.ink, { weight: 'Bold', width: 100 });
-  doc.text(f, 'Antrean meta', '5 ayat · Halaman 2 / 604', 250, 301, 10, C.muted2, { width: 130 });
+  doc.text(f, 'Panel kicker', '●  LIRIK BERJALAN', 16, 300, 9.5, C.green, { weight: 'Bold', width: 160 });
+  doc.text(f, 'Panel meta', 'mengikuti ayat aktif', 236, 300, 9.5, C.muted2, { width: 140 });
 
   const rows = [
     ['1', 'الٓمٓ', '00:07', true],
@@ -446,6 +446,12 @@ function framePhone(doc, page, ox) {
     }
     ry += 60;
   });
+
+  /* antrean terlipat */
+  doc.rect(f, 'Queue bar', 12, 560, 366, 40, hex('#111A15'), { radius: 14 });
+  doc.text(f, 'Queue judul', 'ANTREAN AYAT', 26, 574, 9.5, C.muted2, { weight: 'Bold', width: 120 });
+  doc.text(f, 'Queue meta', '5 ayat · Halaman 2 / 604', 200, 574, 9.5, C.muted2, { width: 140 });
+  doc.text(f, 'Queue caret', '›', 358, 570, 13, C.muted2, { width: 12 });
 
   /* bar pemutar mengapung */
   doc.rect(f, 'Player bar', 8, 700, 374, 136, hex('#101A14'), { radius: 22, stroke: hex('#1E2A22') });

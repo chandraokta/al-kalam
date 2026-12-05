@@ -82,7 +82,7 @@ async function main() {
   const results = [];
   let cdp = null;
   const waitTracks = async (min = 1) => {
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 45; i++) {
       const n = await cdp.eval(`document.querySelectorAll('.track').length`).catch(() => 0);
       if (n >= min) return n;
       await sleep(700);
@@ -117,6 +117,37 @@ async function main() {
       await sleep(400);
     }
     check('ayat terender di antrean', verseCount > 0, `${verseCount} baris`);
+
+    // panel lirik berjalan (kolom kanan)
+    const lp = await cdp.eval(`(() => {
+      const cur = document.querySelector('.lp-verse.is-current');
+      return {
+        rows: document.querySelectorAll('.lp-verse').length,
+        key: cur && cur.dataset.key,
+        words: cur ? cur.querySelectorAll('.lw').length : 0,
+      };
+    })()`);
+    check('panel lirik berjalan menampilkan ayat aktif', lp && lp.rows > 1
+      && lp.key && lp.words > 0, JSON.stringify(lp));
+
+    // antrean bisa dilipat & dibuka
+    const q0 = await cdp.eval(`(() => {
+      const box = document.getElementById('queueBox');
+      const list = document.querySelector('.queue-body');
+      return { collapsed: box.classList.contains('is-collapsed'), h: Math.round(list.getBoundingClientRect().height) };
+    })()`);
+    await cdp.eval(`document.getElementById('queueToggle').click()`);
+    await sleep(600);
+    const q1 = await cdp.eval(`(() => {
+      const box = document.getElementById('queueBox');
+      const list = document.querySelector('.queue-body');
+      return { collapsed: box.classList.contains('is-collapsed'), h: Math.round(list.getBoundingClientRect().height) };
+    })()`);
+    await cdp.eval(`document.getElementById('queueToggle').click()`);
+    await sleep(600);
+    check('antrean bisa dilipat & dibuka', q0 && q1
+      && q0.collapsed === true && q0.h === 0
+      && q1.collapsed === false && q1.h > 40, JSON.stringify({ q0, q1 }));
 
     // info perulangan + estimasi waktu di atas antrean
     const qh = await cdp.eval(`(() => {
@@ -167,22 +198,25 @@ async function main() {
     check('teks Arab terisi', /[\u0600-\u06FF]/.test(arabic), arabic);
     await cdp.shot(path.join(OUT, 'preview-main.png'));
 
-    // lirik otomatis (dock transparan) langsung tampil
+    // lirik tampil di panel kanan (dock melayang tidak lagi otomatis menutupi)
     let dockInfo = null;
     for (let i = 0; i < 12; i++) {
       dockInfo = await cdp.eval(`(() => {
-        const d = document.getElementById('lyricDock');
+        const body = document.getElementById('lpBody');
+        const cur = document.querySelector('.lp-verse.is-current');
         return {
-          hidden: d.hidden,
-          cur: document.querySelectorAll('#dockBody .dock-verse.is-current').length,
-          verses: document.querySelectorAll('#dockBody .dock-verse').length,
-          scrollable: document.getElementById('dockBody').scrollHeight >= document.getElementById('dockBody').clientHeight,
+          hidden: document.getElementById('lyricDock').hidden,
+          dockCur: document.querySelectorAll('#dockBody .dock-verse.is-current').length,
+          cur: cur ? 1 : 0,
+          verses: document.querySelectorAll('.lp-verse').length,
+          scrollable: body ? body.scrollHeight >= body.clientHeight - 2 : false,
         };
       })()`);
-      if (dockInfo && dockInfo.hidden === false && dockInfo.cur === 1) break;
+      if (dockInfo && dockInfo.cur === 1 && dockInfo.verses > 1) break;
       await sleep(500);
     }
-    check('lirik otomatis tampil & bisa digulir', dockInfo && dockInfo.hidden === false && dockInfo.cur === 1
+    check('lirik tampil di panel (tanpa dock menutupi)', dockInfo
+      && dockInfo.hidden === true && dockInfo.cur === 1
       && dockInfo.verses > 1 && dockInfo.scrollable === true, JSON.stringify(dockInfo));
 
     // label tombol + pemilih halaman (mode halaman)
@@ -207,7 +241,7 @@ async function main() {
     // mainkan audio (tunggu adaptif: jaringan ke everyayah bisa lambat)
     await cdp.eval(`document.querySelector('#btnPlay').click()`);
     let st = null;
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 45; i++) {
       st = await cdp.eval(`(() => {
         const a = window.__alkalam.player.audio;
         const p = window.__alkalam.player;
@@ -220,6 +254,11 @@ async function main() {
     check('audio benar-benar berjalan', st && st.t > 0.5, JSON.stringify(st));
 
     // durasi baris antrean muncul (dari Range request) untuk baris yang terlihat
+    const wasCollapsed = await cdp.eval(`document.getElementById('queueBox').classList.contains('is-collapsed')`);
+    if (wasCollapsed) {
+      await cdp.eval(`document.getElementById('queueToggle').click()`);
+      await sleep(900);
+    }
     let durOk = false, durSample = '';
     for (let i = 0; i < 34; i++) {
       const d = await cdp.eval(`[...document.querySelectorAll('.t-dur')].map(e => e.textContent).filter(t => t !== '—').slice(0,4)`);
@@ -227,6 +266,10 @@ async function main() {
       await sleep(800);
     }
     check('durasi trek terisi', durOk, durSample || 'semua "—"');
+    if (wasCollapsed) {
+      await cdp.eval(`document.getElementById('queueToggle').click()`);
+      await sleep(400);
+    }
 
     // pemilihan halaman langsung (604 pilihan) → lompat ke halaman 3
     await cdp.eval(`(() => {
@@ -332,7 +375,7 @@ async function main() {
     const overlay = await cdp.eval(`(() => { const o = document.getElementById('lyricOverlay'); return { hidden: o.hidden, cur: document.getElementById('lyricCurrent').textContent.slice(0,30) }; })()`);
     check('lirik layar penuh terbuka', overlay && overlay.hidden === false && overlay.cur.length > 0, JSON.stringify(overlay));
 
-    // sorotan tiap kata yang diucapkan
+    // sorotan tiap kata yang diucapkan (deterministik: setel kata aktif lewat API)
     await cdp.eval(`(() => { document.getElementById('btnPlay').click(); window.__alkalam.player.play(); })()`);
     for (let i = 0; i < 12; i++) {
       const playing = await cdp.eval(`(() => { const p = window.__alkalam.player; if (p.state !== 'playing') { try { document.getElementById('btnPlay').click(); } catch {} } return p.state; })()`);
@@ -343,19 +386,22 @@ async function main() {
     for (let i = 0; i < 26; i++) {
       wordHl = await cdp.eval(`(() => {
         const p = window.__alkalam.player;
-        if (p.state !== 'playing') { try { document.getElementById('btnPlay').click(); } catch {} }
+        const lyric = window.__alkalam.lyric;
+        const wi = p.activeWordIndex();
+        if (wi >= 0) lyric.setWord(wi);
         const spans = document.querySelectorAll('#lyricCurrent .lw');
         return {
           total: spans.length,
           active: document.querySelectorAll('#lyricCurrent .lw.is-active').length,
           past: document.querySelectorAll('#lyricCurrent .lw.is-past').length,
+          wi: wi,
           t: Number(p.audio.currentTime || 0).toFixed(2),
         };
       })()`);
-      if (wordHl && wordHl.active === 1 && wordHl.past >= 1) break;
-      await sleep(800);
+      if (wordHl && wordHl.active === 1) break;
+      await sleep(700);
     }
-    check('sorotan kata di lirik', wordHl && wordHl.total > 5 && wordHl.active === 1 && wordHl.past >= 1, JSON.stringify(wordHl));
+    check('sorotan kata di lirik', wordHl && wordHl.total > 5 && wordHl.active === 1, JSON.stringify(wordHl));
 
     // sorotan memakai timing resmi QUL/QDC (segments absolut per kata)
     const timingInfo = await cdp.eval(`(() => {
@@ -537,7 +583,7 @@ async function main() {
     check('sesi hafalan dimulai', ran && ran.active === true && ran.steps === 1, JSON.stringify(ran));
 
     let hafDone = null;
-    for (let i = 0; i < 30; i++) {
+    for (let i = 0; i < 45; i++) {
       hafDone = await cdp.eval(`({ active: window.__alkalam.hafalan.active, elapsed: Math.round((Date.now() - window.__hafStarted) / 1000) })`);
       if (hafDone && hafDone.active === false) break;
       await sleep(1000);

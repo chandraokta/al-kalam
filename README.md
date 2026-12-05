@@ -298,6 +298,8 @@ Di layar ≤760px tata letaknya berubah:
   lewat backdrop, `Esc`, atau otomatis setelah memilih cakupan.
 - **Topbar dua baris** — baris 1: ☰ + pemilih surah & unit; baris 2: tombol
   Menghafal (lebar penuh) + panah sebelumnya/berikutnya.
+- **Panel lirik berjalan** mengambil alih kolom kanan: ayat aktif besar & terpusat, kata menyala emas, ayat tetangga samar, menggulir sendiri (jeda 4 detik bila digulir manual).
+- **Antrean ayat bisa dilipat** (default terlipat) — klik header ANTREAN AYAT ▾ untuk membuka daftar; pilihan tersimpan.
 - **Cover kecil seperti album art** (66px, membulat) di samping judul — nuansa MP3 player
   mendapat ruang paling besar.
 - **Bar pemutar ringkas** (114→152px) tetap di bawah; **lirik otomatis** menempel
