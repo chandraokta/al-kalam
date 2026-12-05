@@ -159,8 +159,8 @@ function framePlayer(doc, page, ox, opts = {}) {
   doc.text(f, 'Unit kind', 'HALAMAN', 474, 21, 10.5, C.muted2, { weight: 'Bold', tracking: 10, width: 80 });
   doc.text(f, 'Unit value', '2', 552, 19, 13, C.ink, { weight: 'SemiBold', width: 24 });
   doc.text(f, 'Unit total', 'dari 604', 580, 21, 12, C.muted2, { width: 80 });
-  doc.rect(f, 'Topbar hafalan', 916, 12, 132, 34, hex('#14301F'), { radius: 10, stroke: hex('#4FB477') });
-  doc.text(f, 'Topbar hafalan label', '◎  Menghafal', 930, 21, 12, C.ink, { weight: 'Bold', width: 120 });
+  doc.rect(f, 'Topbar hafalan', 872, 12, 180, 34, hex('#14301F'), { radius: 10, stroke: hex('#4FB477') });
+  doc.text(f, 'Topbar hafalan label', '◎  Hafal Halaman Ini', 884, 21, 11.5, C.ink, { weight: 'Bold', width: 168 });
 
   doc.rect(f, 'Nav prev btn', 1064, 13, 172, 32, C.panel2, { radius: 9, stroke: C.line });
   doc.text(f, 'Nav prev text', '‹ Halaman sebelumnya', 1075, 22, 11.5, C.ink2, { weight: 'SemiBold', width: 156 });

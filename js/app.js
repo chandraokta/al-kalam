@@ -63,6 +63,7 @@ const dom = {
   hafChip: $('#hafChip'),
   hafSheet: $('#hafalanSheet'),
   hafClose: $('#hafClose'),
+  hafLabel: $('#hafLabel'),
   translitScheme: $('#translitScheme'),
   dockStyle: $('#dockStyle'),
   lyricStyleBtn: $('#lyricStyleBtn'),
@@ -783,8 +784,24 @@ function openLyricStyle(){ dom.styleSheet.hidden = false; applyLyricStyle(); }
 function closeLyricStyle(){ dom.styleSheet.hidden = true; }
 
 /* --------------------------- kontrol UI --------------------------- */
+const HAF_LABEL = {
+  ayah: 'Hafal Ayat Ini',
+  page: 'Hafal Halaman Ini',
+  juz: 'Hafal Juz Ini',
+  half: 'Hafal Setengah Juz Ini',
+  rub: "Hafal Rubu' Ini",
+  range: 'Hafal Rentang Ini',
+};
+
+function updateHafLabel(){
+  const text = HAF_LABEL[state.scope] || 'Hafal Halaman Ini';
+  if(dom.hafLabel) dom.hafLabel.textContent = text;
+  if(dom.btnHafalan) dom.btnHafalan.title = `${text} (program ulangan)`;
+}
+
 function applyScope(scope){
   state.scope = scope;
+  updateHafLabel();
   document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === scope));
   persist();
   syncUnitControls();
@@ -956,6 +973,7 @@ dom.surahSelect.addEventListener('change', () => guardedSwitch(() => {
   state.surah = Number(dom.surahSelect.value);
   state.ayah = 1;
   state.scope = 'ayah';
+  updateHafLabel();
   document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === 'ayah'));
   persist();
   loadUnit({ autoplay: true });
@@ -1092,6 +1110,7 @@ async function init(){
   document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === state.scope));
   applyModeButtons();
   pushModes();
+  updateHafLabel();
 
   // qari
   RECITERS.forEach(r => {

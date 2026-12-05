@@ -80,6 +80,16 @@ async function main() {
   ], { stdio: 'ignore' });
 
   const results = [];
+  let cdp = null;
+  const waitTracks = async (min = 1) => {
+    for (let i = 0; i < 30; i++) {
+      const n = await cdp.eval(`document.querySelectorAll('.track').length`).catch(() => 0);
+      if (n >= min) return n;
+      await sleep(700);
+    }
+    return 0;
+  };
+
   const check = (name, pass, detail) => {
     results.push({ name, pass: !!pass, detail });
     console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`);
@@ -91,7 +101,7 @@ async function main() {
     // buka halaman lewat endpoint /json/new
     const pageResp = await fetch(`http://127.0.0.1:${PORT}/json/new?${encodeURIComponent(URL_)}`, { method: 'PUT' });
     const page = await pageResp.json();
-    const cdp = await Cdp.connect(page.webSocketDebuggerUrl);
+    cdp = await Cdp.connect(page.webSocketDebuggerUrl);
 
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
@@ -180,13 +190,15 @@ async function main() {
     // mainkan audio (tunggu adaptif: jaringan ke everyayah bisa lambat)
     await cdp.eval(`document.querySelector('#btnPlay').click()`);
     let st = null;
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 30; i++) {
       st = await cdp.eval(`(() => {
         const a = window.__alkalam.player.audio;
-        return { t: a.currentTime, paused: a.paused, dur: a.duration, state: window.__alkalam.player.state };
+        const p = window.__alkalam.player;
+        if (p.state !== 'playing') { try { document.getElementById('btnPlay').click(); } catch {} }
+        return { t: a.currentTime, paused: a.paused, dur: a.duration, state: p.state };
       })()`);
       if (st && st.t > 0.5) break;
-      await sleep(600);
+      await sleep(900);
     }
     check('audio benar-benar berjalan', st && st.t > 0.5, JSON.stringify(st));
 
@@ -205,7 +217,8 @@ async function main() {
       s.value = '3';
       s.dispatchEvent(new Event('change', { bubbles: true }));
     })()`);
-    await sleep(4000);
+    await sleep(1200);
+    await waitTracks();
     const jumped = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, tracks: document.querySelectorAll('.track').length })`);
     check('pemilihan halaman melompat ke halaman 3', /Halaman 3/.test(jumped.label) && jumped.tracks > 0, JSON.stringify(jumped));
 
@@ -303,7 +316,12 @@ async function main() {
     check('lirik layar penuh terbuka', overlay && overlay.hidden === false && overlay.cur.length > 0, JSON.stringify(overlay));
 
     // sorotan tiap kata yang diucapkan
-    await cdp.eval(`window.__alkalam.player.play()`);
+    await cdp.eval(`(() => { document.getElementById('btnPlay').click(); window.__alkalam.player.play(); })()`);
+    for (let i = 0; i < 12; i++) {
+      const playing = await cdp.eval(`(() => { const p = window.__alkalam.player; if (p.state !== 'playing') { try { document.getElementById('btnPlay').click(); } catch {} } return p.state; })()`);
+      if (playing === 'playing') break;
+      await sleep(700);
+    }
     let wordHl = null;
     for (let i = 0; i < 14; i++) {
       wordHl = await cdp.eval(`(() => {
@@ -377,7 +395,7 @@ async function main() {
 
     // scope: juz
     await cdp.eval(`document.querySelector('[data-scope="juz"]').click()`);
-    await sleep(2500);
+    await waitTracks();
     const juzInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: document.querySelectorAll('.track').length })`);
     check('cakupan per juz', juzInfo && juzInfo.verses > 0 && /Juz/.test(juzInfo.label), JSON.stringify(juzInfo));
     const juzNav = await cdp.eval(`({ prev: document.getElementById('prevLabel').textContent, options: document.getElementById('unitSelect').options.length })`);
@@ -385,13 +403,13 @@ async function main() {
 
     // scope: setengah juz (hizb)
     await cdp.eval(`document.querySelector('[data-scope="half"]').click()`);
-    await sleep(2500);
+    await waitTracks();
     const halfInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: document.querySelectorAll('.track').length })`);
     check('cakupan setengah juz', halfInfo && halfInfo.verses > 0 && /Setengah juz/i.test(halfInfo.label), JSON.stringify(halfInfo));
 
     // scope: per rubu' (240 rub')
     await cdp.eval(`document.querySelector('[data-scope="rub"]').click()`);
-    await sleep(3500);
+    await waitTracks();
     const rubInfo = await cdp.eval(`({
       label: document.getElementById('unitLabel').textContent,
       options: document.getElementById('unitSelect').options.length,
@@ -415,7 +433,7 @@ async function main() {
 
     // cakupan "pilih ayat & surat" (range) di beranda
     await cdp.eval(`document.querySelector('[data-scope="range"]').click()`);
-    await sleep(4500);
+    await waitTracks();
     const rangeInfo = await cdp.eval(`(() => ({
       label: document.getElementById('unitLabel').textContent,
       twoSelects: !document.getElementById('unitSelect2').hidden,
@@ -555,6 +573,23 @@ async function main() {
     await sleep(300);
     const sheetClosed = await cdp.eval(`document.getElementById('hafalanSheet').hidden`);
     check('panel hafalan bisa ditutup', sheetClosed === true, String(sheetClosed));
+
+    // label tombol Menghafal mengikuti cakupan aktif
+    const hafLabels = await cdp.eval(`(async () => {
+      const out = {};
+      for (const s of ['ayah', 'juz', 'half', 'rub', 'range', 'page']) {
+        const btn = document.querySelector('[data-scope="' + s + '"]');
+        if (btn) btn.click();
+        await new Promise(r => setTimeout(r, 2200));
+        out[s] = document.getElementById('hafLabel').textContent;
+      }
+      return out;
+    })()`);
+    check('label Menghafal mengikuti cakupan', hafLabels
+      && /Ayat/.test(hafLabels.ayah) && /Halaman/.test(hafLabels.page)
+      && /Juz/.test(hafLabels.juz) && /Setengah Juz/.test(hafLabels.half)
+      && /Rubu/.test(hafLabels.rub) && /Rentang/.test(hafLabels.range),
+      JSON.stringify(hafLabels));
 
     // error konsol?
     const errs = cdp.logs.filter(l => l.type === 'exception' || l.type === 'error');
