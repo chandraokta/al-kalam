@@ -285,3 +285,22 @@ Memeriksa: antrean terender, teks Arab valid, URL audio, audio benar-benar berja
 durasi trek terisi, strip arti perkata, lirik buka/tutup, pergantian mode,
 cakupan per ayat/juz/setengah juz, dan tidak ada error konsol.
 Hasil mesin: `tools/cdp-result.json`; tangkapan layar: `preview-*.png`.
+
+## Tampilan ponsel
+
+Di layar ≤760px tata letaknya berubah:
+
+- **Sidebar jadi laci** — tombol ☰ di topbar membuka pustaka/qari/ejaan; menutup
+  lewat backdrop, `Esc`, atau otomatis setelah memilih cakupan.
+- **Topbar dua baris** — baris 1: ☰ + pemilih surah & unit; baris 2: tombol
+  Menghafal (lebar penuh) + panah sebelumnya/berikutnya.
+- **Cover disembunyikan**, judul & subjudul dipadatkan, sehingga antrean ayat
+  mendapat ruang paling besar.
+- **Bar pemutar ringkas** (114→152px) tetap di bawah; **lirik otomatis** menempel
+  tepat di atasnya dengan lebar penuh dan tinggi maksimum 30vh.
+- Antrean bisa digulir; item terakhir tidak tertutup bar.
+
+Diuji otomatis pada **390×844**: tanpa geser samping (`overflowX = 0`), tombol
+putar dan Menghafal terlihat, laci terbuka/tertutup benar.
+
+## Sinkronisasi kata (timing QUL)

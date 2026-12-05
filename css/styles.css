@@ -740,3 +740,159 @@ body{ overflow:hidden; }
   .th-text{display:none}
   .top-hafalan{padding:8px 10px}
 }
+
+
+/* ================= SMARTPHONE ================= */
+.menu-btn{
+  display:none;align-items:center;justify-content:center;
+  width:38px;height:36px;border-radius:10px;
+  background:var(--panel2);border:1px solid var(--line);
+  color:var(--ink);font-size:16px;cursor:pointer;
+}
+.sidebar-backdrop{
+  position:fixed;inset:0;z-index:125;background:rgba(3,6,4,.6);
+  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+}
+.sidebar-backdrop[hidden]{display:none}
+
+@media (max-width: 760px){
+  :root{ --pbh:152px; }
+
+  .menu-btn{display:inline-flex}
+  .app{height:calc(100vh - var(--pbh))}
+
+  /* sidebar jadi laci dari kiri */
+  .sidebar{
+    position:fixed;top:0;bottom:0;left:0;
+    width:min(84vw,304px);
+    transform:translateX(-104%);
+    transition:transform .22s ease;
+    z-index:130;
+    padding:14px;
+    overflow-y:auto;
+    box-shadow:0 0 48px rgba(0,0,0,.65);
+  }
+  .sidebar.open{transform:none}
+  .sidebar-scroll{overflow:visible}
+
+  /* topbar dua baris: cakupan di atas, aksi di bawah */
+  .topbar{flex-wrap:wrap;row-gap:8px;padding:8px 10px}
+  .crumbs{order:1;flex:1 1 100%;gap:6px;min-width:0}
+  .topbar-actions{order:2;flex:1 1 100%;justify-content:space-between;gap:6px}
+  .select-flat{max-width:128px;min-width:0;font-size:12.5px}
+  .unit-kind,.unit-total{display:none}
+  .unit-select{min-width:54px}
+  .nav-btn{flex:1 1 auto;justify-content:center;font-size:11.5px;padding:7px 8px}
+  .top-hafalan{flex:0 0 auto;font-size:11.5px;padding:8px 10px;max-width:46vw;overflow:hidden}
+  .th-text{display:inline;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* panggung ringkas, antrean mengisi sisa */
+  .main-body{display:flex;flex-direction:column;overflow:auto}
+  .stage{padding:14px 14px 6px;gap:8px;overflow:visible;flex:0 0 auto}
+  .cover{width:min(148px,34vw)}
+  .now-title{font-size:16px}
+  .now-sub{font-size:12px}
+  .words-strip{display:none}
+
+  .queue{border-left:0;border-top:1px solid var(--line);min-height:0;flex:1 1 auto}
+  .queue-head{padding:10px 14px 8px}
+  .queue-list{max-height:none}
+
+  /* bar pemutar ringkas */
+  .playerbar{
+    grid-template-columns:1fr;grid-template-rows:auto auto;
+    gap:6px;padding:8px 12px;
+  }
+  .pb-now,.pb-right{display:none}
+  .pb-mid{gap:6px}
+  .playerbar .progress-row{grid-template-columns:44px 1fr 44px}
+  .playerbar .play{width:44px;height:44px;font-size:15px}
+  .playerbar .transport{gap:10px}
+
+  /* lirik otomatis menutup lebar, di atas bar */
+  .lyric-dock{
+    left:8px;right:8px;top:auto;bottom:calc(var(--pbh) + 6px);
+    max-height:min(40vh,300px);
+  }
+  .dock-body{padding:8px 12px 12px}
+  .dock-ar{font-size:calc(19px * var(--lyric-scale))}
+  .dock-verse.is-current .dock-ar{font-size:calc(22px * var(--lyric-scale))}
+
+  /* panel-panel */
+  .sheet{padding:10px}
+  .sheet-card{max-height:88vh}
+  .haf-settings{grid-template-columns:1fr}
+  .haf-params .haf-field{min-width:88px}
+}
+
+@media (max-width: 420px){
+  .crumbs .sep{display:none}
+  .select-flat{max-width:104px}
+}
+
+/* ---- perbaikan susunan topbar ponsel ---- */
+@media (max-width: 760px){
+  .menu-btn{order:0;flex:0 0 auto}
+  .crumbs{order:1;flex:1 1 auto;min-width:0;gap:5px}
+  .topbar-actions{order:2;flex:1 1 100%;justify-content:stretch;gap:6px;flex-wrap:nowrap}
+
+  .top-hafalan{flex:1 1 auto;min-width:0;max-width:none;justify-content:center}
+  .th-text{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .nav-btn{flex:0 0 auto;padding:7px 9px}
+  .nav-text{display:none}          /* di ponsel cukup panah, label ada di title */
+  .nav-arrow{font-size:16px}
+
+  .select-flat{max-width:96px}
+  .unit-select{max-width:64px}
+}
+
+@media (max-width: 420px){
+  .crumbs .sep{display:none}
+  .select-flat{max-width:92px}
+}
+
+
+/* topbar mobile otomatis */
+@media (max-width: 760px){
+  .main{grid-template-rows:auto minmax(0,1fr)}
+  .topbar{height:auto;min-height:0}
+  .menu-btn{display:inline-flex;order:0}
+  .stage{padding:10px 14px 4px;gap:6px;align-content:start}
+  .cover{width:120px;border-radius:14px}
+  .cover-arabic{font-size:24px}
+  .cover-num{font-size:34px}
+  .cover-caption{font-size:10px}
+  .now-kicker{font-size:9px}
+  .now-title{font-size:15px}
+  .now-sub{font-size:11px}
+  .lyric-dock{max-height:min(32vh,260px)}
+  .queue-list{padding-bottom:calc(var(--pbh) + 8px)}
+}
+
+/* ---- ponsel: panggung ringkas, antrean lega ---- */
+@media (max-width: 760px){
+  .stage{padding:10px 12px 8px;gap:4px;align-items:flex-start}
+  .cover{display:none}
+  .now{width:100%;align-items:flex-start;text-align:left;gap:2px}
+  .now-kicker{display:none}
+  .now-title{font-size:15px;line-height:1.35}
+  .now-sub{font-size:11px;line-height:1.4}
+
+  .queue{min-height:180px}
+  .queue-head{padding:8px 12px 6px}
+  .queue-head h2{font-size:12px}
+
+  .lyric-dock{max-height:min(30vh,240px);border-radius:12px}
+  .dock-head{padding:6px 10px;gap:6px}
+  .dock-kicker{display:none}
+  .dock-chip,.dock-btn{font-size:10px;padding:4px 7px}
+  .dock-close{width:24px;height:24px;font-size:11px}
+  .dock-body{padding:6px 10px 10px}
+  .dock-verses{gap:4px}
+  .dock-verse{padding:4px 6px}
+}
+
+@media (max-width: 420px){
+  .dock-chip#dockMode{display:none}   /* mode teks sudah bisa dari sidebar */
+}

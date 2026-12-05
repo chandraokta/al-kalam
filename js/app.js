@@ -64,6 +64,9 @@ const dom = {
   hafSheet: $('#hafalanSheet'),
   hafClose: $('#hafClose'),
   hafLabel: $('#hafLabel'),
+  btnMenu: $('#btnMenu'),
+  sidebar: $('.sidebar'),
+  sidebarBackdrop: $('#sidebarBackdrop'),
   translitScheme: $('#translitScheme'),
   dockStyle: $('#dockStyle'),
   lyricStyleBtn: $('#lyricStyleBtn'),
@@ -918,7 +921,10 @@ player.on('ab', ab => {
   dom.btnAb.textContent = ab.start == null ? 'A–B' : (ab.end == null ? 'A…' : 'A–B ✓');
 });
 
-document.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => setScope(b.dataset.scope)));
+document.querySelectorAll('[data-scope]').forEach(b => b.addEventListener('click', () => {
+  setScope(b.dataset.scope);
+  if(isPhone()) setDrawer(false);
+}));
 dom.modeToggles.addEventListener('click', e => {
   const b = e.target.closest('[data-tm]');
   if(b) toggleMode(b.dataset.tm);
@@ -1015,6 +1021,19 @@ dom.lsReset.addEventListener('click', () => {
   state.lyricStyle = { scale: 1, bold: false, color: 'default' };
   persist(); applyLyricStyle();
 });
+
+/* menu smartphone: sidebar jadi laci */
+function setDrawer(open){
+  if(!dom.sidebar || !dom.btnMenu) return;
+  dom.sidebar.classList.toggle('open', open);
+  if(dom.sidebarBackdrop) dom.sidebarBackdrop.hidden = !open;
+  dom.btnMenu.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function isPhone(){ return window.matchMedia('(max-width: 760px)').matches; }
+
+dom.btnMenu.addEventListener('click', () => setDrawer(!dom.sidebar.classList.contains('open')));
+if(dom.sidebarBackdrop) dom.sidebarBackdrop.addEventListener('click', () => setDrawer(false));
+document.addEventListener('keydown', e => { if(e.key === 'Escape') setDrawer(false); });
 
 /* konfirmasi keluar hafalan */
 dom.exitStay.addEventListener('click', () => settleExit(false));

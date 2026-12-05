@@ -591,6 +591,49 @@ async function main() {
       && /Rubu/.test(hafLabels.rub) && /Rentang/.test(hafLabels.range),
       JSON.stringify(hafLabels));
 
+    // ---------- tampilan smartphone ----------
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await sleep(1200);
+
+    const phone = await cdp.eval(`(() => {
+      const de = document.documentElement;
+      const rect = id => { const el = document.getElementById(id); return el ? el.getBoundingClientRect() : null; };
+      const play = rect('btnPlay'), haf = rect('btnHafalan'), menu = rect('btnMenu');
+      const dock = rect('lyricDock');
+      return {
+        overflowX: de.scrollWidth - de.clientWidth,
+        playVisible: !!play && play.top >= 0 && play.bottom <= innerHeight,
+        hafVisible: !!haf && haf.top >= 0 && haf.bottom <= innerHeight,
+        menuVisible: !!menu && menu.width > 0,
+        dockInside: !dock || dock.bottom <= innerHeight + 1,
+        mobileCss: getComputedStyle(document.querySelector('.menu-btn')).display !== 'none',
+      };
+    })()`);
+    check('ponsel: tanpa geser samping & kontrol terlihat', phone
+      && phone.overflowX <= 1 && phone.playVisible && phone.hafVisible
+      && phone.menuVisible && phone.mobileCss, JSON.stringify(phone));
+
+    await cdp.eval(`document.getElementById('btnMenu').click()`);
+    await sleep(600);
+    const drawerOpen = await cdp.eval(`(() => {
+      const sb = document.querySelector('.sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      return { open: sb.classList.contains('open'), backdrop: !bd.hidden, x: Math.round(sb.getBoundingClientRect().left) };
+    })()`);
+    check('ponsel: menu membuka laci pustaka', drawerOpen && drawerOpen.open === true
+      && drawerOpen.backdrop === true && drawerOpen.x >= -2, JSON.stringify(drawerOpen));
+
+    await cdp.eval(`document.getElementById('sidebarBackdrop').click()`);
+    await sleep(600);
+    const drawerClosed = await cdp.eval(`(() => {
+      const sb = document.querySelector('.sidebar');
+      return { open: sb.classList.contains('open'), x: Math.round(sb.getBoundingClientRect().left) };
+    })()`);
+    check('ponsel: laci bisa ditutup', drawerClosed && drawerClosed.open === false, JSON.stringify(drawerClosed));
+
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await sleep(800);
+
     // error konsol?
     const errs = cdp.logs.filter(l => l.type === 'exception' || l.type === 'error');
     check('tanpa error konsol', errs.length === 0, errs.map(e => e.text).join(' | ').slice(0, 300));

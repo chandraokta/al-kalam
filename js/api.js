@@ -44,24 +44,23 @@ function cacheSet(key, value){
 }
 
 async function getJSON(url, tries = 2){
-  let lastErr;
-  for(let i = 0; i < tries; i++){
+  let lastErr = null;
+  for(let attempt = 0; attempt < tries; attempt++){
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);   // jangan menggantung
     try{
-      const res = await fetch(url, { headers: { Accept: 'application/json' } });
-      if(!res.ok){
-        const err = new Error(`HTTP ${res.status} ${res.statusText}`);
-        err.status = res.status;
-        err.fatal = res.status >= 400 && res.status < 500;   // 4xx tidak diulang
-        throw err;
-      }
+      const res = await fetch(url, { headers: { accept: 'application/json' }, signal: ctrl.signal });
+      if(!res.ok){ throw Object.assign(new Error('HTTP ' + res.status), { status: res.status }); }
       return await res.json();
     }catch(err){
       lastErr = err;
-      if(err.fatal) break;
-      if(i < tries - 1) await new Promise(r => setTimeout(r, 400 * (i + 1)));
+      if(err && err.status && err.status < 500) throw err;
+      await new Promise(r => setTimeout(r, 400));
+    }finally{
+      clearTimeout(timer);
     }
   }
-  throw lastErr;
+  throw lastErr || new Error('gagal mengambil ' + url);
 }
 
 /* Ambil semua halaman hasil (API membatasi per_page). */
