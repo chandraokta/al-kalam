@@ -342,3 +342,23 @@ redup, terjemahan/transliterasi mengikuti pilihan mode teks. Kontrol diringkas:
 `Aa` (ukuran/tebal/warna), mode teks, dan Tutup.
 
 ## Sinkronisasi kata (timing QUL)
+## APK Android (lokal di HP)
+
+APK dibangun tanpa Gradle, memakai `aapt2` + `d8` + `apksigner` dari Android SDK.
+Seluruh aset web (html/css/js/ikon) **dibundel di dalam APK** (`assets/www`), jadi
+aplikasi bisa dibuka tanpa internet. Data ayat & audio tetap diambil dari jaringan
+saat tersedia (dan di-cache di perangkat setelah dibaca).
+
+- Berkas: `dist/al-kalam.apk` (±0,2 MB), package `com.chandraokta.alkalam`, minSdk 24
+- Build ulang: `pwsh -File android/build.ps1`
+- Keystore: `android/alkalam.keystore` (lokal, tidak masuk repo; simpan untuk update)
+
+Cara pasang di HP:
+
+1. Unduh APK dari komputer ini: buka `dist/al-kalam.apk` lewat tautan unduhan
+   (server lokal: `http://<IP-komputer>:8787/dist/al-kalam.apk`).
+2. Buka berkasnya → izinkan "Instal aplikasi tak dikenal" untuk Chrome/Files.
+3. Jika Play Protect menampilkan peringatan, pilih **Tetap instal** (APK ditandatangani
+   sendiri, bukan dari Play Store).
+
+## Sinkronisasi kata (timing QUL)

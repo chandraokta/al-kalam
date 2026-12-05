@@ -8,3 +8,6 @@ tools/cdp-result.json
 .DS_Store
 Thumbs.db
 desktop.ini
+android/alkalam.keystore
+android/build/
+android/assets/
