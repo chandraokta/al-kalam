@@ -122,5 +122,13 @@ export function markWord(container, index){
   const chips = container.querySelectorAll('.word');
   chips.forEach(c => c.classList.remove('is-active'));
   const t = chips[index];
-  if(t) t.classList.add('is-active');
+  if(!t) return;
+  t.classList.add('is-active');
+
+  // geser strip (RTL) agar kata aktif terlihat; tidak pernah menggulir halaman
+  const box = container.getBoundingClientRect();
+  const r = t.getBoundingClientRect();
+  if(r.right > box.right - 4 || r.left < box.left + 4){
+    container.scrollLeft += (r.left - box.left) - (box.width - r.width) / 2;
+  }
 }

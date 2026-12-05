@@ -43,7 +43,7 @@ function cacheSet(key, value){
   }
 }
 
-async function getJSON(url, tries = 2){
+async function getJSON(url, tries = 3){
   let lastErr = null;
   for(let attempt = 0; attempt < tries; attempt++){
     const ctrl = new AbortController();

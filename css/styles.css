@@ -1308,3 +1308,26 @@ html, body{ height:100%; overflow:hidden; overscroll-behavior:none; }
 @media (min-width: 1081px){
   .main-body{grid-template-columns:minmax(0,1fr) clamp(430px, 34vw, 620px)}
 }
+
+/* ================= strip kata: arah Arab (kanan -> kiri) ================= */
+.words-strip{
+  direction: rtl;                 /* kata pertama di kanan, mengalir ke kiri */
+  justify-content: flex-start;
+}
+.words-strip .word{
+  direction: rtl;                 /* urutan chip mengikuti Arab */
+  unicode-bidi: isolate;
+}
+.words-strip .word-arabic{
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+.words-strip .word-id{
+  direction: ltr;                 /* arti bahasa Indonesia tetap terbaca kiri->kanan */
+  unicode-bidi: isolate;
+}
+/* bayangan tepi agar terasa bisa digeser */
+.words-strip{
+  mask-image: linear-gradient(to left, transparent 0, #000 12px);
+  -webkit-mask-image: linear-gradient(to left, transparent 0, #000 12px);
+}

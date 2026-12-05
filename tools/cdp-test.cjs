@@ -289,6 +289,21 @@ async function main() {
     await sleep(900);
     const words = await cdp.eval(`(() => { const s = document.getElementById('wordsStrip'); return { hidden: s.hidden, n: s.querySelectorAll('.word').length }; })()`);
     check('arti perkata tampil', words && words.n > 0 && words.hidden === false, JSON.stringify(words));
+    const stripRtl = await cdp.eval(`(() => {
+      const strip = document.getElementById('wordsStrip');
+      const chips = [...strip.querySelectorAll('.word')];
+      if (chips.length < 2) return null;
+      const cs = getComputedStyle(strip);
+      return {
+        dir: cs.direction,
+        n: chips.length,
+        first: Math.round(chips[0].getBoundingClientRect().left),
+        second: Math.round(chips[1].getBoundingClientRect().left),
+      };
+    })()`);
+    check('strip kata mengalir kanan ke kiri', stripRtl && stripRtl.dir === 'rtl'
+      && stripRtl.n > 2 && stripRtl.first > stripRtl.second, JSON.stringify(stripRtl));
+
     await cdp.shot(path.join(OUT, 'preview-perkata.png'));
 
     // mode teks multi-pilih: arti + transliterasi aktif bersamaan
