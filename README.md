@@ -350,7 +350,9 @@ aplikasi bisa dibuka tanpa internet. Data ayat & audio tetap diambil dari jaring
 saat tersedia (dan di-cache di perangkat setelah dibaca).
 
 - Berkas: `dist/al-kalam.apk` (±0,2 MB), package `com.chandraokta.alkalam`, minSdk 24
-- Build ulang: `pwsh -File android/build.ps1`
+- Build ulang: `pwsh -File android/build.ps1` — aset dimasukkan lewat 7-Zip karena
+  `aapt2 -A` di Windows menulis separator backslash sehingga aset tak terbaca
+  `AssetManager`; skrip memverifikasi nama entri sebelum signing
 - Keystore: `android/alkalam.keystore` (lokal, tidak masuk repo; simpan untuk update)
 
 Cara pasang di HP:
