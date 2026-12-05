@@ -61,10 +61,32 @@ export class LyricPanel {
   setWord(index){
     const cur = this.refs.body.querySelector('.lp-verse.is-current');
     if(!cur) return;
+    let active = null;
     cur.querySelectorAll('.lw').forEach((el, i) => {
-      el.classList.toggle('is-active', i === index);
+      const on = i === index;
+      el.classList.toggle('is-active', on);
       el.classList.toggle('is-past', index >= 0 && i < index);
+      if(on) active = el;
     });
+    if(active) this._keepWordVisible(active);
+  }
+
+  /* pastikan kata yang sedang dibaca selalu berada di layar */
+  _keepWordVisible(el){
+    if(!this._follow) return;
+    const body = this.refs.body;
+    if(!body) return;
+    const br = body.getBoundingClientRect();
+    const wr = el.getBoundingClientRect();
+    const margin = 28;
+    const above = wr.top < br.top + margin;
+    const below = wr.bottom > br.bottom - margin;
+    if(!above && !below) return;
+
+    this._programmatic = true;
+    const target = body.scrollTop + (wr.top - br.top) - body.clientHeight / 2 + el.clientHeight / 2;
+    body.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+    setTimeout(() => { this._programmatic = false; }, 350);
   }
 
   _index(){

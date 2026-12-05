@@ -274,15 +274,22 @@ const chapterName = id => chapterOf(id)?.name || `Surah ${id}`;
 const surahVerseCount = id => chapterOf(id)?.verses || 286;
 const reciterLabel = () => (RECITERS.find(r => r.id === state.reciter) || RECITERS[0]).label;
 
+/* 60 hizb -> 30 juz x 2 paruh: 1A, 1B, 2A, 2B, ... */
+function halfName(hizb){
+  const n = Math.max(1, Number(hizb) || 1);
+  const jz = Math.ceil(n / 2);
+  const part = n % 2 === 1 ? 'A' : 'B';
+  return `${jz}${part}`;
+}
+const halfPartText = hizb => (Number(hizb) % 2 === 1 ? 'paruh pertama' : 'paruh kedua');
+const halfJuzOf = hizb => Math.ceil((Number(hizb) || 1) / 2);
+
 function scopeLabel(){
   switch(state.scope){
     case 'page': return `Halaman ${state.page} / ${TOTAL_PAGES}`;
     case 'juz' : return `Juz ${state.juz} / ${TOTAL_JUZ}`;
-    case 'half': {
-      const jz = Math.ceil(state.hizb / 2);
-      const part = state.hizb % 2 === 1 ? 1 : 2;
-      return `Juz ${jz} · paruh ${part}/2 (setengah juz ${state.hizb}/${TOTAL_HIZB})`;
-    }
+    case 'half':
+      return `Juz ${halfName(state.hizb)} — ${halfPartText(state.hizb)} dari Juz ${halfJuzOf(state.hizb)}`;
     case 'rub' : return `Rubu' ${state.rub} / ${TOTAL_RUB}`;
     case 'range': return `${chapterName(state.surah)} ayat ${state.ayah}–${state.ayahTo}`;
     default    : return `${chapterName(state.surah)} · ayat ${state.ayah}`;
@@ -337,7 +344,10 @@ function syncUnitControls(){
       const o = document.createElement('option');
       o.value = String(i);
       o.textContent = String(i);
-      if(state.scope === 'half') o.title = `Juz ${Math.ceil(i / 2)} paruh ${i % 2 === 1 ? 1 : 2}`;
+      if(state.scope === 'half'){
+        o.textContent = halfName(i);
+        o.title = `Juz ${halfJuzOf(i)} · ${halfPartText(i)}`;
+      }
       dom.unitSelect.append(o);
     }
 
@@ -345,7 +355,7 @@ function syncUnitControls(){
     for(let i = 1; i <= total; i++){
       const o = document.createElement('option');
       o.value = String(i);
-      o.textContent = String(i);
+      o.textContent = state.scope === 'half' ? halfName(i) : String(i);
       dom.unitSelect2.append(o);
     }
   }
@@ -370,8 +380,7 @@ function syncUnitControls(){
   if(isRange){
     dom.unitLabel.textContent = `Ayat ${value} – ${Math.min(total, Math.max(value, state.ayahTo || value))} / ${total}`;
   }else if(state.scope === 'half'){
-    const jz = Math.ceil(value / 2), part = value % 2 === 1 ? 1 : 2;
-    dom.unitLabel.textContent = `Juz ${jz} · paruh ${part}/2 — setengah juz ${value}/${total}`;
+    dom.unitLabel.textContent = `Juz ${halfName(value)} · ${halfPartText(value)} — ${value}/${total}`;
   }else{
     dom.unitLabel.textContent = `${text.kind} ${value} / ${total}`;
   }
@@ -633,7 +642,7 @@ function renderHafParams(){
     for(let i = 1; i <= max; i++){
       const o = document.createElement('option');
       o.value = String(i);
-      o.textContent = String(i);
+      o.textContent = (max === TOTAL_HIZB) ? halfName(i) : String(i);
       s.append(o);
     }
     s.value = String(Math.min(max, Math.max(1, value)));

@@ -1276,3 +1276,35 @@ html, body{ height:100%; overflow:hidden; overscroll-behavior:none; }
 }
 .qh-btn:hover{background:rgba(79,180,119,.3)}
 .qh-btn-quiet{background:rgba(255,255,255,.05);border-color:var(--line);color:var(--muted)}
+
+
+/* ================= kolom lirik lebih lebar & dinamis ================= */
+.main-body{grid-template-columns:minmax(0,1fr) clamp(400px, 30vw, 560px)}
+.lp-ar{
+  font-size:calc(clamp(20px, 1.15vw + 13px, 30px) * var(--lyric-scale, 1));
+  line-height:2;
+}
+.lp-verse.is-current .lp-ar{
+  font-size:calc(clamp(26px, 1.8vw + 16px, 42px) * var(--lyric-scale, 1));
+  line-height:2.1;
+}
+.lp-sub{font-size:calc(clamp(11.5px, .5vw + 10px, 14px) * var(--lyric-scale, 1))}
+.lp-verse .lw{transition:color .18s,opacity .18s,text-shadow .18s,transform .18s}
+.lp-verse .lw.is-active{transform:translateY(-1px)}
+
+@media (max-width: 1080px){
+  .main-body{grid-template-columns:minmax(0,1fr) 360px}
+}
+@media (max-width: 760px){
+  .main-body{grid-template-columns:none}
+  .lp-ar{font-size:calc(clamp(18px, 4.6vw, 24px) * var(--lyric-scale, 1))}
+  .lp-verse.is-current .lp-ar{font-size:calc(clamp(23px, 6vw, 30px) * var(--lyric-scale, 1))}
+}
+
+/* perbaikan: aksi hafalan benar-benar sembunyi saat tidak aktif */
+.qh-actions[hidden]{display:none !important}
+
+/* kolom lirik sedikit lebih lega */
+@media (min-width: 1081px){
+  .main-body{grid-template-columns:minmax(0,1fr) clamp(430px, 34vw, 620px)}
+}

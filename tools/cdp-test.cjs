@@ -491,11 +491,23 @@ async function main() {
       && half2.opts === 60 && half2.hizb === 2 && half2.count > 0
       && half2.first === '2:75', JSON.stringify(half2));
 
+    // penomoran setengah juz: 1A, 1B, 2A, 2B, ...
+    const halfNames = await cdp.eval(`(() => {
+      const sel = document.getElementById('unitSelect');
+      const names = [...sel.options].slice(0, 6).map(o => o.textContent);
+      const a = window.__alkalam;
+      a.state.hizb = 3;
+      return { names, label: (a.state.scope === 'half') ? true : false };
+    })()`);
+    check('penomoran setengah juz 1A/1B', halfNames
+      && JSON.stringify(halfNames.names) === JSON.stringify(['1A', '1B', '2A', '2B', '3A', '3B']),
+      JSON.stringify(halfNames));
+
     // kembalikan ke cakupan halaman agar uji berikutnya tidak terpengaruh
     await cdp.eval(`document.querySelector('[data-scope="page"]').click()`);
     await waitTracks();
 
-    check('cakupan setengah juz', halfInfo && halfInfo.verses > 0 && /Setengah juz/i.test(halfInfo.label), JSON.stringify(halfInfo));
+    check('cakupan setengah juz', halfInfo && halfInfo.verses > 0 && /paruh (pertama|kedua)/i.test(halfInfo.label), JSON.stringify(halfInfo));
 
     // scope: per rubu' (240 rub')
     await cdp.eval(`document.querySelector('[data-scope="rub"]').click()`);
@@ -608,7 +620,13 @@ async function main() {
 
     let hafDone = null;
     for (let i = 0; i < 45; i++) {
-      hafDone = await cdp.eval(`({ active: window.__alkalam.hafalan.active, elapsed: Math.round((Date.now() - window.__hafStarted) / 1000) })`);
+      hafDone = await cdp.eval(`(() => {
+        const p = window.__alkalam.player;
+        if (window.__alkalam.hafalan.active && p.state !== 'playing') {
+          try { document.getElementById('btnPlay').click(); } catch {}
+        }
+        return { active: window.__alkalam.hafalan.active, elapsed: Math.round((Date.now() - window.__hafStarted) / 1000) };
+      })()`);
       if (hafDone && hafDone.active === false) break;
       await sleep(1000);
     }
@@ -727,6 +745,35 @@ async function main() {
       && /Juz/.test(hafLabels.juz) && /Setengah Juz/.test(hafLabels.half)
       && /Rubu/.test(hafLabels.rub) && /Rentang/.test(hafLabels.range),
       JSON.stringify(hafLabels));
+
+    // ---------- panel lirik: lebar dinamis + kata aktif selalu terlihat ----------
+    const lpGeom = await cdp.eval(`(() => {
+      const col = document.querySelector('.right-col').getBoundingClientRect();
+      return { width: Math.round(col.width) };
+    })()`);
+    check('kolom lirik lebih lebar', lpGeom && lpGeom.width >= 400, JSON.stringify(lpGeom));
+
+    const wordVis = await cdp.eval(`(() => {
+      const body = document.getElementById('lpBody');
+      const cur = document.querySelector('.lp-verse.is-current');
+      if (!body || !cur) return { ok: false, reason: 'tidak ada ayat' };
+      body.scrollTop = 0;
+      const spans = cur.querySelectorAll('.lw');
+      const last = spans.length - 1;
+      window.__alkalam.lyric;
+      const panel = window.__alkalam.panel;
+      if (panel && panel.setWord) panel.setWord(last);
+      const br = body.getBoundingClientRect();
+      const wr = spans[last].getBoundingClientRect();
+      return {
+        total: spans.length,
+        inside: wr.top >= br.top - 1 && wr.bottom <= br.bottom + 1,
+        top: Math.round(wr.top - br.top), bottom: Math.round(wr.bottom - br.top),
+        h: Math.round(br.height),
+      };
+    })()`);
+    check('kata aktif tetap terlihat', wordVis && wordVis.total > 3 && wordVis.inside === true,
+      JSON.stringify(wordVis));
 
     // ---------- tampilan smartphone ----------
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
