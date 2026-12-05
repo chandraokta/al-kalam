@@ -122,15 +122,15 @@ async function main() {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 700, deviceScaleFactor: 1, mobile: false });
     await sleep(700);
     const hafVisible = await cdp.eval(`(() => {
-      const b = document.getElementById('btnHafalan').getBoundingClientRect();
-      const sc = document.querySelector('.sidebar-scroll');
+      const el = document.getElementById('btnHafalan');
+      const b = el.getBoundingClientRect();
       return {
         top: Math.round(b.top), bottom: Math.round(b.bottom), h: innerHeight,
-        scrolls: sc ? sc.scrollHeight > sc.clientHeight + 4 : null,
+        inTopbar: !!el.closest('.topbar'),
       };
     })()`);
-    check('tombol Hafalan terlihat tanpa gulir', hafVisible && hafVisible.top >= 0
-      && hafVisible.bottom <= hafVisible.h, JSON.stringify(hafVisible));
+    check('tombol Menghafal terlihat di topbar', hafVisible && hafVisible.top >= 0
+      && hafVisible.bottom <= hafVisible.h && hafVisible.inTopbar === true, JSON.stringify(hafVisible));
 
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await sleep(400);

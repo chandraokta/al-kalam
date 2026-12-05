@@ -147,12 +147,6 @@ function framePlayer(doc, page, ox, opts = {}) {
     doc.text(f, `Mode ${label} label`, label, x + 11, y + 8, 12, isActive ? hex('#06210F') : C.muted, { weight: 'SemiBold', width: 100 });
   });
 
-  doc.rect(f, 'Tombol hafalan', 16, 650, 232, 46, hex('#11251A'), { radius: 11, stroke: hex('#4FB477') });
-  doc.rect(f, 'Hafalan ico', 28, 662, 24, 24, rgba('#4FB477', 0.18), { radius: 999 });
-  doc.text(f, 'Hafalan ico teks', '◎', 33, 665, 12, C.green, { width: 20 });
-  doc.text(f, 'Hafalan label', 'Hafalan', 60, 657, 13.5, C.ink, { weight: 'SemiBold', width: 160 });
-  doc.text(f, 'Hafalan sub', 'program ulangan', 60, 675, 10.5, C.muted, { width: 160 });
-
   doc.rect(f, 'Tombol lirik', 16, 704, 232, 44, C.panel2, { radius: 10, stroke: C.line });
   doc.text(f, 'Tombol lirik label', '⛶  Lirik layar penuh', 36, 717, 13, C.ink, { weight: 'SemiBold', width: 200 });
   doc.text(f, 'Hint mini', 'F  lirik   ·   Spasi  putar', 24, 760, 11, C.muted2, { width: 220 });
@@ -165,6 +159,9 @@ function framePlayer(doc, page, ox, opts = {}) {
   doc.text(f, 'Unit kind', 'HALAMAN', 474, 21, 10.5, C.muted2, { weight: 'Bold', tracking: 10, width: 80 });
   doc.text(f, 'Unit value', '2', 552, 19, 13, C.ink, { weight: 'SemiBold', width: 24 });
   doc.text(f, 'Unit total', 'dari 604', 580, 21, 12, C.muted2, { width: 80 });
+  doc.rect(f, 'Topbar hafalan', 916, 12, 132, 34, hex('#14301F'), { radius: 10, stroke: hex('#4FB477') });
+  doc.text(f, 'Topbar hafalan label', '◎  Menghafal', 930, 21, 12, C.ink, { weight: 'Bold', width: 120 });
+
   doc.rect(f, 'Nav prev btn', 1064, 13, 172, 32, C.panel2, { radius: 9, stroke: C.line });
   doc.text(f, 'Nav prev text', '‹ Halaman sebelumnya', 1075, 22, 11.5, C.ink2, { weight: 'SemiBold', width: 156 });
   doc.rect(f, 'Nav next btn', 1244, 13, 172, 32, C.panel2, { radius: 9, stroke: C.line });
