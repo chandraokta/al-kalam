@@ -585,6 +585,34 @@ async function main() {
     })`);
     check('setuju keluar: cakupan berganti & hafalan berhenti', left && left.sheet === false
       && left.active === false && /Juz/.test(left.label), JSON.stringify(left));
+    // mode per ayat: hafalan hanya ayat aktif, bukan seluruh jendela
+    await cdp.eval(`document.querySelector('[data-scope="ayah"]').click()`);
+    await waitTracks();
+    await cdp.eval(`document.getElementById('btnHafalan').click()`);
+    await sleep(900);
+    const oneAyah = await cdp.eval(`(() => {
+      const h = window.__alkalam.hafalan;
+      return {
+        key: window.__alkalam.player.current && window.__alkalam.player.current.key,
+        steps: h.steps.length,
+        kinds: h.steps.map(s => s.kind),
+        target: document.getElementById('hafTarget').textContent,
+      };
+    })()`);
+    check('hafalan per ayat hanya satu ayat', oneAyah && oneAyah.steps === 1
+      && oneAyah.kinds[0] === 'ayah', JSON.stringify(oneAyah));
+
+    await cdp.eval(`document.getElementById('hafStart').click()`);
+    await sleep(4000);
+    const stayedAyah = await cdp.eval(`(() => ({
+      key: window.__alkalam.player.current && window.__alkalam.player.current.key,
+      step: window.__alkalam.hafalan.step,
+      active: window.__alkalam.hafalan.active,
+    }))()`);
+    check('hafalan per ayat tidak berpindah ayat', stayedAyah && oneAyah
+      && stayedAyah.key === oneAyah.key && stayedAyah.step === 0, JSON.stringify(stayedAyah));
+    await cdp.eval(`document.getElementById('hafStop').click()`);
+
     // tutup panel
     await cdp.eval(`document.getElementById('hafClose').click()`);
     await sleep(300);

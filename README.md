@@ -149,6 +149,10 @@ jadi ayat tetap terbaca tanpa menutupi tombol pemutar, antrean, atau sidebar.
 
 ## Metode hafalan
 
+Pada mode **per ayat**, tombol *Hafal Ayat Ini* hanya mengulang **ayat yang sedang
+aktif** (satu langkah), bukan seluruh jendela 20 ayat di antrean. Pada cakupan
+halaman/juz/rubu'/rentang, seluruh ayat cakupan yang diulang.
+
 Panel hafalan dan antrean memakai **satu sumber yang sama**: cakupan aktif.
 Mengubah cakupan di panel (Per ayat / halaman / juz / setengah juz / rubu' /
 pilih ayat & surat) langsung mengubah antrean beranda, dan sebaliknya.

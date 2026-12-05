@@ -452,13 +452,9 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
     state.verses = verses;
     if(hafalan.active) hafalan.stop();      // program lama tidak berlaku untuk cakupan baru
     hafalan.verses = verses;
-    // rencana perulangan selalu disiapkan agar info di antrean langsung tampil
     hafalan.step = 0;
     hafalan.listens = 0;
-    hafalan.configure({
-      group: hafalan.group || DEFAULT_GROUP,
-      repeat: hafalan.repeat || DEFAULT_REPEAT,
-    });
+    syncHafTarget();
     let startIndex = 0;
     if(startKey){
       const i = verses.findIndex(v => v.key === startKey);
@@ -533,15 +529,55 @@ function updateNowPlaying(v){
 /* Panel hafalan dan antrean memakai SATU sumber: state.verses.
    Mengubah cakupan di panel = mengubah cakupan beranda, dan sebaliknya. */
 
+/* Ayat yang menjadi target hafalan: pada mode "per ayat" hanya ayat aktif,
+   pada cakupan lain seluruh ayat yang dimuat. */
+function hafalTargetVerses(){
+  const all = state.verses || [];
+  if(!all.length) return all;
+  if(state.scope !== 'ayah') return all;
+
+  const byState = all.find(v => v.surah === state.surah && v.ayah === state.ayah);
+  if(byState) return [byState];
+  const byPlayer = player.current && all.find(v => v.key === player.current.key);
+  return [byPlayer || all[0]];
+}
+
+/* samakan target + susun ulang langkah bila target berubah */
+function syncHafTarget(){
+  const target = hafalTargetVerses();
+  if(!target.length) return;
+  const a = hafalan.verses || [];
+  const same = a.length === target.length
+    && a.length > 0
+    && a[0].key === target[0].key
+    && a[a.length - 1].key === target[target.length - 1].key;
+
+  if(!same){
+    hafalan.verses = target;
+    hafalan.step = 0;
+    hafalan.listens = 0;
+    hafalan.configure({
+      group: hafalan.group || DEFAULT_GROUP,
+      repeat: hafalan.repeat || DEFAULT_REPEAT,
+    });
+  }else if(!hafalan.steps.length){
+    hafalan.configure({
+      group: hafalan.group || DEFAULT_GROUP,
+      repeat: hafalan.repeat || DEFAULT_REPEAT,
+    });
+  }
+  renderQueueHaf();
+}
+
 function hafBuild(){
-  const segments = buildSegments(state.verses);
+  const segments = buildSegments(hafalTargetVerses());
   const group = Number(dom.hafGroup.value) || DEFAULT_GROUP;
   const repeat = Number(dom.hafRepeat.value) || DEFAULT_REPEAT;
   return { segments, steps: buildSteps(segments, group, repeat) };
 }
 
 function hafDescribe(){
-  const v = state.verses;
+  const v = hafalTargetVerses();
   if(!v.length){ dom.hafTarget.textContent = 'Belum ada ayat yang dimuat.'; return; }
   const first = v[0], last = v[v.length - 1];
   const range = first.key === last.key ? first.key : `${first.key} – ${last.key}`;
@@ -628,7 +664,7 @@ function renderHafParams(){
 }
 
 function hafRefreshPreview(){
-  const verses = state.verses;
+  const verses = hafalTargetVerses();
   const { steps } = hafBuild();
   dom.hafSteps.textContent = '';
 
@@ -655,7 +691,7 @@ function hafRefreshPreview(){
 }
 
 function hafCheckResume(){
-  hafalan.verses = state.verses;
+  hafalan.verses = hafalTargetVerses();
   const saved2 = Hafalan.loadSaved();
   const ok = !!(saved2 && state.verses.length && hafalan.signature() === saved2.sig);
   dom.hafResume.hidden = !ok;
@@ -667,7 +703,7 @@ function hafCheckResume(){
 /* info perulangan + estimasi waktu, tampil di atas antrean */
 function renderQueueHaf(){
   if(!dom.qHaf) return;
-  const verses = state.verses || [];
+  const verses = hafalan.verses || state.verses || [];
   const steps = hafalan.steps || [];
   if(!steps.length || !verses.length){ dom.qHaf.hidden = true; return; }
 
@@ -758,7 +794,7 @@ function closeHafalan(){ dom.hafSheet.hidden = true; }
 
 function startHafalan(){
   if(!state.verses.length){ toast('Tidak ada ayat untuk target ini.'); return; }
-  hafalan.verses = state.verses;
+  hafalan.verses = hafalTargetVerses();
   hafalan.configure({ group: Number(dom.hafGroup.value), repeat: Number(dom.hafRepeat.value) });
   if(!hafalan.steps.length){ toast('Tidak ada langkah untuk target ini.'); return; }
   hafalan.start();
@@ -768,7 +804,7 @@ function startHafalan(){
 function resumeHafalan(){
   const saved2 = Hafalan.loadSaved();
   if(!saved2) return;
-  hafalan.verses = state.verses;
+  hafalan.verses = hafalTargetVerses();
   hafalan.configure({ group: saved2.group, repeat: saved2.repeat });
   if(!hafalan.restore(saved2)){ toast('Sesi tersimpan bukan untuk target ini.'); return; }
   hafalan.start({ keepListens: true });
@@ -912,6 +948,7 @@ function cycleSpeed(){
 /* ---------------------------- pemutaran ---------------------------- */
 function onVerseChange(v){
   if(!v) return;
+  if(state.scope === 'ayah'){ state.surah = v.surah; state.ayah = v.ayah; }
   updateNowPlaying(v);
   markCurrent(dom.queueList, v.key, true);
   const idx = state.verses.findIndex(x => x.key === v.key);
@@ -919,6 +956,7 @@ function onVerseChange(v){
   const next = idx >= 0 && idx + 1 < state.verses.length ? state.verses[idx + 1] : null;
   lyric.update({ ...v, surahName: chapterName(v.surah) }, { prevVerse: prev, nextVerse: next });
   dock.update(state.verses, v.key);
+  if(state.scope === 'ayah' && !hafalan.active) syncHafTarget();
   ensureTimingsForVerse(v);
   if(state.scope === 'ayah') maybeExtend(idx);
 }
