@@ -67,8 +67,8 @@ if ($LASTEXITCODE -ne 0) { throw "javac gagal" }
 Write-Host "== dex (d8) =="
 $dexDir = Join-Path $build "dex"
 New-Item -ItemType Directory -Path $dexDir -Force | Out-Null
-& (Join-Path $bt "d8.bat") --lib $plat --min-api 24 --output $dexDir `
-    (Join-Path $classes "com\chandraokta\alkalam\MainActivity.class")
+$classFiles = Get-ChildItem $classes -Recurse -Filter *.class | ForEach-Object { $_.FullName }
+& (Join-Path $bt "d8.bat") --lib $plat --min-api 24 --output $dexDir @classFiles
 if ($LASTEXITCODE -ne 0) { throw "d8 gagal" }
 
 Write-Host "== masukkan classes.dex =="

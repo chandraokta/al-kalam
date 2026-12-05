@@ -3,19 +3,26 @@ package com.chandraokta.alkalam;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-/* Al-Kalam — pembungkus WebView untuk aplikasi Qur'an player.
-   Seluruh aset (html/css/js/ikon) ada di assets/www sehingga aplikasi
-   bisa dibuka tanpa internet; data ayat & audio diambil dari jaringan
-   saat tersedia. */
+import java.io.IOException;
+import java.io.InputStream;
+
+/* Al-Kalam — pembungkus WebView.
+   Aset web disajikan dari https://alkalam.local (dipetakan ke assets/www)
+   supaya localStorage, cookie, dan fetch ke API berjalan seperti di web
+   biasa. Data ayat & audio tetap diambil dari jaringan. */
 public class MainActivity extends Activity {
+    private static final String HOST = "alkalam.local";
     private WebView web;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -37,22 +44,46 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setAllowFileAccess(true);
-        s.setAllowContentAccess(true);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         s.setSupportZoom(false);
         s.setBuiltInZoomControls(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        // izinkan fetch https dari halaman file:// (data ayat/audio)
-        s.setAllowUniversalAccessFromFileURLs(true);
-        s.setAllowFileAccessFromFileURLs(true);
 
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+                Uri u = req.getUrl();
+                if (u != null && HOST.equals(u.getHost())) {
+                    String path = u.getPath();
+                    if (path == null || path.isEmpty() || "/".equals(path)) path = "/index.html";
+                    try {
+                        InputStream in = getAssets().open("www" + path);
+                        return new WebResourceResponse(mimeOf(path), "UTF-8", in);
+                    } catch (IOException e) {
+                        return new WebResourceResponse("text/plain", "UTF-8",
+                                404, "Not Found", null, null);
+                    }
+                }
+                return null;
+            }
+        });
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
 
         setContentView(web);
-        web.loadUrl("file:///android_asset/www/index.html");
+        web.loadUrl("https://" + HOST + "/index.html");
+    }
+
+    private static String mimeOf(String path) {
+        String p = path.toLowerCase();
+        if (p.endsWith(".html")) return "text/html";
+        if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".js")) return "application/javascript";
+        if (p.endsWith(".json") || p.endsWith(".webmanifest")) return "application/json";
+        if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".ico")) return "image/x-icon";
+        return "application/octet-stream";
     }
 
     @Override
