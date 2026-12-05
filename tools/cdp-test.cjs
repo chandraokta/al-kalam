@@ -867,6 +867,29 @@ async function main() {
     })()`);
     check('ponsel: laci bisa ditutup', drawerClosed && drawerClosed.open === false, JSON.stringify(drawerClosed));
 
+    // lirik penuh bisa dibuka dari panel (penting di HP: laci tertutup)
+    const lpBtn = await cdp.eval(`(() => {
+      const b = document.getElementById('lpFull');
+      if (!b) return null;
+      const r = b.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top) };
+    })()`);
+    await cdp.eval(`document.getElementById('lpFull').click()`);
+    await sleep(800);
+    const lyrOpen = await cdp.eval(`(() => {
+      const o = document.getElementById('lyricOverlay');
+      const cur = document.getElementById('lyricCurrent');
+      const fs = cur ? getComputedStyle(cur).fontSize : null;
+      return { open: !o.hidden, fontSize: fs, chars: cur ? cur.textContent.trim().length : 0 };
+    })()`);
+    check('tombol lirik penuh di panel membuka layar penuh', lpBtn && lpBtn.w > 10 && lpBtn.h > 10
+      && lyrOpen && lyrOpen.open === true && lyrOpen.chars > 0, JSON.stringify({ lpBtn, lyrOpen }));
+    const lyrFont = parseFloat(String(lyrOpen && lyrOpen.fontSize).replace('px', '')) || 0;
+    check('lirik penuh ponsel berukuran besar', lyrFont >= 40, String(lyrFont));
+    await cdp.eval(`window.__alkalam.lyric.hide()`);
+    await sleep(400);
+
+
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await sleep(800);
 

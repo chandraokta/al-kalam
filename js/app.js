@@ -51,6 +51,7 @@ const dom = {
   lpBody: $('#lpBody'),
   lpMode: $('#lpMode'),
   lpStyle: $('#lpStyle'),
+  lpFull: $('#lpFull'),
   queueBox: $('#queueBox'),
   queueToggle: $('#queueToggle'),
   reciterSelect: $('#reciterSelect'),
@@ -1145,6 +1146,7 @@ dom.dockMode.addEventListener('click', () => cycleModes());
 /* panel lirik berjalan */
 dom.lpMode.addEventListener('click', () => cycleModes());
 dom.lpStyle.addEventListener('click', openLyricStyle);
+dom.lpFull.addEventListener('click', () => lyric.show());
 
 /* kontrol hafalan di kartu perulangan */
 dom.qhToggle.addEventListener('click', () => hafalan.toggle());
