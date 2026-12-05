@@ -61,7 +61,7 @@ function stepOf(kind, surah, fromIdx, toIdx, repeat){
 export const stepLabel = (step, verses) => {
   const a = verses[step.fromIdx], b = verses[step.toIdx];
   if(!a || !b) return '—';
-  const range = step.fromIdx === step.toIdx ? `ayat ${a.ayah}` : `ayat ${a.ayah}–${b.ayah}`;
+  const range = step.fromIdx === step.toIdx ? `${a.surah}:${a.ayah}` : `${a.surah}:${a.ayah}–${b.ayah}`;
   const kindText = step.kind === 'all' ? 'seluruh' : step.kind === 'group' ? 'gabungan' : '';
   return `${a.surah}:${range}${kindText ? ' · ' + kindText : ''}`;
 };

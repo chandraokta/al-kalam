@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const PORT = 9777;
-const [url, w, h, out, waitMs] = process.argv.slice(2);
+const [url, w, h, out, waitMs, post] = process.argv.slice(2);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
@@ -62,6 +62,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       if (n > 0) break;
     }
     await sleep(1500);
+    if (post) { await evaluate(post); await sleep(1500); }
 
     const shot = await send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(out, Buffer.from(shot.data, 'base64'));

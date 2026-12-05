@@ -304,3 +304,29 @@ Diuji otomatis pada **390×844**: tanpa geser samping (`overflowX = 0`), tombol
 putar dan Menghafal terlihat, laci terbuka/tertutup benar.
 
 ## Sinkronisasi kata (timing QUL)
+## Info perulangan & estimasi waktu
+
+Di atas antrean ada panel kecil yang selalu menjelaskan **apa yang akan diulang
+dan berapa lama**:
+
+```
+PERULANGAN                        siap
+8 langkah · tiap langkah 20× · 5 ayat + 2 grup + 1 penuh
+≈ 39 m 40 s total
+```
+
+Saat berjalan, baris pertama berubah menjadi cakupan langkah aktif
+(`2:3 · putaran 4/20`) dan sisa waktu dihitung ulang (`sisa ≈ 31 m 20 s`).
+
+Cara menghitung: setiap langkah = jumlah ayat pada langkah × 20 putaran, memakai
+durasi audio tiap ayat (dari timing QUL; bila belum ada dipakai 8,5 s/ayat).
+Total = jumlah seluruh langkah; sisa = total − langkah yang sudah lewat.
+
+## Lirik penuh di ponsel
+
+Layar penuh (`F` / tombol *Lirik layar penuh*) pada ponsel menampilkan ayat Arab
+berukuran besar (54–128px), kata aktif menyala emas, ayat sebelum/sesudah lebih
+redup, terjemahan/transliterasi mengikuti pilihan mode teks. Kontrol diringkas:
+`Aa` (ukuran/tebal/warna), mode teks, dan Tutup.
+
+## Sinkronisasi kata (timing QUL)

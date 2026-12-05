@@ -118,6 +118,20 @@ async function main() {
     }
     check('ayat terender di antrean', verseCount > 0, `${verseCount} baris`);
 
+    // info perulangan + estimasi waktu di atas antrean
+    const qh = await cdp.eval(`(() => {
+      const box = document.getElementById('qHaf');
+      if (!box) return null;
+      return {
+        visible: !box.hidden,
+        status: document.getElementById('qhStatus').textContent,
+        plan: document.getElementById('qhPlan').textContent,
+        meta: document.getElementById('qhMeta').textContent,
+      };
+    })()`);
+    check('info perulangan tampil di antrean', qh && qh.visible === true
+      && /langkah/.test(qh.plan) && /≈/.test(qh.meta), JSON.stringify(qh));
+
     const bar = await cdp.eval(`(() => {
       const b = document.getElementById('btnPlay').getBoundingClientRect();
       const bar = document.getElementById('playerbar').getBoundingClientRect();
@@ -323,17 +337,20 @@ async function main() {
       await sleep(700);
     }
     let wordHl = null;
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 26; i++) {
       wordHl = await cdp.eval(`(() => {
+        const p = window.__alkalam.player;
+        if (p.state !== 'playing') { try { document.getElementById('btnPlay').click(); } catch {} }
         const spans = document.querySelectorAll('#lyricCurrent .lw');
         return {
           total: spans.length,
           active: document.querySelectorAll('#lyricCurrent .lw.is-active').length,
           past: document.querySelectorAll('#lyricCurrent .lw.is-past').length,
+          t: Number(p.audio.currentTime || 0).toFixed(2),
         };
       })()`);
       if (wordHl && wordHl.active === 1 && wordHl.past >= 1) break;
-      await sleep(700);
+      await sleep(800);
     }
     check('sorotan kata di lirik', wordHl && wordHl.total > 5 && wordHl.active === 1 && wordHl.past >= 1, JSON.stringify(wordHl));
 

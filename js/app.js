@@ -64,6 +64,10 @@ const dom = {
   hafSheet: $('#hafalanSheet'),
   hafClose: $('#hafClose'),
   hafLabel: $('#hafLabel'),
+  qHaf: $('#qHaf'),
+  qhStatus: $('#qhStatus'),
+  qhPlan: $('#qhPlan'),
+  qhMeta: $('#qhMeta'),
   btnMenu: $('#btnMenu'),
   sidebar: $('.sidebar'),
   sidebarBackdrop: $('#sidebarBackdrop'),
@@ -448,6 +452,13 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
     state.verses = verses;
     if(hafalan.active) hafalan.stop();      // program lama tidak berlaku untuk cakupan baru
     hafalan.verses = verses;
+    // rencana perulangan selalu disiapkan agar info di antrean langsung tampil
+    hafalan.step = 0;
+    hafalan.listens = 0;
+    hafalan.configure({
+      group: hafalan.group || DEFAULT_GROUP,
+      repeat: hafalan.repeat || DEFAULT_REPEAT,
+    });
     let startIndex = 0;
     if(startKey){
       const i = verses.findIndex(v => v.key === startKey);
@@ -460,6 +471,7 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
     drawQueue();
     player.load(verses, startIndex, { autoplay });
     updateNowPlaying(verses[startIndex] || verses[0]);
+    onVerseChange(verses[startIndex] || verses[0]);
     dock.update(state.verses, player.current ? player.current.key : null);
     if(!dock.visible && !dockDismissed) dock.show();
     if(!dom.hafSheet.hidden){ renderHafParams(); hafRefreshPreview(); hafCheckResume(); }
@@ -652,6 +664,36 @@ function hafCheckResume(){
   }
 }
 
+/* info perulangan + estimasi waktu, tampil di atas antrean */
+function renderQueueHaf(){
+  if(!dom.qHaf) return;
+  const verses = state.verses || [];
+  const steps = hafalan.steps || [];
+  if(!steps.length || !verses.length){ dom.qHaf.hidden = true; return; }
+
+  dom.qHaf.hidden = false;
+  const per = steps.filter(s => s.kind === 'ayah').length;
+  const grp = steps.filter(s => s.kind === 'group').length;
+  const all = steps.filter(s => s.kind === 'all').length;
+
+  const totalMs = estimateTotalMs(steps, verses, durationOf);
+  const doneMs = hafalan.step > 0 ? estimateTotalMs(steps.slice(0, hafalan.step), verses, durationOf) : 0;
+  const leftMs = Math.max(0, totalMs - doneMs);
+  const st = hafalan.currentStep;
+
+  dom.qhStatus.textContent = hafalan.active
+    ? `langkah ${Math.min(hafalan.step + 1, steps.length)}/${steps.length}`
+    : (hafalan.step >= steps.length ? 'selesai' : 'siap');
+
+  const rep = hafalan.repeat || 0;
+  dom.qhPlan.textContent = hafalan.active && st
+    ? `${stepLabel(st, verses)} · putaran ${Math.min(hafalan.listens + 1, rep)}/${rep}`
+    : `${steps.length} langkah · tiap langkah ${rep}× · ${per} ayat + ${grp} grup + ${all} penuh`;
+
+  dom.qhMeta.textContent = `≈ ${formatDuration(totalMs)} total`
+    + (hafalan.active && leftMs > 0 ? ` · sisa ≈ ${formatDuration(leftMs)}` : '');
+}
+
 function renderHafalan(snap){
   if(snap.active && snap.step < snap.totalSteps){
     dom.hafChip.hidden = false;
@@ -662,6 +704,8 @@ function renderHafalan(snap){
   }else{
     dom.hafChip.hidden = true;
   }
+
+  renderQueueHaf();
 
   dom.hafRun.hidden = !snap.active;
   dom.hafPreview.hidden = snap.active;
