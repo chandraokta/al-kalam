@@ -5,6 +5,7 @@
    ========================================================= */
 
 import { audioUrlFor } from './api.js';
+import { getAudio, putAudio } from './audiocache.js';
 
 export class Player {
   constructor(){
@@ -57,6 +58,11 @@ export class Player {
     this.timings = null;        // timing resmi QDC untuk surah aktif
     this._pendingSeek = null;   // seek yang menunggu metadata
     this._ending = false;       // penjaga agar akhir ayat tidak dobel
+
+    this._loadedUrl = null;     // URL logis yang sedang terpasang
+    this._blobUrl = null;       // object URL dari cache (jika ada)
+    this._srcToken = 0;         // penjaga balapan pemuatan
+    this._caching = new Set();  // URL yang sedang diunduh ke cache
   }
 
   /* ---------------- timing resmi (QDC) ---------------- */
@@ -100,33 +106,60 @@ export class Player {
   get current(){ return this.queue[this.index] || null; }
   get hasQueue(){ return this.queue.length > 0; }
 
-  _syncSource(){
+  async _syncSource(){
     const v = this.current;
     if(!v){ this.audio.removeAttribute('src'); return; }
     this._ending = false;
 
-    // mode timing resmi: satu file surah, seek ke awal ayat
     const t = this._verseTiming(v);
-    if(t){
-      const url = this.timings.audioUrl;
-      if(this.audio.src !== url){
-        this.audio.src = url;
-        this.audio.load();
-        this._pendingSeek = (t.from / 1000) + 0.02;
-      }else{
-        this.audio.currentTime = (t.from / 1000) + 0.02;
-      }
-      this.audio.playbackRate = this.speed;
-      return;                                  // tanpa prefetch per ayat
-    }
+    const timed = !!t;
+    const url = timed ? this.timings.audioUrl : audioUrlFor(v, this.reciter);
+    const seek = timed ? (t.from / 1000) + 0.02 : null;
 
-    const url = audioUrlFor(v, this.reciter);
-    if(this.audio.src !== url){
-      this.audio.src = url;
+    const token = ++this._srcToken;
+
+    // pakai salinan di perangkat bila sudah pernah diputar
+    let src = url;
+    let fromCache = false;
+    try{
+      const blob = await getAudio(url);
+      if(blob){
+        src = URL.createObjectURL(blob);
+        fromCache = true;
+      }
+    }catch{ /* tanpa cache */ }
+
+    if(token !== this._srcToken) return;      // sudah ganti ayat
+
+    if(!fromCache) this._cacheAudio(url);
+
+    if(this._loadedUrl !== url || !this.audio.src){
+      this._loadedUrl = url;
+      if(this._blobUrl){ try{ URL.revokeObjectURL(this._blobUrl); }catch{} this._blobUrl = null; }
+      if(fromCache) this._blobUrl = src;
+
+      this.audio.src = src;
       this.audio.load();
       this.audio.playbackRate = this.speed;
+      if(seek != null) this._pendingSeek = seek;
+    }else if(seek != null){
+      this.audio.currentTime = seek;
     }
-    this._prefetchNext();
+
+    this._emit('source', { url, cached: fromCache });
+    if(!timed) this._prefetchNext();
+  }
+
+  /* simpan berkas audio ke IndexedDB setelah berhasil diputar */
+  _cacheAudio(url){
+    if(this._caching.has(url)) return;
+    this._caching.add(url);
+    fetch(url, { mode: 'cors' })
+      .then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); })
+      .then(blob => putAudio(url, blob))
+      .then(saved => { if(saved) this._emit('cached', { url }); })
+      .catch(() => { /* offline/size: abaikan */ })
+      .finally(() => this._caching.delete(url));
   }
 
   _prefetchNext(){

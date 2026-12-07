@@ -364,3 +364,27 @@ Cara pasang di HP:
    sendiri, bukan dari Play Store).
 
 ## Sinkronisasi kata (timing QUL)
+## Penyimpanan otomatis (offline)
+
+Setiap kali sebuah halaman/juz diputar, data dan audionya langsung disimpan di
+perangkat — pembukaan berikutnya tidak perlu internet lagi.
+
+| Data | Tempat | Masa simpan |
+|---|---|---|
+| Teks ayat, terjemahan, transliterasi, arti perkata, timing kata | `localStorage` | **tidak kedaluwarsa** (versi cache `alkalam:v3`) |
+| Berkas audio (file surah QDC / per ayat) | **IndexedDB** `alkalam-media` | sampai batas 1 GB, berkas terlama dibuang otomatis |
+
+Cara kerja:
+
+1. Saat audio pertama kali diputar, berkasnya diunduh penuh di latar lalu disimpan
+   ke IndexedDB; muncul notifikasi *"Audio tersimpan di perangkat"*.
+2. Pada pemutaran berikutnya `player` melihat cache lebih dulu dan memakai object
+   URL (`blob:`) — tidak ada permintaan jaringan.
+3. Bila batas 1 GB terlampaui, berkas dengan waktu simpan paling lama dihapus
+   (menyisakan 80% anggaran). Satu berkas dibatasi 200 MB.
+4. Cache teks memakai kuota `localStorage`; bila penuh, sepertiga entri terlama
+   dibuang, bukan semuanya.
+5. Pemeriksaan otomatis: setelah memutar surah 1 lalu mematikan jaringan dan
+   memuat ulang, antrean tetap tampil dan audio berbunyi dari `blob:`.
+
+## APK Android (lokal di HP)

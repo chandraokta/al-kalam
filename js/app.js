@@ -12,6 +12,7 @@ import { renderQueue, markCurrent, setDuration, renderWordsStrip, markWord } fro
 import { LyricView, labelOf, nextPreset } from './lyric.js';
 import { LyricDock } from './lyricdock.js';
 import { LyricPanel } from './lyricpanel.js';
+import { audioStats, hasAudio, clearAudio } from './audiocache.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
   buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration,
@@ -1034,6 +1035,13 @@ async function maybeExtend(idx){
 
 /* ------------------------------ event ------------------------------ */
 player.on('verse', onVerseChange);
+
+let offlineNotified = false;
+player.on('cached', () => {
+  if(offlineNotified) return;
+  offlineNotified = true;
+  toast('Audio tersimpan di perangkat — bisa diputar tanpa internet.', 5000);
+});
 player.on('state', s => {
   dom.btnPlay.textContent = s === 'playing' ? '❚❚' : '▶';
   dom.btnPlay.setAttribute('aria-label', s === 'playing' ? 'Jeda' : 'Putar');
@@ -1376,5 +1384,6 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
 /* handle diagnosa/uji */
 window.__alkalam = {
   player, state, lyric, dock, panel, setScope, toggleMode, cycleModes, loadUnit, hafalan,
+  media: { audioStats, hasAudio, clearAudio },
   hafalanApi: { buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration, openHafalan },
 };

@@ -913,6 +913,48 @@ async function main() {
       && scrollInfo.y === 0 && scrollInfo.topbarTop >= 0
       && scrollInfo.topbarBottom <= scrollInfo.h, JSON.stringify(scrollInfo));
 
+    // ---------- simpan audio + buka ulang tanpa internet ----------
+    await cdp.send('Network.enable');
+    await cdp.send('Page.navigate', { url: URL_.replace(/page=\d+/, 'page=1').replace(/#.*$/, '') });
+    await waitTracks();
+
+    await cdp.eval(`document.getElementById('btnPlay').click()`);
+    let saved = null;
+    for (let i = 0; i < 30; i++) {
+      saved = await cdp.eval(`(async () => {
+        const p = window.__alkalam.player;
+        const url = p.timings ? p.timings.audioUrl : (p.audio.src || '');
+        if (!url || url.startsWith('blob:')) return null;
+        const has = await window.__alkalam.media.hasAudio(url);
+        const st = await window.__alkalam.media.audioStats();
+        return { tail: url.slice(-30), has, count: st.count, kb: Math.round(st.bytes / 1024) };
+      })()`);
+      if (saved && saved.has) break;
+      await sleep(1000);
+    }
+    check('audio tersimpan di perangkat', saved && saved.has === true, JSON.stringify(saved));
+
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0,
+    });
+    await cdp.send('Page.reload', { ignoreCache: false });
+    await sleep(7000);
+    const offline = await cdp.eval(`(() => {
+      const p = window.__alkalam && window.__alkalam.player;
+      return {
+        tracks: document.querySelectorAll('.track').length,
+        src: p && p.audio ? String(p.audio.src).slice(0, 12) : '',
+        verse: p && p.current ? p.current.key : null,
+      };
+    })()`);
+    check('buka ulang tanpa internet tetap jalan', offline
+      && offline.tracks > 0 && offline.src.startsWith('blob:') && !!offline.verse,
+      JSON.stringify(offline));
+
+    await cdp.send('Network.emulateNetworkConditions', {
+      offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1,
+    });
+
     // error konsol?
     const errs = cdp.logs.filter(l => l.type === 'exception' || l.type === 'error');
     check('tanpa error konsol', errs.length === 0, errs.map(e => e.text).join(' | ').slice(0, 300));

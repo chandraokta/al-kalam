@@ -7,7 +7,7 @@
 
 const BASE = 'https://api.quran.com/api/v4';
 const AUDIO_BASE = 'https://everyayah.com/data';
-const TTL_MS = 7 * 24 * 60 * 60 * 1000;   // cache lokal 7 hari
+const TTL_MS = 0;   // 0 = cache ayat tidak kedaluwarsa (buka ulang tanpa internet)
 const CACHE_PREFIX = 'alkalam:v3:';   // versi cache dinaikkan saat bentuk data berubah
 
 /* ---- qari yang sudah diverifikasi tersedia di everyayah ---- */
@@ -25,7 +25,8 @@ function cacheGet(key){
     const raw = localStorage.getItem(CACHE_PREFIX + key);
     if(!raw) return null;
     const obj = JSON.parse(raw);
-    if(!obj || (Date.now() - obj.t) > TTL_MS){ localStorage.removeItem(CACHE_PREFIX + key); return null; }
+    if(!obj || !('v' in obj)) return null;
+    if(TTL_MS > 0 && (Date.now() - obj.t) > TTL_MS){ localStorage.removeItem(CACHE_PREFIX + key); return null; }
     return obj.v;
   }catch{ return null; }
 }
@@ -33,11 +34,18 @@ function cacheSet(key, value){
   try{
     localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ t: Date.now(), v: value }));
   }catch{
-    // kuota penuh: buang seluruh cache aplikasi lalu coba sekali lagi
+    // kuota penuh: buang sepertiga entri paling lama, lalu coba lagi
     try{
-      Object.keys(localStorage)
+      const rows = Object.keys(localStorage)
         .filter(k => k.startsWith(CACHE_PREFIX))
-        .forEach(k => localStorage.removeItem(k));
+        .map(k => {
+          let t = 0;
+          try{ t = JSON.parse(localStorage.getItem(k)).t || 0; }catch{}
+          return { k, t };
+        })
+        .sort((a, b) => a.t - b.t);
+      rows.slice(0, Math.max(1, Math.ceil(rows.length / 3)))
+        .forEach(r => localStorage.removeItem(r.k));
       localStorage.setItem(CACHE_PREFIX + key, JSON.stringify({ t: Date.now(), v: value }));
     }catch{ /* abaikan: tetap jalan tanpa cache */ }
   }
