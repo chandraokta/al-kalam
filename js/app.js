@@ -303,8 +303,12 @@ function fmtMb(bytes){
   return mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(1) + ' MB';
 }
 
+let lastDlPaint = 0;
 async function paintDownload(snap, finished){
   if(!dom.dlStats) return;
+  const now = Date.now();
+  if(!finished && now - lastDlPaint < 1200) return;   // jangan baca cache tiap berkas
+  lastDlPaint = now;
   const st = await audioStats();
   dom.dlStats.textContent = st.count + ' ayat · ' + fmtMb(st.bytes);
 
@@ -896,7 +900,11 @@ function openHafalan(){
     if(dom.qHaf){
       dom.qHaf.classList.add('is-flash');
       setTimeout(() => dom.qHaf.classList.remove('is-flash'), 1200);
-      dom.qHaf.scrollIntoView({ block: 'nearest' });
+      // jangan pakai scrollIntoView: itu bisa menggeser seluruh halaman
+      const box = dom.qHaf.closest('.right-col') || dom.qHaf.parentElement;
+      if(box && box.scrollHeight > box.clientHeight + 4){
+        box.scrollTop = Math.max(0, dom.qHaf.offsetTop - 12);
+      }
     }
     return;
   }
@@ -1407,6 +1415,9 @@ async function init(){
   if(qp.get('juz'))  state.juz  = Math.min(TOTAL_JUZ, Math.max(1, Number(qp.get('juz')) || 1));
   if(qp.get('half')) state.hizb = Math.min(TOTAL_HIZB, Math.max(1, Number(qp.get('half')) || 1));
   if(qp.get('rub'))  state.rub  = Math.min(TOTAL_RUB, Math.max(1, Number(qp.get('rub')) || 1));
+  if(qp.get('surah')) state.surah = Math.min(114, Math.max(1, Number(qp.get('surah')) || 1));
+  if(qp.get('ayah'))  state.ayah  = Math.max(1, Number(qp.get('ayah')) || 1);
+  if(qp.get('to'))    state.ayahTo = Math.max(state.ayah, Number(qp.get('to')) || state.ayah);
 
   document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === state.scope));
   applyModeButtons();

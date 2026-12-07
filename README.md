@@ -35,7 +35,7 @@ aplikasi: [docs/METODE-HAFALAN.md](docs/METODE-HAFALAN.md)**
 
 ## Status
 
-Berjalan dan teruji: **70/70** pemeriksaan fungsional lulus lewat Chrome DevTools
+Berjalan dan teruji: **76/76** pemeriksaan fungsional lulus lewat Chrome DevTools
 Protocol (`node tools/cdp-test.cjs`).
 
 ## Menjalankan

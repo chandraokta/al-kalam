@@ -31,6 +31,7 @@ export class Downloader {
 
   /* tambahkan daftar URL; yang sudah tersimpan dilewati */
   async enqueue(urls, { label = '', keepExisting = false } = {}){
+    this.cancelled = false;             // antrean baru boleh berjalan lagi
     if(!keepExisting){
       this.queue = [];
       this._seen.clear();
@@ -40,10 +41,11 @@ export class Downloader {
     this.label = label || this.label;
 
     let added = 0;
+    const bulk = urls.length > 60;   // daftar besar: cek cache saat diunduh saja
     for(const url of urls){
       if(!url || this._seen.has(url)) continue;
       this._seen.add(url);
-      if(await getAudio(url)){ this.done += 1; continue; }
+      if(!bulk && await getAudio(url)){ this.done += 1; continue; }
       this.queue.push(url);
       added += 1;
     }
@@ -93,6 +95,9 @@ export class Downloader {
     this.running = false;
     this._emit();
     this.onUpdate(this.snapshot(), true);
+
+    // ada sisa (mis. enqueue saat pembatalan) -> lanjutkan
+    if(!this.cancelled && this.queue.length) this._run();
   }
 
   snapshot(){

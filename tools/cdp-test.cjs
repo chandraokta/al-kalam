@@ -1009,6 +1009,68 @@ async function main() {
       offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1,
     });
 
+    // ---------- kasus pinggir ----------
+    await cdp.send('Page.navigate', { url: URL_.replace(/page=\d+/, 'page=48').replace(/#.*$/, '') });
+    await waitTracks();
+    const p48 = await cdp.eval(`(() => {
+      const a = window.__alkalam;
+      const steps = a.hafalanApi.buildSteps(a.hafalanApi.buildSegments(a.state.verses), 4, 20);
+      return { tracks: document.querySelectorAll('.track').length, first: a.state.verses[0] && a.state.verses[0].key, steps: steps.length };
+    })()`);
+    check('halaman 1 ayat termuat & rencananya 1 langkah', p48
+      && p48.tracks === 1 && p48.steps === 1, JSON.stringify(p48));
+
+    await cdp.send('Page.navigate', { url: URL_.replace(/page=\d+/, 'page=604').replace(/#.*$/, '') });
+    await waitTracks();
+    const p604 = await cdp.eval(`(() => {
+      const a = window.__alkalam;
+      return { tracks: document.querySelectorAll('.track').length, first: a.state.verses[0] && a.state.verses[0].key };
+    })()`);
+    check('halaman terakhir (604) termuat', p604
+      && p604.tracks > 5 && p604.first === '112:1', JSON.stringify(p604));
+
+    // antrean 6.236 ayat harus tersusun cepat (tidak memeriksa cache satu per satu)
+    const bulk = await cdp.eval(`(async () => {
+      const a = window.__alkalam;
+      const urls = [];
+      for (let i = 0; i < 6236; i++) urls.push('https://127.0.0.1:8787/__uji__/' + i + '.mp3');
+      const t0 = performance.now();
+      await a.download.dl.enqueue(urls, { label: 'uji besar' });
+      const ms = Math.round(performance.now() - t0);
+      const snap = a.download.dl.snapshot();
+      a.download.dl.cancel();
+      return { ms, total: snap.total };
+    })()`);
+    check('antrean 6.236 ayat disiapkan cepat', bulk
+      && bulk.total === 6236 && bulk.ms < 5000, JSON.stringify(bulk));
+
+    const stats = await cdp.eval(`(async () => window.__alkalam.media.audioStats())()`);
+    check('statistik cache masuk akal', stats
+      && typeof stats.count === 'number' && stats.count >= 0 && stats.bytes >= 0, JSON.stringify(stats));
+
+    // rubu' jauh: 121-240 dulu gagal karena pemetaan juz
+    const rub = {};
+    for (const n of [240, 121]) {
+      await cdp.send('Page.navigate', { url: URL_.replace(/\?.*$/, '') + '?scope=rub&rub=' + n });
+      await waitTracks();
+      rub[n] = await cdp.eval(`(() => {
+        const a = window.__alkalam;
+        return { tracks: document.querySelectorAll('.track').length, first: a.state.verses[0] && a.state.verses[0].key };
+      })()`);
+    }
+    check('rubu 240 & 121 termuat', rub[240].tracks > 0 && rub[121].tracks > 0,
+      JSON.stringify(rub));
+
+    // parameter tautan: surah/ayah/to
+    await cdp.send('Page.navigate', { url: URL_.replace(/\?.*$/, '') + '?scope=range&surah=114&ayah=1&to=6' });
+    await waitTracks();
+    const link = await cdp.eval(`(() => ({
+      tracks: document.querySelectorAll('.track').length,
+      first: window.__alkalam.state.verses[0] && window.__alkalam.state.verses[0].key,
+    }))()`);
+    check('tautan rentang lewat parameter URL', link && link.tracks === 6 && link.first === '114:1',
+      JSON.stringify(link));
+
     // error konsol?
     const errs = cdp.logs.filter(l => l.type === 'exception' || l.type === 'error');
     check('tanpa error konsol', errs.length === 0, errs.map(e => e.text).join(' | ').slice(0, 300));

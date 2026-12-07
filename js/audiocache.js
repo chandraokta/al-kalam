@@ -11,6 +11,7 @@ const MAX_BYTES = 200 * 1024 * 1024;       // batas satu berkas
 const BUDGET_BYTES = 2 * 1024 * 1024 * 1024;   // batas total di perangkat (2 GB)
 
 let dbPromise = null;
+let totals = null;                  // { count, bytes } dihitung sekali, lalu dijaga
 
 function openDB(){
   if(dbPromise) return dbPromise;
@@ -75,11 +76,14 @@ export async function putAudio(url, blob){
   try{
     const st = await store('readwrite');
     await new Promise((resolve, reject) => {
-      const p = st.put({ b: blob, t: Date.now() }, url);
+      const p = st.put({ b: blob, t: Date.now(), size: blob.size }, url);
       p.onsuccess = () => resolve();
       p.onerror = () => reject(p.error);
     });
     await prune();
+    if(!totals) totals = await computeTotals();
+    totals = { count: totals.count + 1, bytes: totals.bytes + blob.size };
+    if(totals.bytes > BUDGET_BYTES) await prune();
     return true;
   }catch{ return false; }
 }
@@ -87,10 +91,11 @@ export async function putAudio(url, blob){
 /* buang berkas paling lama bila melebihi anggaran */
 export async function prune(){
   try{
+    if(!totals) totals = await computeTotals();
+    if(totals.bytes <= BUDGET_BYTES) return 0;
     const rows = await entries();
-    let total = rows.reduce((s, r) => s + r.size, 0);
-    if(total <= BUDGET_BYTES) return 0;
     rows.sort((a, b) => a.t - b.t);
+    let total = totals.bytes;
     let removed = 0;
     for(const r of rows){
       if(total <= BUDGET_BYTES * 0.8) break;
@@ -102,6 +107,13 @@ export async function prune(){
   }catch{ return 0; }
 }
 
+async function computeTotals(){
+  try{
+    const rows = await entries();
+    return { count: rows.length, bytes: rows.reduce((s, r) => s + r.size, 0) };
+  }catch{ return { count: 0, bytes: 0 }; }
+}
+
 export async function removeAudio(url){
   try{
     const st = await store('readwrite');
@@ -110,18 +122,16 @@ export async function removeAudio(url){
       d.onsuccess = () => resolve();
       d.onerror = () => reject(d.error);
     });
+    if(totals) totals = { count: Math.max(0, totals.count - 1), bytes: 0 };
+    totals = null;                      // dihitung ulang saat dibutuhkan
     return true;
   }catch{ return false; }
 }
 
 export async function audioStats(){
   try{
-    const rows = await entries();
-    return {
-      count: rows.length,
-      bytes: rows.reduce((s, r) => s + r.size, 0),
-      budget: BUDGET_BYTES,
-    };
+    if(!totals) totals = await computeTotals();
+    return { count: totals.count, bytes: totals.bytes, budget: BUDGET_BYTES };
   }catch{ return { count: 0, bytes: 0, budget: BUDGET_BYTES }; }
 }
 
@@ -133,6 +143,7 @@ export async function clearAudio(){
       c.onsuccess = () => resolve();
       c.onerror = () => reject(c.error);
     });
+    totals = { count: 0, bytes: 0 };
     return true;
   }catch{ return false; }
 }

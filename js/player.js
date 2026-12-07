@@ -119,7 +119,10 @@ export class Player {
       }
     }catch{ /* tanpa cache */ }
 
-    if(token !== this._srcToken) return;      // sudah ganti ayat
+    if(token !== this._srcToken){
+      if(fromCache){ try{ URL.revokeObjectURL(src); }catch{} }   // jangan bocor
+      return;                                  // sudah ganti ayat
+    }
 
     if(!fromCache) this._cacheAudio(url);
 

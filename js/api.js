@@ -229,7 +229,7 @@ export async function getByRub(rub){
   const key = `rub:${rub}`;
   const hit = cacheGet(key);
   if(hit) return hit;
-  const juz = Math.ceil(rub / 4);
+  const juz = Math.ceil(rub / 8);   // 8 rubu' per juz (240 rubu' / 30 juz)
   const all = await getByJuz(juz);
   const list = all.filter(v => v.rub === rub);
   cacheSet(key, list);
