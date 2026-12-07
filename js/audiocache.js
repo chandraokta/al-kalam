@@ -136,3 +136,18 @@ export async function clearAudio(){
     return true;
   }catch{ return false; }
 }
+
+/* bersihkan berkas lama (audio satu-surah) yang tidak dipakai lagi */
+export async function cleanupLegacy(){
+  try{
+    const rows = await entries();
+    let removed = 0;
+    for(const r of rows){
+      if(String(r.key).includes('/qdc/') || String(r.key).includes('quranicaudio.com')){
+        await removeAudio(r.key);
+        removed += 1;
+      }
+    }
+    return removed;
+  }catch{ return 0; }
+}

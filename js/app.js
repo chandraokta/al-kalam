@@ -12,7 +12,7 @@ import { renderQueue, markCurrent, setDuration, renderWordsStrip, markWord } fro
 import { LyricView, labelOf, nextPreset } from './lyric.js';
 import { LyricDock } from './lyricdock.js';
 import { LyricPanel } from './lyricpanel.js';
-import { audioStats, hasAudio, clearAudio } from './audiocache.js';
+import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
   buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration,
@@ -411,9 +411,11 @@ function applyTimingDurations(){
 
 /* durasi trek: pakai timing resmi bila ada, lalu cache metadata audio */
 const durationOf = key => {
+  const own = cachedDuration(key);              // durasi berkas per ayat (utama)
+  if(own) return own;
   const t = player.timings && player.timings.verses ? player.timings.verses[key] : null;
   if(t && t.to > t.from) return Math.round((t.to - t.from) / 1000);
-  return cachedDuration(key);
+  return null;
 };
 
 /* Durasi trek: ambil dari metadata audio (preload=metadata) — satu permintaan
@@ -1037,6 +1039,7 @@ async function maybeExtend(idx){
 player.on('verse', onVerseChange);
 
 let offlineNotified = false;
+cleanupLegacy().catch(() => {});   // buang cache audio satu-surah versi lama
 player.on('cached', () => {
   if(offlineNotified) return;
   offlineNotified = true;

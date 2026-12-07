@@ -25,15 +25,6 @@ export class Player {
 
     this.audio.addEventListener('ended', () => this._onEnded());
     this.audio.addEventListener('timeupdate', () => {
-      const t = this._verseTiming(this.current);
-      if(t && t.to > 0 && this.audio.currentTime * 1000 >= t.to - 60){
-        if(!this._ending){
-          this._ending = true;
-          this.audio.pause();
-          this._onEnded();
-        }
-        return;
-      }
       this._emit('progress', this.progress());
     });
     this.audio.addEventListener('loadedmetadata', () => {
@@ -111,10 +102,9 @@ export class Player {
     if(!v){ this.audio.removeAttribute('src'); return; }
     this._ending = false;
 
-    const t = this._verseTiming(v);
-    const timed = !!t;
-    const url = timed ? this.timings.audioUrl : audioUrlFor(v, this.reciter);
-    const seek = timed ? (t.from / 1000) + 0.02 : null;
+    // selalu berkas PER AYAT (~200 KB): ringan untuk diunduh & disimpan
+    const url = audioUrlFor(v, this.reciter);
+    const seek = null;
 
     const token = ++this._srcToken;
 
@@ -147,7 +137,7 @@ export class Player {
     }
 
     this._emit('source', { url, cached: fromCache });
-    if(!timed) this._prefetchNext();
+    this._prefetchNext();
   }
 
   /* simpan berkas audio ke IndexedDB setelah berhasil diputar */
@@ -267,8 +257,7 @@ export class Player {
   _onEnded(){
     this._played += 1;
     if(this.repeat === Infinity || this._played < this.repeat){
-      const t = this._verseTiming(this.current);
-      this.audio.currentTime = t ? (t.from / 1000) + 0.02 : 0;
+      this.audio.currentTime = 0;
       this.play();
       return;
     }
@@ -333,30 +322,17 @@ export class Player {
     this.audio.currentTime = Math.max(0, Math.min(sec, this.audio.duration));
   }
   seekRatio(r){
-    const t = this._verseTiming(this.current);
-    if(t && t.to > t.from){
-      this.audio.currentTime = (t.from + r * (t.to - t.from)) / 1000;
-      return;
-    }
     if(!Number.isFinite(this.audio.duration)) return;
     this.audio.currentTime = r * this.audio.duration;
   }
 
   progress(){
-    const t = this._verseTiming(this.current);
-    if(t && t.to > t.from){
-      const ms = this.audio.currentTime * 1000;
-      const dur = (t.to - t.from) / 1000;
-      const cur = Math.min(dur, Math.max(0, (ms - t.from) / 1000));
-      return { currentTime: cur, duration: dur, ratio: dur > 0 ? Math.min(1, cur / dur) : 0 };
-    }
     const d = this.audio.duration;
     const c = this.audio.currentTime;
-    return {
-      currentTime: Number.isFinite(c) ? c : 0,
-      duration: Number.isFinite(d) ? d : 0,
-      ratio: Number.isFinite(d) && d > 0 ? Math.min(1, c / d) : 0,
-    };
+    if(Number.isFinite(d) && d > 0){
+      return { currentTime: Math.min(c, d), duration: d, ratio: Math.min(1, Math.max(0, c / d)) };
+    }
+    return { currentTime: 0, duration: 0, ratio: 0 };
   }
 
   /* estimasi kata aktif berdasarkan panjang tiap kata (bukan timing asli) */
@@ -366,14 +342,19 @@ export class Player {
     if(!v || !v.words.length) return -1;
 
     const t = this._verseTiming(v);
-    if(t && t.segments.length){
-      const ms = this.audio.currentTime * 1000;
-      let idx = -1;
-      for(const seg of t.segments){
-        if(ms >= seg[1] - 40) idx = seg[0] - 1;   // seg[0] 1-based
-        else break;
+    if(t && t.segments.length && t.to > t.from){
+      const d = this.audio.duration;
+      if(Number.isFinite(d) && d > 0){
+        // berkas per ayat: posisi audio 0..durana dipetakan ke rentang ayat
+        const frac = Math.min(1, Math.max(0, this.audio.currentTime / d));
+        const ms = t.from + frac * (t.to - t.from);
+        let idx = -1;
+        for(const seg of t.segments){
+          if(ms >= seg[1] - 40) idx = seg[0] - 1;   // seg[0] 1-based
+          else break;
+        }
+        if(idx >= 0) return Math.min(idx, v.words.length - 1);
       }
-      return Math.min(idx, v.words.length - 1);
     }
 
     const { ratio } = this.progress();

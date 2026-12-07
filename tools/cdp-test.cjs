@@ -256,7 +256,7 @@ async function main() {
       if (/quranicaudio\.com/.test(src)) break;
       await sleep(800);
     }
-    check('sumber audio benar (file surah + timing)', /download\.quranicaudio\.com\/qdc\/mishari_al_afasy\/murattal\/2\.mp3$/.test(src), src);
+    check('sumber audio benar (per ayat)', /everyayah\.com\/data\/Alafasy_128kbps\/00200[1-5]\.mp3$/.test(src), src);
 
     // mainkan audio (tunggu adaptif: jaringan ke everyayah bisa lambat)
     await cdp.eval(`document.querySelector('#btnPlay').click()`);
@@ -448,8 +448,11 @@ async function main() {
       if(!vt) return { ok: false, reason: 'ayat tidak ada di timing' };
       const real = p.audio;
       const checks = [];
+      const span = Math.max(1, vt.to - vt.from);
       for(const seg of vt.segments){
-        p.audio = { currentTime: (seg[1] + seg[2]) / 2000 };
+        const dur = span / 1000;
+        const mid = ((seg[1] + seg[2]) / 2 - vt.from) / 1000;
+        p.audio = { currentTime: mid, duration: dur };
         checks.push([seg[0], p.activeWordIndex() + 1]);
       }
       p.audio = real;
@@ -464,7 +467,7 @@ async function main() {
       && /quranicaudio\.com/.test(timingInfo.audio || ''), JSON.stringify(timingInfo));
 
     const srcNow = await cdp.eval(`window.__alkalam.player.audio.src`);
-    check('audio memakai file surah (bukan per ayat)', /quranicaudio\.com/.test(srcNow || ''), srcNow);
+    check('audio memakai berkas per ayat', /everyayah\.com/.test(srcNow || '') || /^blob:/.test(srcNow || ''), srcNow);
     await sleep(400);
     await cdp.shot(path.join(OUT, 'preview-lyric.png'));
 
@@ -923,7 +926,7 @@ async function main() {
     for (let i = 0; i < 30; i++) {
       saved = await cdp.eval(`(async () => {
         const p = window.__alkalam.player;
-        const url = p.timings ? p.timings.audioUrl : (p.audio.src || '');
+        const url = p._loadedUrl || (String(p.audio.src || '').startsWith('blob:') ? '' : p.audio.src);
         if (!url || url.startsWith('blob:')) return null;
         const has = await window.__alkalam.media.hasAudio(url);
         const st = await window.__alkalam.media.audioStats();
