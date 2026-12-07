@@ -9,9 +9,33 @@ album.
 
 ![Pemutar](preview-playing.png)
 
+## Terinspirasi dari kitab “أسهل طريقة لحفظ القرآن الكريم”
+
+Aplikasi ini dibangun di atas metode dari kitab kecil **أسهل طريقة لحفظ القرآن
+الكريم** (*Cara termudah menghafal Al-Qur'an*) karya **Dr. Abdul Muhsin bin
+Muhammad al-Qasim**, imam Masjid Nabawi.
+
+Gagasan intinya sederhana: **hafalan tidak dibentuk dengan memaksa, tetapi
+dengan pengulangan yang teratur.** Karena itu, bila menghafal terasa berat,
+Anda tidak perlu memaksakan diri menghafal — **cukup ikuti** bacaan yang diulang
+secara terstruktur, dan hafalan terbentuk dengan sendirinya.
+
+Kitab itu mencontohkan satu halaman (8 ayat) dengan urutan: ayat 1–4 masing-masing
+**20×**, lalu ayat 1–4 digabung **20×**, ayat 5–8 masing-masing **20×**, lalu
+digabung **20×**, terakhir seluruh halaman **20×** — satu halaman per hari, tanpa
+menambah sebelum kokoh.
+
+Al-Kalam menjalankan urutan itu secara otomatis: pilih **Per halaman**, tekan
+**Hafal Halaman Ini**, atur **Kelompok = 4 ayat** dan **Ulangan = 20×** (keduanya
+default), lalu **Mulai hafalan**. Aplikasi yang menghitung putaran, menyorot kata
+yang sedang dibaca, dan menampilkan sisa waktu — Anda tinggal mengikuti.
+
+📖 **Penjelasan lengkap metode, jadwal muraja'ah, dan cara memakainya di
+aplikasi: [docs/METODE-HAFALAN.md](docs/METODE-HAFALAN.md)**
+
 ## Status
 
-Berjalan dan teruji: **14/14** pemeriksaan fungsional lulus lewat Chrome DevTools
+Berjalan dan teruji: **70/70** pemeriksaan fungsional lulus lewat Chrome DevTools
 Protocol (`node tools/cdp-test.cjs`).
 
 ## Menjalankan
@@ -52,7 +76,7 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | **Teks multi-pilih** | ya — Arab, terjemahan, transliterasi, arti perkata bisa aktif bersamaan |
 | **Varian transliterasi** | ya — 3 ejaan (Indonesia/dz, akademik/dh, sederhana), default Indonesia |
 | **Gaya font lirik** | ya — ukuran 70–200%, tebal, dan 6 pilihan warna (ala MiniLyrics) |
-| **Metode hafalan** (program ulangan) | ya — langkah ayat → gabungan → seluruh rentang, N putaran, resume |
+| **Metode hafalan** (program ulangan) | ya — mengikuti kitab *أسهل طريقة*: kelompok 4 ayat, 20× per langkah, resume |
 | Navigasi berlabel + pemilih nomor | ya — tombol "Halaman/Ayat/Juz sebelumnya", pemilih 1–604 / 1–30 / 1–60 |
 | Ulang 1×/2×/3×/∞, laju 0.75–1.5×, rentang A–B, volume | ya |
 | Pilih qari (5 terverifikasi) | ya |

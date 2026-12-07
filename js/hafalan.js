@@ -7,7 +7,7 @@
 
 export const GROUP_OPTIONS = [2, 4, 6, 8];
 export const REPEAT_OPTIONS = [5, 10, 15, 20, 30];
-export const DEFAULT_GROUP = 2;
+export const DEFAULT_GROUP = 4;   // kitab: kelompok 4 ayat
 export const DEFAULT_REPEAT = 20;
 const TRANSITION_MS = 800;
 
