@@ -8,7 +8,7 @@ const DB_NAME = 'alkalam-media';
 const STORE = 'audio';
 const VERSION = 1;
 const MAX_BYTES = 200 * 1024 * 1024;       // batas satu berkas
-const BUDGET_BYTES = 1024 * 1024 * 1024;   // batas total di perangkat (1 GB)
+const BUDGET_BYTES = 2 * 1024 * 1024 * 1024;   // batas total di perangkat (2 GB)
 
 let dbPromise = null;
 

@@ -1386,3 +1386,18 @@ html, body{ height:100%; overflow:hidden; overscroll-behavior:none; }
 @media (max-width: 760px){
   .lyric-body{padding-top:56px;padding-left:12px;padding-right:12px}
 }
+
+
+/* ================= panel unduhan audio ================= */
+.dl-field{gap:7px}
+.dl-actions{display:flex;gap:6px}
+.dl-btn{
+  flex:1 1 auto;background:rgba(79,180,119,.16);border:1px solid rgba(79,180,119,.42);
+  color:var(--ink);border-radius:9px;padding:7px 8px;font-size:11px;font-weight:700;
+  cursor:pointer;white-space:nowrap;
+}
+.dl-btn:hover{background:rgba(79,180,119,.28)}
+.dl-btn-quiet{background:rgba(255,255,255,.05);border-color:var(--line);color:var(--muted)}
+.dl-bar{height:5px;border-radius:999px;background:var(--panel3);overflow:hidden}
+.dl-fill{height:100%;width:0;background:linear-gradient(90deg,#6FD79B,#3E9E68);transition:width .3s}
+.dl-status{font-size:10.5px;color:var(--muted2);line-height:1.4}

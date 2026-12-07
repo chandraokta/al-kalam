@@ -388,3 +388,17 @@ Cara kerja:
    memuat ulang, antrean tetap tampil dan audio berbunyi dari `blob:`.
 
 ## APK Android (lokal di HP)
+### Aturan unduhan audio
+
+| Cakupan | Perilaku unduhan |
+|---|---|
+| Per halaman, setengah juz, rubu', pilih ayat & surat | **seluruh cakupan diunduh otomatis** saat dibuka (cukup kecil) |
+| Per juz | mengikuti pemutaran (per ayat), karena satu juz terlalu besar |
+| Per ayat | hanya ayat yang diputar |
+| Tombol **Seluruh Qur'an** | mengunduh 6.236 berkas per ayat (±1,3 GB) dengan progres & bisa dibatalkan |
+
+Panel **AUDIO OFFLINE** di sidebar menampilkan jumlah ayat dan ukuran yang sudah
+tersimpan, tombol *Unduh cakupan ini*, *Seluruh Qur'an*, bilah progres, dan status
+unduhan. Anggaran penyimpanan 2 GB dengan pembersihan berkas terlama.
+
+## APK Android (lokal di HP)

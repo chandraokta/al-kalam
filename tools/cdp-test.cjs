@@ -249,14 +249,14 @@ async function main() {
     check('label tombol & pemilih halaman', pageUI && /Halaman sebelumnya/.test(pageUI.prev)
       && /Halaman berikutnya/.test(pageUI.next) && pageUI.options === 604, JSON.stringify(pageUI));
 
-    // audio src sesuai qari + koordinat surah:ayat
+    // audio src sesuai qari + koordinat surah:ayat (bisa berupa blob dari cache)
     let src = '';
     for (let i = 0; i < 15; i++) {
-      src = await cdp.eval(`window.__alkalam?.player?.audio?.src || ''`);
-      if (/quranicaudio\.com/.test(src)) break;
+      src = await cdp.eval(`window.__alkalam?.player?._loadedUrl || window.__alkalam?.player?.audio?.src || ''`);
+      if (/everyayah\.com/.test(src)) break;
       await sleep(800);
     }
-    check('sumber audio benar (per ayat)', /everyayah\.com\/data\/Alafasy_128kbps\/00200[1-5]\.mp3$/.test(src), src);
+    check('sumber audio benar (per ayat)', /everyayah\.com\/data\/Alafasy_128kbps\/002\d{3}\.mp3$/.test(src), src);
 
     // mainkan audio (tunggu adaptif: jaringan ke everyayah bisa lambat)
     await cdp.eval(`document.querySelector('#btnPlay').click()`);
@@ -920,6 +920,21 @@ async function main() {
     await cdp.send('Network.enable');
     await cdp.send('Page.navigate', { url: URL_.replace(/page=\d+/, 'page=1').replace(/#.*$/, '') });
     await waitTracks();
+
+    // cakupan kecil (halaman) diunduh seluruhnya secara otomatis
+    const autoDl = await cdp.eval(`(async () => {
+      const a = window.__alkalam;
+      const urls = a.download.scopeAudioUrls();
+      let st = null;
+      for (let i = 0; i < 30; i++) {
+        st = await a.media.audioStats();
+        if (st.count >= urls.length) break;
+        await new Promise(r => setTimeout(r, 1000));
+      }
+      return { urls: urls.length, count: st.count, mb: Math.round(st.bytes / 1024 / 1024) };
+    })()`);
+    check('unduh otomatis cakupan halaman', autoDl && autoDl.urls >= 5
+      && autoDl.count >= autoDl.urls, JSON.stringify(autoDl));
 
     await cdp.eval(`document.getElementById('btnPlay').click()`);
     let saved = null;

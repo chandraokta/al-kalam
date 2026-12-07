@@ -13,6 +13,7 @@ import { LyricView, labelOf, nextPreset } from './lyric.js';
 import { LyricDock } from './lyricdock.js';
 import { LyricPanel } from './lyricpanel.js';
 import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js';
+import { Downloader } from './downloader.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
   buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration,
@@ -78,6 +79,12 @@ const dom = {
   qhToggle: $('#qhToggle'),
   qhNext: $('#qhNext'),
   qhStop: $('#qhStop'),
+  dlScope: $('#dlScope'),
+  dlAll: $('#dlAll'),
+  dlStats: $('#dlStats'),
+  dlBar: $('#dlBar'),
+  dlFill: $('#dlFill'),
+  dlStatus: $('#dlStatus'),
   qhStatus: $('#qhStatus'),
   qhPlan: $('#qhPlan'),
   qhMeta: $('#qhMeta'),
@@ -251,6 +258,53 @@ function ensureTimingsForVerse(v){
     if(same) player.goToIndex(player.index, true);   // mulai ulang ayat ini dengan timing asli
   });
 }
+/* ---------------------- unduhan audio offline ---------------------- */
+const dl = new Downloader({ onUpdate: (snap, finished) => paintDownload(snap, finished) });
+
+function scopeAudioUrls(){
+  return (state.verses || []).map(v => audioUrlFor(v, state.reciter));
+}
+
+/* cakupan kecil diunduh seluruhnya; juz & per ayat mengandalkan streaming */
+function autoDownloadScope(){
+  const auto = ['page', 'half', 'rub', 'range'];
+  if(!auto.includes(state.scope)) return;
+  const urls = scopeAudioUrls();
+  if(urls.length) dl.enqueue(urls, { label: scopeLabel() });
+}
+
+function fmtMb(bytes){
+  if(!bytes) return '0 MB';
+  const mb = bytes / (1024 * 1024);
+  return mb >= 1024 ? (mb / 1024).toFixed(2) + ' GB' : mb.toFixed(1) + ' MB';
+}
+
+async function paintDownload(snap, finished){
+  if(!dom.dlStats) return;
+  const st = await audioStats();
+  dom.dlStats.textContent = st.count + ' ayat · ' + fmtMb(st.bytes);
+
+  if(snap && snap.total > 0 && (snap.running || snap.done < snap.total)){
+    dom.dlBar.hidden = false;
+    dom.dlStatus.hidden = false;
+    const pct = snap.total ? Math.round((snap.done / snap.total) * 100) : 0;
+    dom.dlFill.style.width = pct + '%';
+    dom.dlStatus.textContent = (snap.running ? 'Mengunduh ' : 'Siap ') +
+      snap.done + '/' + snap.total + ' — ' + snap.label +
+      (snap.failed ? ' · ' + snap.failed + ' gagal' : '');
+  }else if(finished){
+    dom.dlBar.hidden = true;
+    dom.dlStatus.hidden = false;
+    dom.dlStatus.textContent = snap.cancelled
+      ? 'Unduhan dibatalkan (' + snap.done + ' tersimpan).'
+      : 'Unduhan selesai: ' + snap.done + ' ayat.';
+    setTimeout(() => { dom.dlStatus.hidden = true; }, 5000);
+  }else{
+    dom.dlBar.hidden = true;
+    dom.dlStatus.hidden = true;
+  }
+}
+
 /* ---------------------- metode hafalan ---------------------- */
 const hafalan = new Hafalan(player, {
   verses: state.verses,
@@ -543,6 +597,8 @@ function drawQueue(){
   });
   applyTimingDurations();
   watchDurations();
+  autoDownloadScope();
+  paintDownload(dl.snapshot(), false);
   dom.queueMeta.textContent = `${state.verses.length} ayat · ${scopeLabel()}`;
   dom.unitLabel.textContent = scopeLabel();
 }
@@ -1154,6 +1210,29 @@ dom.dockFollow.addEventListener('click', () => dock.setFollow(!dock.follow));
 dom.dockMode.addEventListener('click', () => cycleModes());
 
 /* panel hafalan */
+/* unduhan audio */
+dom.dlScope.addEventListener('click', () => {
+  const urls = scopeAudioUrls();
+  if(!urls.length){ toast('Belum ada ayat pada cakupan ini.'); return; }
+  dl.enqueue(urls, { label: scopeLabel() });
+  toast('Mengunduh ' + urls.length + ' ayat untuk ' + scopeLabel() + '.');
+});
+
+dom.dlAll.addEventListener('click', async () => {
+  toast('Menyiapkan daftar seluruh Al-Qur\'an…');
+  try{
+    const chapters = await getChapters();
+    const urls = [];
+    for(const c of chapters){
+      for(let a = 1; a <= c.verses; a++) urls.push(audioUrlFor({ surah: c.id, ayah: a }, state.reciter));
+    }
+    dl.enqueue(urls, { label: 'Seluruh Al-Qur\'an (' + urls.length + ' ayat)', keepExisting: true });
+    toast('Mulai mengunduh ' + urls.length + ' ayat. Bisa dibatalkan dari panel.');
+  }catch(err){
+    toast('Gagal menyiapkan unduhan: ' + (err.message || err));
+  }
+});
+
 /* panel lirik berjalan */
 dom.lpMode.addEventListener('click', () => cycleModes());
 dom.lpStyle.addEventListener('click', openLyricStyle);
@@ -1388,5 +1467,6 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http')){
 window.__alkalam = {
   player, state, lyric, dock, panel, setScope, toggleMode, cycleModes, loadUnit, hafalan,
   media: { audioStats, hasAudio, clearAudio },
+  download: { dl, scopeAudioUrls, autoDownloadScope },
   hafalanApi: { buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration, openHafalan },
 };
