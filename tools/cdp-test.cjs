@@ -795,7 +795,7 @@ async function main() {
     }))()`);
     check('hafalan per ayat tidak berpindah ayat', stayedAyah && oneAyah
       && stayedAyah.key === oneAyah.key && stayedAyah.step === 0, JSON.stringify(stayedAyah));
-    await cdp.eval(`document.getElementById('hafStop').click()`);
+    await cdp.eval(`window.__alkalam.hafalan.stop()`);
 
     // tutup panel
     await cdp.eval(`document.getElementById('hafClose').click()`);

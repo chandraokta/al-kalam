@@ -1682,3 +1682,7 @@ body.skin-kaset .cassette-window::before{top:52%}
 /* gulungan harus di atas jendela */
 body.skin-kaset .cassette-window{z-index:2}
 body.skin-kaset .reel{position:absolute;z-index:3;top:58%}
+
+
+/* sorotan singkat saat kartu perulangan dipanggil */
+.q-haf.is-flash{box-shadow:0 0 0 2px var(--green), 0 12px 30px rgba(79,180,119,.25)}

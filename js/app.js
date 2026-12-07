@@ -115,15 +115,6 @@ const dom = {
   hafSteps: $('#hafSteps'),
   hafStepsCount: $('#hafStepsCount'),
   hafEstimate: $('#hafEstimate'),
-  hafRun: $('#hafRun'),
-  hafStepCounter: $('#hafStepCounter'),
-  hafListenCounter: $('#hafListenCounter'),
-  hafBar: $('#hafBar'),
-  hafNow: $('#hafNow'),
-  hafToggle: $('#hafToggle'),
-  hafRestart: $('#hafRestart'),
-  hafNext: $('#hafNext'),
-  hafStop: $('#hafStop'),
   hafStart: $('#hafStart'),
   hafResume: $('#hafResume'),
 
@@ -889,31 +880,26 @@ function renderHafalan(snap){
 
   renderQueueHaf();
 
-  dom.hafRun.hidden = !snap.active;
+  // panel hanya untuk menyusun program; saat berjalan ia tidak dibuka
   dom.hafPreview.hidden = snap.active;
   dom.hafTargetBox.hidden = snap.active;
   dom.hafSettings.style.display = snap.active ? 'none' : '';
   dom.hafStart.hidden = snap.active;
   dom.hafResume.hidden = true;
 
-  if(snap.active){
-    dom.hafStepCounter.textContent = `Langkah ${Math.min(snap.step + 1, snap.totalSteps)} / ${snap.totalSteps}`;
-    dom.hafListenCounter.textContent = `putaran ${snap.listens} / ${snap.repeat}`;
-    dom.hafBar.style.width = `${snap.repeat ? Math.round((snap.listens / snap.repeat) * 100) : 0}%`;
-    dom.hafNow.textContent = snap.stepLabel || '—';
-    dom.hafToggle.textContent = snap.paused ? 'Lanjut' : 'Jeda';
-
-    dom.hafSteps.querySelectorAll('li').forEach(li => {
-      const i = Number(li.dataset.i);
-      li.classList.toggle('is-current', i === snap.step);
-      li.classList.toggle('is-done', i < snap.step);
-    });
-  }else{
-    hafCheckResume();
-  }
+  if(!snap.active) hafCheckResume();
 }
 
 function openHafalan(){
+  if(hafalan.active){
+    toast('Hafalan berjalan — kontrol ada di kartu Perulangan.');
+    if(dom.qHaf){
+      dom.qHaf.classList.add('is-flash');
+      setTimeout(() => dom.qHaf.classList.remove('is-flash'), 1200);
+      dom.qHaf.scrollIntoView({ block: 'nearest' });
+    }
+    return;
+  }
   if(!dom.hafGroup.options.length){
     GROUP_OPTIONS.forEach(g => {
       const o = document.createElement('option');
@@ -1346,10 +1332,6 @@ dom.hafClose.addEventListener('click', closeHafalan);
 dom.hafSheet.addEventListener('click', e => { if(e.target === dom.hafSheet) closeHafalan(); });
 dom.hafStart.addEventListener('click', startHafalan);
 dom.hafResume.addEventListener('click', resumeHafalan);
-dom.hafToggle.addEventListener('click', () => hafalan.toggle());
-dom.hafRestart.addEventListener('click', () => hafalan.restart());
-dom.hafNext.addEventListener('click', () => hafalan.next());
-dom.hafStop.addEventListener('click', () => { hafalan.stop(); toast('Mode hafalan dihentikan.'); });
 dom.hafGroup.addEventListener('change', hafRefreshPreview);
 dom.hafRepeat.addEventListener('change', hafRefreshPreview);
 dom.hafModes.addEventListener('click', e => {
