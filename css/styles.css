@@ -1530,3 +1530,155 @@ body.is-playing.skin-kaset .reel{animation-play-state:running}
 }
 .cassette-window{height:42%;bottom:10%}
 .reel{width:29%}
+
+/* =========================================================
+   Pendalaman visual skin (kilau, bevel, bayangan, tekstur)
+   ========================================================= */
+
+/* ---------- VINYL ---------- */
+body.skin-vinyl .vinyl-disc{
+  background:
+    /* alur halus */
+    repeating-radial-gradient(circle at 50% 50%,
+      rgba(255,255,255,.055) 0 .6px,
+      rgba(0,0,0,0) .6px 3px),
+    /* pantulan cahaya menyapu (statis, bukan ikut berputar) */
+    radial-gradient(circle at 32% 24%, rgba(255,255,255,.16), rgba(255,255,255,0) 42%),
+    /* badan piringan */
+    radial-gradient(circle at 50% 50%, #171717 0 34%, #0b0b0b 62%, #050505 100%);
+  box-shadow:
+    0 28px 56px rgba(0,0,0,.75),
+    0 2px 0 rgba(255,255,255,.06) inset,
+    0 0 0 1px rgba(255,255,255,.05),
+    inset 0 0 46px rgba(0,0,0,.9);
+}
+/* kilau tetap di tempat (tidak berputar) */
+body.skin-vinyl .vinyl::after{
+  content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:
+    conic-gradient(from 200deg at 50% 50%,
+      rgba(255,255,255,0) 0 8%,
+      rgba(255,255,255,.14) 12%,
+      rgba(255,255,255,0) 18%,
+      rgba(255,255,255,0) 52%,
+      rgba(255,255,255,.09) 58%,
+      rgba(255,255,255,0) 64%),
+    radial-gradient(circle at 30% 22%, rgba(255,255,255,.18), transparent 38%);
+  mix-blend-mode:screen;opacity:.85;
+}
+/* label: cincin, emboss, lubang sumbu */
+body.skin-vinyl .vinyl-label{
+  background:
+    radial-gradient(circle at 34% 28%, #FFE7B0, #E0AE5C 45%, #B87C33 78%, #8E5B22 100%);
+  box-shadow:
+    0 0 0 2px rgba(0,0,0,.35),
+    0 2px 4px rgba(0,0,0,.6),
+    inset 0 1px 0 rgba(255,255,255,.5),
+    inset 0 -3px 6px rgba(0,0,0,.35);
+  text-shadow:0 1px 0 rgba(255,255,255,.35);
+}
+body.skin-vinyl .vinyl-disc::after{
+  background:radial-gradient(circle, #060606 0 42%, #2a2a2a 46%, #0a0a0a 52%, transparent 54%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.06) inset;
+}
+/* lengan pick-up: logam bergradien + headshell */
+body.skin-vinyl .vinyl-arm{
+  background:linear-gradient(180deg,#f2f2f2,#9a9a9a 45%,#6d6d6d 55%,#d8d8d8);
+  box-shadow:0 3px 8px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.7);
+}
+body.skin-vinyl .vinyl-arm::before{
+  content:'';position:absolute;left:-16px;top:-5px;width:26px;height:14px;border-radius:3px;
+  background:linear-gradient(180deg,#2b2b2b,#0f0f0f);
+  box-shadow:0 2px 4px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.18);
+}
+body.skin-vinyl .vinyl-arm::after{
+  background:radial-gradient(circle at 35% 30%, #ffffff, #bdbdbd 45%, #7e7e7e 100%);
+  box-shadow:0 2px 6px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.8);
+}
+/* panggung sedikit vignette agar piringan menonjol */
+body.skin-vinyl .stage{
+  background:radial-gradient(620px 420px at 50% 42%, rgba(232,180,90,.10), transparent 70%);
+}
+
+/* ---------- KASET ---------- */
+body.skin-kaset .cassette-body{
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 12%),
+    linear-gradient(160deg, #33474A 0%, #1A2A2B 42%, #0E1718 100%);
+  box-shadow:
+    0 26px 50px rgba(0,0,0,.7),
+    inset 0 2px 0 rgba(255,255,255,.16),
+    inset 0 -8px 16px rgba(0,0,0,.55),
+    inset 0 0 0 2px rgba(95,208,198,.14);
+}
+/* sekrup sudut */
+body.skin-kaset .cassette-body::before{
+  content:'';position:absolute;inset:6px;border-radius:12px;pointer-events:none;
+  background:
+    radial-gradient(circle 3px at 8px 8px, #0b1211 0 45%, #6d827d 50%, transparent 60%),
+    radial-gradient(circle 3px at calc(100% - 8px) 8px, #0b1211 0 45%, #6d827d 50%, transparent 60%),
+    radial-gradient(circle 3px at 8px calc(100% - 8px), #0b1211 0 45%, #6d827d 50%, transparent 60%),
+    radial-gradient(circle 3px at calc(100% - 8px) calc(100% - 8px), #0b1211 0 45%, #6d827d 50%, transparent 60%);
+  background-repeat:no-repeat;
+}
+body.skin-kaset .cassette-label{
+  background:linear-gradient(180deg,#FBF4E2 0%,#F0E4C8 55%,#DCCBAA 100%);
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.8) inset,
+    0 -2px 4px rgba(0,0,0,.18) inset,
+    0 3px 6px rgba(0,0,0,.35);
+  border:1px solid rgba(0,0,0,.18);
+}
+body.skin-kaset .cassette-window{
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,0) 30%),
+    linear-gradient(180deg,#0A1211,#060B0A);
+  box-shadow:
+    inset 0 3px 8px rgba(0,0,0,.8),
+    inset 0 -2px 6px rgba(0,0,0,.6),
+    0 1px 0 rgba(255,255,255,.10);
+}
+/* gulungan: pita tergulung + hub logam */
+body.skin-kaset .reel{
+  background:
+    radial-gradient(circle at 50% 50%, #121917 0 20%, transparent 22%),
+    conic-gradient(from 0deg, #6b5233 0 30deg, #3a2a18 30deg 60deg, #6b5233 60deg 90deg, #3a2a18 90deg 120deg,
+      #6b5233 120deg 150deg, #3a2a18 150deg 180deg, #6b5233 180deg 210deg, #3a2a18 210deg 240deg,
+      #6b5233 240deg 270deg, #3a2a18 270deg 300deg, #6b5233 300deg 330deg, #3a2a18 330deg 360deg),
+    radial-gradient(circle at 40% 32%, #d8ceb6, #b3a488 60%, #8a7c62 100%);
+  box-shadow:
+    0 2px 6px rgba(0,0,0,.6),
+    inset 0 1px 0 rgba(255,255,255,.35),
+    inset 0 0 0 2px rgba(0,0,0,.35);
+}
+body.skin-kaset .reel::before{
+  content:'';position:absolute;inset:22%;border-radius:50%;
+  background:radial-gradient(circle at 40% 30%, #2d3a37, #0d1413 70%);
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12);
+}
+body.skin-kaset .cassette-window::before{
+  background:linear-gradient(180deg,#8a6a3f,#4e3a20);
+  box-shadow:0 2px 4px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.2);
+}
+body.skin-kaset .stage{
+  background:radial-gradient(620px 420px at 50% 42%, rgba(95,208,198,.10), transparent 70%);
+}
+
+/* ponsel: ukuran artwork mengikuti kartu */
+@media (max-width: 760px){
+  body.skin-vinyl .cover,body.skin-kaset .cover{width:104px;height:104px;flex-basis:104px}
+}
+
+/* penyetelan akhir kedalaman */
+body.skin-vinyl .vinyl-label{
+  font-size:clamp(15px,1.35vw,22px);
+  padding-top:12%;
+  letter-spacing:.01em;
+}
+body.skin-kaset .reel{top:60%}
+body.skin-kaset .cassette-window{height:46%;bottom:8%}
+body.skin-kaset .cassette-window::before{top:52%}
+
+/* gulungan harus di atas jendela */
+body.skin-kaset .cassette-window{z-index:2}
+body.skin-kaset .reel{position:absolute;z-index:3;top:58%}
