@@ -137,6 +137,42 @@ async function main() {
       JSON.stringify(libInfo));
 
     check('ayat terender di antrean', verseCount > 0, `${verseCount} baris`);
+    // skin tampilan: klasik, vinyl, kaset
+    const skins = await cdp.eval(`(async () => {
+      const vis = sel => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== 'none'; };
+      const out = {};
+      for (const s of ['vinyl', 'kaset', 'classic']) {
+        document.querySelector('[data-skin="' + s + '"]').click();
+        await new Promise(r => setTimeout(r, 200));
+        out[s] = {
+          cls: document.body.classList.contains('skin-' + s),
+          vinyl: vis('.vinyl'),
+          kaset: vis('.cassette'),
+          saved: window.__alkalam.state.skin,
+        };
+      }
+      return out;
+    })()`);
+    check('skin vinyl & kaset bisa dipilih', skins
+      && skins.vinyl.cls && skins.vinyl.vinyl && !skins.vinyl.kaset
+      && skins.kaset.cls && skins.kaset.kaset && !skins.kaset.vinyl
+      && skins.classic.cls && !skins.classic.vinyl, JSON.stringify(skins));
+
+    // animasi berhenti saat jeda, berjalan saat diputar
+    const anim = await cdp.eval(`(async () => {
+      document.querySelector('[data-skin="vinyl"]').click();
+      document.body.classList.remove('is-playing');
+      await new Promise(r => setTimeout(r, 100));
+      const el = document.querySelector('.vinyl-disc');
+      const paused = getComputedStyle(el).animationPlayState;
+      document.body.classList.add('is-playing');
+      await new Promise(r => setTimeout(r, 100));
+      const running = getComputedStyle(el).animationPlayState;
+      document.querySelector('[data-skin="classic"]').click();
+      return { paused, running };
+    })()`);
+    check('vinyl berputar hanya saat diputar', anim
+      && anim.paused === 'paused' && anim.running === 'running', JSON.stringify(anim));
 
     // panel lirik berjalan (kolom kanan)
     const lp = await cdp.eval(`(() => {

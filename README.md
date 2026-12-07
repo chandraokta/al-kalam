@@ -402,3 +402,21 @@ tersimpan, tombol *Unduh cakupan ini*, *Seluruh Qur'an*, bilah progres, dan stat
 unduhan. Anggaran penyimpanan 2 GB dengan pembersihan berkas terlama.
 
 ## APK Android (lokal di HP)
+## Skin tampilan
+
+Tersedia pilihan skin di sidebar ( **Skin tampilan**: Klasik · Vinyl · Kaset** ),
+tersimpan di pengaturan dan bisa ditambah lewat CSS.
+
+| Skin | Ciri |
+|---|---|
+| **Klasik** | tampilan bawaan (hijau-emas) |
+| **Vinyl** | cover menjadi piringan hitam berputar (6 detik/rotasi) dengan label emas berisi nama surah dan lengan pick-up; berputar hanya saat audio diputar, berhenti saat jeda |
+| **Kaset** | cover menjadi kaset tape: label nama surah, dua gulungan yang berputar berlawanan arah (2,6 detik/rotasi), jendela pita |
+
+Palet aksen ikut berubah: vinyl hangat (amber), kaset retro (teal). Animasi
+memakai kelas `is-playing` pada `body` yang disinkronkan dengan status pemutar,
+sehingga benar-benar berhenti saat jeda.
+
+Desain FigCraft menyertakan frame **Skin · Vinyl & Kaset** (`dist/frame-6.png`).
+
+## Penyimpanan otomatis (offline)

@@ -1401,3 +1401,132 @@ html, body{ height:100%; overflow:hidden; overscroll-behavior:none; }
 .dl-bar{height:5px;border-radius:999px;background:var(--panel3);overflow:hidden}
 .dl-fill{height:100%;width:0;background:linear-gradient(90deg,#6FD79B,#3E9E68);transition:width .3s}
 .dl-status{font-size:10.5px;color:var(--muted2);line-height:1.4}
+
+
+/* ================= SKIN ================= */
+.vinyl, .cassette{display:none}
+
+/* --- Vinyl --- */
+body.skin-vinyl{
+  --green:#E8B45A;
+  --gold:#F0D48A;
+  background:radial-gradient(900px 600px at 20% -10%, #1b1409 0%, #0a0806 60%, #060504 100%);
+}
+body.skin-vinyl .sidebar{background:#0b0906;border-right-color:#241c12}
+body.skin-vinyl .playerbar{background:linear-gradient(180deg, rgba(26,20,12,.97), rgba(12,9,6,.99));border-color:rgba(232,180,90,.18)}
+body.skin-vinyl .topbar{background:linear-gradient(180deg, rgba(20,15,9,.95), rgba(10,8,5,.75))}
+body.skin-vinyl .cover{background:none !important;box-shadow:none !important;overflow:visible}
+body.skin-vinyl .cover-glow,body.skin-vinyl .cover-pattern,
+body.skin-vinyl .cover-arabic,body.skin-vinyl .cover-num,body.skin-vinyl .cover-caption{display:none !important}
+body.skin-vinyl .vinyl{display:block;position:relative;width:100%;height:100%}
+
+.vinyl-disc{
+  position:absolute;inset:0;border-radius:50%;
+  background:
+    repeating-radial-gradient(circle at 50% 50%, rgba(255,255,255,.045) 0 1px, transparent 1px 4px),
+    radial-gradient(circle at 50% 50%, #141414 0 30%, #0b0b0b 55%, #050505 100%);
+  box-shadow:0 18px 40px rgba(0,0,0,.65), inset 0 0 0 1px rgba(255,255,255,.05);
+  animation:vinyl-spin 6s linear infinite;
+  animation-play-state:paused;
+}
+body.is-playing.skin-vinyl .vinyl-disc{animation-play-state:running}
+.vinyl-disc::after{
+  content:'';position:absolute;inset:44%;border-radius:50%;
+  background:radial-gradient(circle, #0a0a0a 40%, transparent 42%);
+}
+.vinyl-label{
+  position:absolute;inset:33%;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%, #F0D48A, #C98F3E 70%);
+  color:#2A1B08;font-family:var(--arabic);font-size:clamp(12px,1.2vw,20px);
+  text-align:center;line-height:1.15;padding:6px;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.25);
+}
+.vinyl-arm{
+  position:absolute;top:-6%;right:-4%;width:42%;height:4px;border-radius:4px;
+  background:linear-gradient(90deg,#cfcfcf,#8a8a8a);transform-origin:100% 50%;
+  transform:rotate(28deg);box-shadow:0 2px 6px rgba(0,0,0,.5);
+}
+.vinyl-arm::after{
+  content:'';position:absolute;left:-6px;top:-4px;width:12px;height:12px;border-radius:50%;
+  background:#d8d8d8;
+}
+@keyframes vinyl-spin{to{transform:rotate(360deg)}}
+
+/* --- Kaset --- */
+body.skin-kaset{
+  --green:#5FD0C6;
+  --gold:#F2C879;
+  background:radial-gradient(900px 600px at 80% -10%, #10201f 0%, #070d0c 60%, #050706 100%);
+}
+body.skin-kaset .sidebar{background:#07100f;border-right-color:#162927}
+body.skin-kaset .playerbar{background:linear-gradient(180deg, rgba(12,26,24,.97), rgba(6,13,12,.99));border-color:rgba(95,208,198,.18)}
+body.skin-kaset .topbar{background:linear-gradient(180deg, rgba(10,22,20,.95), rgba(6,12,11,.75))}
+body.skin-kaset .cover{background:none !important;box-shadow:none !important;overflow:visible}
+body.skin-kaset .cover-glow,body.skin-kaset .cover-pattern,
+body.skin-kaset .cover-arabic,body.skin-kaset .cover-num,body.skin-kaset .cover-caption{display:none !important}
+body.skin-kaset .cassette{display:block;width:100%;height:100%}
+
+.cassette-body{
+  position:relative;width:100%;height:100%;border-radius:14px;
+  background:linear-gradient(160deg,#2A3A38,#16211F 60%,#101917);
+  border:2px solid rgba(95,208,198,.28);
+  box-shadow:0 16px 34px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.05);
+}
+.cassette-label{
+  position:absolute;left:8%;right:8%;top:7%;height:22%;
+  border-radius:6px;background:linear-gradient(180deg,#F2E9D2,#E0D2B2);
+  color:#3A2C16;font-size:clamp(9px,1vw,14px);font-weight:700;
+  display:flex;align-items:center;justify-content:center;letter-spacing:.02em;
+  box-shadow:inset 0 -2px 0 rgba(0,0,0,.12);
+}
+.cassette-window{
+  position:absolute;left:12%;right:12%;bottom:12%;height:38%;
+  border-radius:10px;background:linear-gradient(180deg,rgba(6,10,9,.9),rgba(12,20,18,.9));
+  border:1px solid rgba(95,208,198,.22);
+}
+.reel{
+  position:absolute;top:48%;width:26%;aspect-ratio:1;border-radius:50%;
+  background:
+    radial-gradient(circle at 50% 50%, #0b0f0e 0 26%, transparent 27%),
+    repeating-conic-gradient(from 0deg, #CBBFA6 0 22deg, #8E7F63 22deg 30deg);
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.4);
+  transform:translateY(-50%);
+  animation:reel-spin 2.6s linear infinite;
+  animation-play-state:paused;
+}
+.reel-left{left:12%}
+.reel-right{right:12%;animation-direction:reverse}
+body.is-playing.skin-kaset .reel{animation-play-state:running}
+.reel::after{
+  content:'';position:absolute;inset:38%;border-radius:50%;
+  background:#1b2523;box-shadow:inset 0 0 0 2px #050807;
+}
+@keyframes reel-spin{to{transform:translateY(-50%) rotate(360deg)}}
+
+/* ponsel: artwork tetap proporsional */
+@media (max-width: 760px){
+  body.skin-vinyl .cover,body.skin-kaset .cover{width:96px;height:96px;flex-basis:96px}
+}
+
+/* perbaikan skin: label vinyl terbaca & tombol unduhan tidak terpotong */
+.vinyl-disc::after{inset:47%;z-index:2}
+.vinyl-label{
+  z-index:3;
+  align-items:flex-start;
+  padding-top:17%;
+  font-size:clamp(13px,1.05vw,19px);
+}
+.dl-btn{
+  min-width:0;overflow:hidden;text-overflow:ellipsis;
+  font-size:10.5px;padding:7px 6px;
+}
+
+/* kaset: pita & gulungan lebih besar */
+.cassette-window::before{
+  content:'';position:absolute;left:16%;right:16%;top:46%;height:6px;border-radius:3px;
+  background:linear-gradient(90deg,#2f2313,#7a5c35,#2f2313);
+  box-shadow:0 1px 2px rgba(0,0,0,.5);
+}
+.cassette-window{height:42%;bottom:10%}
+.reel{width:29%}

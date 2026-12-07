@@ -79,6 +79,9 @@ const dom = {
   qhToggle: $('#qhToggle'),
   qhNext: $('#qhNext'),
   qhStop: $('#qhStop'),
+  skinToggles: $('#skinToggles'),
+  vinylLabel: $('#vinylLabel'),
+  cassetteLabel: $('#cassetteLabel'),
   dlScope: $('#dlScope'),
   dlAll: $('#dlAll'),
   dlStats: $('#dlStats'),
@@ -205,6 +208,7 @@ const state = {
   reciter: saved.reciter || 'alafasy',
   translitScheme: saved.translitScheme || 'id',
   lyricStyle: saved.lyricStyle || { scale: 1, bold: false, color: 'default' },
+  skin: saved.skin || 'classic',
   queueOpen: typeof saved.queueOpen === 'boolean' ? saved.queueOpen : false,
   volume: typeof saved.volume === 'number' ? saved.volume : 1,
   verses: [],
@@ -213,10 +217,10 @@ const state = {
 };
 
 function persist(){
-  const { scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen } = state;
+  const { scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen, skin } = state;
   try{
     localStorage.setItem('alkalam:state', JSON.stringify({
-      scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen,
+      scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen, skin,
     }));
   }catch{ /* abaikan */ }
 }
@@ -258,6 +262,35 @@ function ensureTimingsForVerse(v){
     if(same) player.goToIndex(player.index, true);   // mulai ulang ayat ini dengan timing asli
   });
 }
+/* ---------------------- skin tampilan ---------------------- */
+const SKINS = [
+  { id: 'classic', label: 'Klasik' },
+  { id: 'vinyl',   label: 'Vinyl' },
+  { id: 'kaset',   label: 'Kaset' },
+];
+
+function applySkin(){
+  const skin = SKINS.some(s => s.id === state.skin) ? state.skin : 'classic';
+  document.body.classList.remove('skin-classic', 'skin-vinyl', 'skin-kaset');
+  document.body.classList.add('skin-' + skin);
+  if(dom.skinToggles){
+    dom.skinToggles.querySelectorAll('[data-skin]').forEach(b => {
+      const on = b.dataset.skin === skin;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  paintSkinLabels();
+}
+
+function paintSkinLabels(){
+  const v = player.current;
+  const arabic = v ? (chapterArabic(v.surah) || '') : 'الفاتحة';
+  const latin  = v ? chapterName(v.surah) : 'Al-Fatihah';
+  if(dom.vinylLabel) dom.vinylLabel.textContent = arabic;
+  if(dom.cassetteLabel) dom.cassetteLabel.textContent = latin;
+}
+
 /* ---------------------- unduhan audio offline ---------------------- */
 const dl = new Downloader({ onUpdate: (snap, finished) => paintDownload(snap, finished) });
 
@@ -328,6 +361,7 @@ function toast(msg, ms = 3800){
 
 const chapterOf = id => state.chapters.find(c => c.id === id);
 const chapterName = id => chapterOf(id)?.name || `Surah ${id}`;
+const chapterArabic = id => chapterOf(id)?.arabic || '';
 const surahVerseCount = id => chapterOf(id)?.verses || 286;
 const reciterLabel = () => (RECITERS.find(r => r.id === state.reciter) || RECITERS[0]).label;
 
@@ -615,6 +649,7 @@ function updateNowPlaying(v){
   dom.nowTitle.textContent = `${name} · Ayat ${v.ayah}`;
   dom.nowSub.textContent = [reciterLabel(), `Juz ${v.juz ?? '—'}`, `Hal. ${v.page ?? '—'}`].join(' · ');
   if(dom.pbTitle) dom.pbTitle.textContent = `${name} · Ayat ${v.ayah}`;
+  paintSkinLabels();
   if(dom.pbSub) dom.pbSub.textContent = dom.nowSub.textContent;
 
   dom.cover.style.setProperty('--hue', String(100 + ((v.surah * 37) % 120)));
@@ -1101,7 +1136,9 @@ player.on('cached', () => {
   offlineNotified = true;
   toast('Audio tersimpan di perangkat — bisa diputar tanpa internet.', 5000);
 });
+document.body.classList.toggle('is-playing', player.state === 'playing');
 player.on('state', s => {
+  document.body.classList.toggle('is-playing', s === 'playing');
   dom.btnPlay.textContent = s === 'playing' ? '❚❚' : '▶';
   dom.btnPlay.setAttribute('aria-label', s === 'playing' ? 'Jeda' : 'Putar');
   if(s === 'ended' && !hafalan.active) dom.nowSub.textContent = 'Selesai — tekan putar untuk mengulang';
@@ -1210,6 +1247,18 @@ dom.dockFollow.addEventListener('click', () => dock.setFollow(!dock.follow));
 dom.dockMode.addEventListener('click', () => cycleModes());
 
 /* panel hafalan */
+/* skin */
+if(dom.skinToggles){
+  dom.skinToggles.addEventListener('click', e => {
+    const b = e.target.closest('[data-skin]');
+    if(!b) return;
+    state.skin = b.dataset.skin;
+    persist();
+    applySkin();
+    toast('Skin: ' + (SKINS.find(s => s.id === state.skin) || SKINS[0]).label);
+  });
+}
+
 /* unduhan audio */
 dom.dlScope.addEventListener('click', () => {
   const urls = scopeAudioUrls();
@@ -1407,6 +1456,8 @@ async function init(){
       if(player.current) updateNowPlaying(player.current);
     });
   }
+
+  applySkin();
 
   // kondisi awal antrean (default: terlipat)
   setQueueOpen(state.queueOpen === true);

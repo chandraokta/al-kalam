@@ -58,6 +58,15 @@
         <select id="reciterSelect" class="select"></select>
       </div>
 
+      <div class="field">
+        <label>Skin tampilan</label>
+        <div class="modes skin-modes" id="skinToggles">
+          <button class="mode is-active" data-skin="classic" aria-pressed="true">Klasik</button>
+          <button class="mode" data-skin="vinyl" aria-pressed="false">Vinyl</button>
+          <button class="mode" data-skin="kaset" aria-pressed="false">Kaset</button>
+        </div>
+      </div>
+
       <div class="field dl-field">
         <label>Audio offline <span class="field-hint" id="dlStats">memeriksa…</span></label>
         <div class="dl-actions">
@@ -130,6 +139,22 @@
           <div class="cover-arabic" id="coverArabic">الفاتحة</div>
           <div class="cover-num" id="coverNum">1</div>
           <div class="cover-caption" id="coverCaption">Al-Fatihah</div>
+
+          <div class="vinyl" aria-hidden="true">
+            <div class="vinyl-disc">
+              <span class="vinyl-label" id="vinylLabel">الفاتحة</span>
+            </div>
+            <div class="vinyl-arm"></div>
+          </div>
+
+          <div class="cassette" aria-hidden="true">
+            <div class="cassette-body">
+              <div class="cassette-label" id="cassetteLabel">Al-Fatihah</div>
+              <div class="reel reel-left"><i></i></div>
+              <div class="reel reel-right"><i></i></div>
+              <div class="cassette-window"></div>
+            </div>
+          </div>
         </div>
 
         <div class="now">

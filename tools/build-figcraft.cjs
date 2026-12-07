@@ -474,6 +474,57 @@ function framePhone(doc, page, ox) {
   return f;
 }
 
+
+/* =========================================================
+   Frame 6 — Skin: vinyl & kaset
+   ========================================================= */
+function frameSkins(doc, page, ox) {
+  const W2 = 1000, H2 = 620;
+  const f = doc.frame(page, 'Skin · Vinyl & Kaset', ox, 0, W2, H2, C.bg);
+
+  doc.text(f, 'Judul', 'Skin tampilan', 40, 40, 26, C.ink, { weight: 'Bold', width: 400 });
+  doc.text(f, 'Sub', 'Dua contoh: piringan hitam berputar & kaset tape berputar', 40, 76, 13, C.muted2, { width: 620 });
+
+  /* --- kartu vinyl --- */
+  doc.rect(f, 'Kartu vinyl', 40, 120, 440, 440, hex('#0E0B07'), { radius: 24, stroke: hex('#3A2C16') });
+  doc.text(f, 'Vinyl label', 'VINYL', 64, 140, 11, hex('#E8B45A'), { weight: 'Bold', tracking: 14, width: 120 });
+
+  const cx = 260, cy = 350, R = 168;
+  doc.rect(f, 'Piringan', cx - R, cy - R, R * 2, R * 2, hex('#0B0B0B'), { radius: 999 });
+  for (let i = 1; i <= 7; i++) {
+    const r = R * (0.45 + i * 0.07);
+    doc.rect(f, 'Alur ' + i, cx - r, cy - r, r * 2, r * 2, hex(i % 2 ? '#111111' : '#0A0A0A'), { radius: 999 });
+  }
+  doc.rect(f, 'Label tengah', cx - 58, cy - 58, 116, 116, hex('#E8B45A'), { radius: 999 });
+  doc.text(f, 'Label arab', 'البقرة', cx - 34, cy - 22, 24, hex('#2A1B08'), { width: 70 });
+  doc.rect(f, 'Lubang', cx - 10, cy - 10, 20, 20, hex('#0A0A0A'), { radius: 999 });
+
+  doc.rect(f, 'Lengan', cx + 96, cy - 176, 150, 5, hex('#B9B9B9'), { radius: 3 });
+  doc.rect(f, 'Pivot', cx + 232, cy - 184, 20, 20, hex('#D8D8D8'), { radius: 999 });
+  doc.text(f, 'Vinyl caption', 'Berputar 6 detik/rotasi — berhenti saat jeda', 64, 520, 11.5, C.muted2, { width: 380 });
+
+  /* --- kartu kaset --- */
+  doc.rect(f, 'Kartu kaset', 520, 120, 440, 440, hex('#08110F'), { radius: 24, stroke: hex('#1E3A36') });
+  doc.text(f, 'Kaset label', 'KASET', 544, 140, 11, hex('#5FD0C6'), { weight: 'Bold', tracking: 14, width: 120 });
+
+  const kx = 560, ky = 200, kw = 360, kh = 250;
+  doc.rect(f, 'Badan kaset', kx, ky, kw, kh, hex('#22322F'), { radius: 18, stroke: hex('#3A5751') });
+  doc.rect(f, 'Label kaset', kx + 30, ky + 20, kw - 60, 58, hex('#F2E9D2'), { radius: 8 });
+  doc.text(f, 'Nama surah', 'Al-Baqarah', kx + 30, ky + 38, 14, hex('#3A2C16'), { weight: 'Bold', width: kw - 60 });
+  doc.rect(f, 'Jendela', kx + 34, ky + 118, kw - 68, 100, hex('#0A1211'), { radius: 12 });
+
+  const reelY = ky + 168;
+  [kx + 96, kx + kw - 96].forEach((x, i) => {
+    doc.rect(f, 'Reel ' + i, x - 34, reelY - 34, 68, 68, hex('#CBBFA6'), { radius: 999 });
+    doc.rect(f, 'Reel inti ' + i, x - 14, reelY - 14, 28, 28, hex('#1B2523'), { radius: 999 });
+    doc.rect(f, 'Spoke ' + i, x - 34, reelY - 3, 68, 6, hex('#8E7F63'));
+  });
+  doc.rect(f, 'Pita', kx + 130, reelY - 3, kw - 260, 7, hex('#6B5233'), { radius: 3 });
+  doc.text(f, 'Kaset caption', 'Gulungan berputar 2,6 detik/rotasi, arah berlawanan', 544, 520, 11.5, C.muted2, { width: 400 });
+
+  return f;
+}
+
 /* ========================================================= */
 function main() {
   const doc = new Doc('Al-Kalam Player');
@@ -483,6 +534,7 @@ function main() {
   framePlayer(doc, page, 3000, { name: 'Pemutar · Arti perkata', mode: 'perkata' });
   frameHafalan(doc, page, 4500);
   framePhone(doc, page, 6000);
+  frameSkins(doc, page, 7500);
 
   const outDir = path.resolve(__dirname, '..', 'dist');
   fs.mkdirSync(outDir, { recursive: true });
