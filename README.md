@@ -2,6 +2,12 @@
 
 > **Memorize the Qur'an without memorizing — just follow along.**
 
+### [⬇️ Unduh APK Android (versi terbaru)](https://github.com/chandraokta/al-kalam/releases/latest)
+
+Aplikasi siap pasang, tanpa Play Store. Aset dibundel di dalam APK; audio diunduh
+per ayat dan disimpan untuk pemakaian offline.
+[Riwayat versi](https://github.com/chandraokta/al-kalam/releases) · [Cara memasang](#cara-pasang-di-hp)
+
 Pemutar murattal Qur'an berbasis web (PWA) berbentuk **MP3 player**: panel *now playing*
 dengan cover, transport lengkap, dan **antrean** ayat di samping — plus mode **lirik layar
 penuh** ala MiniLyrics. Ayat berperan sebagai "track", surah/juz/halaman sebagai konteks
@@ -330,12 +336,11 @@ Di layar ≤760px tata letaknya berubah:
   tepat di atasnya dengan lebar penuh dan tinggi maksimum 30vh.
 - Antrean berupa kartu membulat (aktif bergradien hijau), bukan daftar bergaris.
 - **Bar pemutar mengapung** (radius 22px, gradien, bayangan) dengan tombol bundar.
-- FigCraft menyertakan frame **Ponsel · Pemutar** (390×844) di \dist/frame-5.png\.
+- FigCraft menyertakan frame **Ponsel · Pemutar** (390×844) di `dist/frame-5.png`.
 
 Diuji otomatis pada **390×844**: tanpa geser samping (`overflowX = 0`), tombol
 putar dan Menghafal terlihat, laci terbuka/tertutup benar.
 
-## Sinkronisasi kata (timing QUL)
 ## Info perulangan & estimasi waktu
 
 Di atas antrean ada panel kecil yang selalu menjelaskan **apa yang akan diulang
@@ -365,29 +370,45 @@ berukuran besar (54–128px), kata aktif menyala emas, ayat sebelum/sesudah lebi
 redup, terjemahan/transliterasi mengikuti pilihan mode teks. Kontrol diringkas:
 `Aa` (ukuran/tebal/warna), mode teks, dan Tutup.
 
-## Sinkronisasi kata (timing QUL)
-## APK Android (lokal di HP)
+## APK Android
 
-APK dibangun tanpa Gradle, memakai `aapt2` + `d8` + `apksigner` dari Android SDK.
+**[⬇️ Unduh APK terbaru](https://github.com/chandraokta/al-kalam/releases/latest)** ·
+[riwayat versi](https://github.com/chandraokta/al-kalam/releases)
+
+APK dibangun **tanpa Gradle**, memakai `aapt2` + `d8` + `apksigner` dari Android SDK.
 Seluruh aset web (html/css/js/ikon) **dibundel di dalam APK** (`assets/www`), jadi
-aplikasi bisa dibuka tanpa internet. Data ayat & audio tetap diambil dari jaringan
-saat tersedia (dan di-cache di perangkat setelah dibaca).
+aplikasi terbuka tanpa internet; data ayat & audio diambil dari jaringan saat
+dipakai lalu disimpan di perangkat.
 
-- Berkas: `dist/al-kalam.apk` (±0,2 MB), package `com.chandraokta.alkalam`, minSdk 24
-- Build ulang: `pwsh -File android/build.ps1` — aset dimasukkan lewat 7-Zip karena
-  `aapt2 -A` di Windows menulis separator backslash sehingga aset tak terbaca
-  `AssetManager`; skrip memverifikasi nama entri sebelum signing
-- Keystore: `android/alkalam.keystore` (lokal, tidak masuk repo; simpan untuk update)
+| | |
+|---|---|
+| Versi terpasang di repo | **1.1.4** (versionCode 15) |
+| Package | `com.chandraokta.alkalam` |
+| minSdk / targetSdk | 24 / 35 |
+| Ukuran APK | ±0,2 MB |
+| Unduhan | [Releases](https://github.com/chandraokta/al-kalam/releases/latest) — aset `al-kalam-<versi>.apk` |
 
-Cara pasang di HP:
+### Cara pasang di HP
 
-1. Unduh APK dari komputer ini: buka `dist/al-kalam.apk` lewat tautan unduhan
-   (server lokal: `http://<IP-komputer>:8787/dist/al-kalam.apk`).
-2. Buka berkasnya → izinkan "Instal aplikasi tak dikenal" untuk Chrome/Files.
-3. Jika Play Protect menampilkan peringatan, pilih **Tetap instal** (APK ditandatangani
-   sendiri, bukan dari Play Store).
+1. Buka tautan **[Releases](https://github.com/chandraokta/al-kalam/releases/latest)**
+   di HP, pilih aset `al-kalam-1.1.4.apk`.
+2. Buka berkasnya → izinkan **"Instal aplikasi tak dikenal"** untuk Chrome/Files.
+3. Jika Play Protect menampilkan peringatan, pilih **Tetap instal**
+   (APK ditandatangani sendiri, bukan dari Play Store).
 
-## Sinkronisasi kata (timing QUL)
+### Membangun & merilis ulang
+
+```bash
+pwsh -File android/build.ps1        # bangun dist/al-kalam.apk
+pwsh -File tools/publish-release.ps1  # buat Release GitHub + lampirkan APK
+```
+
+- Aset dimasukkan lewat 7-Zip karena `aapt2 -A` di Windows menulis separator
+  backslash sehingga aset tak terbaca `AssetManager`; skrip build memverifikasi
+  nama entri sebelum signing.
+- Keystore: `android/alkalam.keystore` (lokal, tidak masuk repo; simpan agar
+  versi baru bisa menimpa versi lama).
+
 ## Penyimpanan otomatis (offline)
 
 Setiap kali sebuah halaman/juz diputar, data dan audionya langsung disimpan di
@@ -396,7 +417,7 @@ perangkat — pembukaan berikutnya tidak perlu internet lagi.
 | Data | Tempat | Masa simpan |
 |---|---|---|
 | Teks ayat, terjemahan, transliterasi, arti perkata, timing kata | `localStorage` | **tidak kedaluwarsa** (versi cache `alkalam:v3`) |
-| Berkas audio (file surah QDC / per ayat) | **IndexedDB** `alkalam-media` | sampai batas 1 GB, berkas terlama dibuang otomatis |
+| Berkas audio **per ayat** | **IndexedDB** `alkalam-media` | sampai batas 2 GB, berkas terlama dibuang otomatis |
 
 Cara kerja:
 
@@ -404,14 +425,13 @@ Cara kerja:
    ke IndexedDB; muncul notifikasi *"Audio tersimpan di perangkat"*.
 2. Pada pemutaran berikutnya `player` melihat cache lebih dulu dan memakai object
    URL (`blob:`) — tidak ada permintaan jaringan.
-3. Bila batas 1 GB terlampaui, berkas dengan waktu simpan paling lama dihapus
+3. Bila batas 2 GB terlampaui, berkas dengan waktu simpan paling lama dihapus
    (menyisakan 80% anggaran). Satu berkas dibatasi 200 MB.
 4. Cache teks memakai kuota `localStorage`; bila penuh, sepertiga entri terlama
    dibuang, bukan semuanya.
-5. Pemeriksaan otomatis: setelah memutar surah 1 lalu mematikan jaringan dan
+5. Pemeriksaan otomatis: setelah memutar satu halaman lalu mematikan jaringan dan
    memuat ulang, antrean tetap tampil dan audio berbunyi dari `blob:`.
 
-## APK Android (lokal di HP)
 ### Aturan unduhan audio
 
 | Cakupan | Perilaku unduhan |
@@ -425,10 +445,9 @@ Panel **AUDIO OFFLINE** di sidebar menampilkan jumlah ayat dan ukuran yang sudah
 tersimpan, tombol *Unduh cakupan ini*, *Seluruh Qur'an*, bilah progres, dan status
 unduhan. Anggaran penyimpanan 2 GB dengan pembersihan berkas terlama.
 
-## APK Android (lokal di HP)
 ## Skin tampilan
 
-Tersedia pilihan skin di sidebar ( **Skin tampilan**: Klasik · Vinyl · Kaset** ),
+Tersedia pilihan skin di sidebar (**Skin tampilan**: Klasik · Vinyl · Kaset),
 tersimpan di pengaturan dan bisa ditambah lewat CSS.
 
 | Skin | Ciri |
@@ -443,4 +462,3 @@ sehingga benar-benar berhenti saat jeda.
 
 Desain FigCraft menyertakan frame **Skin · Vinyl & Kaset** (`dist/frame-6.png`).
 
-## Penyimpanan otomatis (offline)
