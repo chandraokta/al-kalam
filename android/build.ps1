@@ -49,7 +49,7 @@ if ($LASTEXITCODE -ne 0) { throw "aapt2 compile gagal" }
     --manifest (Join-Path $proj "AndroidManifest.xml") `
     -R (Join-Path $build "res.zip") `
     --min-sdk-version 24 --target-sdk-version 35 `
-    --version-code 15 --version-name "1.1.4" `
+    --version-code 16 --version-name "1.1.5" `
     --auto-add-overlay
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link gagal" }
 
@@ -113,6 +113,8 @@ if (-not (Test-Path $ks)) {
 Write-Host "== tanda tangan =="
 $outApk = Join-Path $dist "al-kalam.apk"
 & (Join-Path $bt "apksigner.bat") sign --ks $ks --ks-pass pass:android --key-pass pass:android `
+    --ks-key-alias alkalam --min-sdk-version 24 `
+    --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true `
     --out $outApk $aligned
 if ($LASTEXITCODE -ne 0) { throw "apksigner gagal" }
 

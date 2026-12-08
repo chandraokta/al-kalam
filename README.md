@@ -382,7 +382,7 @@ dipakai lalu disimpan di perangkat.
 
 | | |
 |---|---|
-| Versi terpasang di repo | **1.1.4** (versionCode 15) |
+| Versi terpasang di repo | **1.1.5** (versionCode 16) |
 | Package | `com.chandraokta.alkalam` |
 | minSdk / targetSdk | 24 / 35 |
 | Ukuran APK | ±0,2 MB |
@@ -391,11 +391,27 @@ dipakai lalu disimpan di perangkat.
 ### Cara pasang di HP
 
 1. Buka tautan **[Releases](https://github.com/chandraokta/al-kalam/releases/latest)**
-   di HP, pilih aset `al-kalam-1.1.4.apk`.
+   di HP, pilih aset `al-kalam-1.1.5.apk`.
 2. Buka berkasnya → izinkan **"Instal aplikasi tak dikenal"** untuk Chrome/Files.
 3. Jika Play Protect menampilkan peringatan, pilih **Tetap instal**
    (APK ditandatangani sendiri, bukan dari Play Store).
 
+### Jika APK gagal dipasang ("Aplikasi tidak diinstal")
+
+Pesan ini hampir selalu berasal dari perangkat, bukan dari berkasnya. Urutan
+pemeriksaan:
+
+1. **Hapus aplikasi lama dulu** — bila versi sebelumnya ditandatangani dengan kunci
+   berbeda, Android menolak menimpa. Setelan → Aplikasi → Al-Kalam → *Copot pemasangan*.
+2. **Izinkan sumber tak dikenal** untuk aplikasi yang membuka APK (Chrome/Files):
+   Setelan → Aplikasi → Akses khusus → Instal aplikasi tak dikenal.
+3. **Play Protect**: pada dialog peringatan pilih *Detail* → *Tetap instal*; bila
+   masih diblokir, buka Play Store → profil → Play Protect → setelan → matikan
+   *Pindai aplikasi* sementara. Di Samsung, matikan juga **Auto Blocker**.
+4. **Pastikan unduhan utuh**: ukuran ±0,2 MB (207.237 byte). Bila ragu, unduh dari
+   server lokal di jaringan yang sama (`http://<IP-komputer>:8787/dist/al-kalam.apk`)
+   atau pasang lewat kabel:
+   `adb install -r al-kalam-1.1.5.apk`.
 ### Membangun & merilis ulang
 
 ```bash
