@@ -1693,3 +1693,9 @@ body.skin-kaset .reel{position:absolute;z-index:3;top:58%}
   .right-col{overflow-y:auto}
   .lyric-panel{flex:1 1 0}
 }
+
+/* brand: aksara Arab + hook */
+.brand-ar{
+  font-family:var(--arabic);font-size:13px;color:var(--gold);
+  margin-left:5px;opacity:.9;font-weight:400;
+}
