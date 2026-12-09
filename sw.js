@@ -1,6 +1,6 @@
 /* Service worker Al-Kalam — cache shell agar bisa dibuka offline.
    Data Qur'an tetap dari jaringan (dan cache localStorage aplikasi). */
-const CACHE = 'alkalam-v38';
+const CACHE = 'alkalam-v39';
 const SHELL = [
   './',
   './index.html',
@@ -40,12 +40,30 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return; // API & audio: langsung ke jaringan
 
+  const shell = req.mode === 'navigate' || /\.(?:js|css|html|webmanifest)$/.test(url.pathname);
+
+  // Shell (HTML/JS/CSS): network-first -> versi baru selalu dipakai saat online,
+  // cache hanya dipakai bila jaringan gagal (mode offline).
+  if(shell){
+    e.respondWith(
+      fetch(req).then(res => {
+        if(res && res.ok){
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // Aset statis lain (ikon): cache-first, perbarui di latar.
   e.respondWith(
     caches.match(req).then(hit => {
       const net = fetch(req).then(res => {
-        if (res && res.ok) {
+        if(res && res.ok){
           const copy = res.clone();
-          caches.open(CACHE).then(c => c.put(req, copy));
+          caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
         }
         return res;
       }).catch(() => hit);
