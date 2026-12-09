@@ -67,6 +67,14 @@
         </div>
       </div>
 
+      <div class="field">
+        <label>Metode hafalan <span class="field-hint">terpisah</span></label>
+        <div class="modes" id="methodSwitch">
+          <button class="mode is-active" data-method="kitab" aria-pressed="true">Kitab 20×</button>
+          <button class="mode" data-method="agenda" aria-pressed="false">Agenda 3 waktu</button>
+        </div>
+      </div>
+
       <div class="field dl-field">
         <label>Audio offline <span class="field-hint" id="dlStats">memeriksa…</span></label>
         <div class="dl-actions">
@@ -182,6 +190,20 @@
         </section>
 
         <div class="queue is-collapsed" id="queueBox">
+          <div class="q-haf q-agenda" id="qAgenda" hidden>
+            <div class="qh-head">
+              <span class="qh-kicker">Agenda 3 waktu</span>
+              <span class="qh-status" id="agStatus">—</span>
+            </div>
+            <div class="qh-plan" id="agPlan">—</div>
+            <div class="ag-bar"><div id="agFill"></div></div>
+            <div class="qh-actions" id="agActions">
+              <button class="qh-btn" id="agRun">Mulai sesi</button>
+              <button class="qh-btn" id="agFinish">Selesai sesi</button>
+              <button class="qh-btn qh-btn-quiet" id="agClear">Tutup</button>
+            </div>
+          </div>
+
           <div class="q-haf" id="qHaf" hidden>
             <div class="qh-head">
               <span class="qh-kicker">Perulangan</span>
@@ -342,6 +364,48 @@
     <footer class="sheet-foot">
       <button class="haf-btn haf-btn-quiet" id="hafResume" hidden>Lanjutkan sesi</button>
       <button class="btn-primary" id="hafStart">Mulai hafalan</button>
+    </footer>
+  </div>
+</div>
+
+<div class="sheet" id="agendaSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="agTitle">
+    <header class="sheet-head">
+      <div>
+        <div class="sheet-kicker">Metode hafalan</div>
+        <h2 id="agTitle">Agenda 3 waktu</h2>
+      </div>
+      <button class="ghost" id="agClose" title="Tutup">✕</button>
+    </header>
+
+    <div class="haf-target" id="agTarget">—</div>
+    <p class="haf-note" id="agNote">Target dibagi ke tiga sesi: sebelum tidur, setelah Subuh, dan setelah Ashar. Sesi ketiga adalah final.</p>
+
+    <div class="haf-settings">
+      <label class="haf-field">Mulai dari
+        <select id="agStartFrom" class="select"></select>
+      </label>
+      <label class="haf-field">Ulangan per ayat
+        <select id="agRepeat" class="select"></select>
+      </label>
+    </div>
+
+    <div class="haf-settings ag-durations">
+      <label class="haf-field">Malam (menit)<select id="agDurMalam" class="select"></select></label>
+      <label class="haf-field">Subuh (menit)<select id="agDurSubuh" class="select"></select></label>
+      <label class="haf-field">Ashar (menit)<select id="agDurAshar" class="select"></select></label>
+    </div>
+
+    <div class="haf-preview">
+      <div class="haf-steps-head">
+        <span id="agSummary">—</span>
+        <span id="agFinal">—</span>
+      </div>
+      <ol class="ag-list" id="agSessions"></ol>
+    </div>
+
+    <footer class="sheet-foot">
+      <button class="btn-primary" id="agMake">Buat agenda</button>
     </footer>
   </div>
 </div>

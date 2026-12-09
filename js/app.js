@@ -14,6 +14,7 @@ import { LyricDock } from './lyricdock.js';
 import { LyricPanel } from './lyricpanel.js';
 import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js';
 import { Downloader } from './downloader.js';
+import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, AGENDA_REPEATS, agendaSummary } from './agenda.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
   buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration,
@@ -83,6 +84,26 @@ const dom = {
   vinylLabel: $('#vinylLabel'),
   cassetteLabel: $('#cassetteLabel'),
   dlScope: $('#dlScope'),
+  methodSwitch: $('#methodSwitch'),
+  qAgenda: $('#qAgenda'),
+  agStatus: $('#agStatus'),
+  agPlan: $('#agPlan'),
+  agFill: $('#agFill'),
+  agRun: $('#agRun'),
+  agFinish: $('#agFinish'),
+  agClear: $('#agClear'),
+  agendaSheet: $('#agendaSheet'),
+  agClose: $('#agClose'),
+  agTarget: $('#agTarget'),
+  agStartFrom: $('#agStartFrom'),
+  agRepeat: $('#agRepeat'),
+  agDurMalam: $('#agDurMalam'),
+  agDurSubuh: $('#agDurSubuh'),
+  agDurAshar: $('#agDurAshar'),
+  agSummary: $('#agSummary'),
+  agFinal: $('#agFinal'),
+  agSessions: $('#agSessions'),
+  agMake: $('#agMake'),
   dlAll: $('#dlAll'),
   dlStats: $('#dlStats'),
   dlBar: $('#dlBar'),
@@ -284,6 +305,113 @@ function paintSkinLabels(){
 
 /* ---------------------- unduhan audio offline ---------------------- */
 const dl = new Downloader({ onUpdate: (snap, finished) => paintDownload(snap, finished) });
+
+/* ---------------------- metode 2: agenda 3 waktu ---------------------- */
+const agenda = new AgendaRunner(player, { onChange: snap => renderAgenda(snap) });
+
+const fmtClock = sec => {
+  const s = Math.max(0, Math.round(sec));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+};
+
+function renderAgenda(snap){
+  if(!dom.qAgenda) return;
+  const on = !!(snap && snap.hasPlan);
+  dom.qAgenda.hidden = !on;
+  if(!on) return;
+  if(dom.qHaf) dom.qHaf.hidden = true;   // kartu metode lain disembunyikan
+
+  const s = snap.session;
+  dom.agStatus.textContent = snap.finished ? 'selesai' : `sesi ${snap.current + 1}/${snap.total}`;
+  if(s){
+    const durasi = s.min === s.max ? `${s.max} menit` : `${s.min}–${s.max} menit`;
+    const rentang = !s.fromKey ? '—' : (s.fromKey === s.toKey ? s.fromKey : `${s.fromKey}–${s.toKey}`);
+    dom.agPlan.textContent = `${s.label} · ${durasi} · ${s.count} ayat (${rentang})` +
+      (s.final ? ' · FINAL' : '') +
+      (snap.running ? ` · sisa ${fmtClock(snap.remaining)}` : '');
+    dom.agFill.style.width = `${snap.budget ? Math.min(100, (snap.elapsed / snap.budget) * 100) : 0}%`;
+  }
+  dom.agRun.textContent = snap.running ? 'Jeda' : (snap.finished ? 'Selesai' : 'Mulai sesi');
+  dom.agRun.disabled = snap.finished;
+  dom.agFinish.disabled = snap.finished;
+}
+
+function fillAgendaSelects(){
+  if(dom.agStartFrom.options.length) return;
+  AGENDA_SESSIONS.forEach(s => {
+    const o = document.createElement('option');
+    o.value = s.id;
+    o.textContent = s.label;
+    dom.agStartFrom.append(o);
+  });
+  AGENDA_REPEATS.forEach(n => {
+    const o = document.createElement('option');
+    o.value = String(n);
+    o.textContent = `${n}×`;
+    dom.agRepeat.append(o);
+  });
+  dom.agRepeat.value = '10';
+  [dom.agDurMalam, dom.agDurSubuh, dom.agDurAshar].forEach(sel => {
+    DURATION_OPTIONS.forEach(d => {
+      const o = document.createElement('option');
+      o.value = d;
+      o.textContent = d.includes('-') ? `${d.replace('-', '–')} menit` : `${d} menit`;
+      sel.append(o);
+    });
+    sel.value = '20';
+  });
+}
+
+function readAgendaConfig(){
+  return {
+    start: dom.agStartFrom.value || 'malam',
+    repeat: Number(dom.agRepeat.value) || 10,
+    durations: {
+      malam: dom.agDurMalam.value,
+      subuh: dom.agDurSubuh.value,
+      ashar: dom.agDurAshar.value,
+    },
+  };
+}
+
+function paintAgendaPreview(){
+  const verses = state.verses || [];
+  const plan = buildAgenda(verses, readAgendaConfig());
+  dom.agSummary.textContent = agendaSummary(plan);
+  dom.agFinal.textContent = `final ${plan.sessions[plan.sessions.length - 1].label}`;
+  dom.agSessions.textContent = '';
+  plan.sessions.forEach((s, i) => {
+    const li = document.createElement('li');
+    const durasi = s.min === s.max ? `${s.max} menit` : `${s.min}–${s.max} menit`;
+    li.innerHTML = `<b>${i + 1}. ${s.label}</b><span>${durasi} · ${s.count} ayat${s.final ? ' · final' : ''}</span>`;
+    dom.agSessions.append(li);
+  });
+  return plan;
+}
+
+function openAgendaSheet(){
+  if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
+  fillAgendaSelects();
+  dom.agTarget.textContent = `${scopeLabel()} · ${(state.verses || []).length} ayat`;
+  paintAgendaPreview();
+  dom.agendaSheet.hidden = false;
+  switchMethodUI('agenda');
+}
+
+function closeAgendaSheet(){
+  dom.agendaSheet.hidden = true;
+  switchMethodUI(agenda.plan ? 'agenda' : 'kitab');
+}
+
+function switchMethodUI(id){
+  if(!dom.methodSwitch) return;
+  dom.methodSwitch.querySelectorAll('[data-method]').forEach(b => {
+    const on = b.dataset.method === id;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
 
 function scopeAudioUrls(){
   return (state.verses || []).map(v => audioUrlFor(v, state.reciter));
@@ -883,6 +1011,7 @@ function renderHafalan(snap){
   }
 
   renderQueueHaf();
+  if(snap.active && dom.qAgenda) dom.qAgenda.hidden = true;
 
   // panel hanya untuk menyusun program; saat berjalan ia tidak dibuka
   dom.hafPreview.hidden = snap.active;
@@ -895,6 +1024,11 @@ function renderHafalan(snap){
 }
 
 function openHafalan(){
+  if(agenda.active){
+    toast('Agenda 3 waktu sedang berjalan — selesaikan atau tutup dulu.');
+    if(dom.qAgenda){ dom.qAgenda.classList.add('is-flash'); setTimeout(() => dom.qAgenda.classList.remove('is-flash'), 1200); }
+    return;
+  }
   if(hafalan.active){
     toast('Hafalan berjalan — kontrol ada di kartu Perulangan.');
     if(dom.qHaf){
@@ -1334,7 +1468,55 @@ dom.exitStay.addEventListener('click', () => settleExit(false));
 dom.exitLeave.addEventListener('click', () => settleExit(true));
 dom.exitSheet.addEventListener('click', e => { if(e.target === dom.exitSheet) settleExit(false); });
 
-dom.btnHafalan.addEventListener('click', openHafalan);
+dom.btnHafalan.addEventListener('click', () => {
+  if(agenda.active){ openAgendaSheet(); return; }
+  openHafalan();
+});
+
+if(dom.methodSwitch){
+  dom.methodSwitch.addEventListener('click', e => {
+    const b = e.target.closest('[data-method]');
+    if(!b) return;
+    if(b.dataset.method === 'agenda') openAgendaSheet();
+    else { switchMethodUI('kitab'); openHafalan(); }
+  });
+}
+
+if(dom.agendaSheet){
+  dom.agClose.addEventListener('click', closeAgendaSheet);
+  [dom.agStartFrom, dom.agRepeat, dom.agDurMalam, dom.agDurSubuh, dom.agDurAshar]
+    .forEach(el => el.addEventListener('change', paintAgendaPreview));
+
+  dom.agMake.addEventListener('click', () => {
+    if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
+    const verses = state.verses || [];
+    if(!verses.length){ toast('Cakupan belum siap.'); return; }
+    const plan = buildAgenda(verses, readAgendaConfig());
+    agenda.setPlan(plan);
+    closeAgendaSheet();
+    toast(`Agenda dibuat: 3 sesi, final ${plan.sessions[2].label}.`);
+  });
+
+  dom.agRun.addEventListener('click', () => {
+    if(!agenda.plan){ openAgendaSheet(); return; }
+    if(agenda.running){ agenda.pause(); return; }
+    if(agenda.finished){ toast('Agenda hari ini sudah selesai.'); return; }
+    agenda.resume();
+  });
+
+  dom.agFinish.addEventListener('click', () => {
+    if(!agenda.plan) return;
+    agenda.finishSession();
+    toast(agenda.finished ? 'Agenda hari ini tuntas.' : 'Sesi ditandai selesai.');
+  });
+
+  dom.agClear.addEventListener('click', () => {
+    agenda.clear();
+    switchMethodUI('kitab');
+    toast('Agenda ditutup.');
+  });
+}
+
 dom.hafChip.addEventListener('click', openHafalan);
 dom.hafClose.addEventListener('click', closeHafalan);
 dom.hafSheet.addEventListener('click', e => { if(e.target === dom.hafSheet) closeHafalan(); });
@@ -1451,6 +1633,7 @@ async function init(){
   }
 
   applySkin();
+  renderAgenda(agenda.snapshot());
 
   // kondisi awal antrean (default: terlipat)
   setQueueOpen(state.queueOpen === true);
@@ -1512,5 +1695,6 @@ window.__alkalam = {
   player, state, lyric, dock, panel, setScope, toggleMode, cycleModes, loadUnit, hafalan,
   media: { audioStats, hasAudio, clearAudio },
   download: { dl, scopeAudioUrls, autoDownloadScope },
+  agenda: { runner: agenda, buildAgenda, agendaSummary, openSheet: openAgendaSheet },
   hafalanApi: { buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration, openHafalan },
 };

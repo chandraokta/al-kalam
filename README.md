@@ -42,7 +42,7 @@ aplikasi: [docs/METODE-HAFALAN.md](docs/METODE-HAFALAN.md)**
 
 ## Status
 
-Berjalan dan teruji: **76/76** pemeriksaan fungsional lulus lewat Chrome DevTools
+Berjalan dan teruji: **82/82** pemeriksaan fungsional lulus lewat Chrome DevTools
 Protocol (`node tools/cdp-test.cjs`).
 
 ## Menjalankan
@@ -179,6 +179,22 @@ jadi ayat tetap terbaca tanpa menutupi tombol pemutar, antrean, atau sidebar.
   lagi otomatis sampai dibuka manual).
 
 ## Metode hafalan
+
+Dua metode tersedia dan **dipisahkan** — hanya satu yang berjalan pada satu waktu:
+
+| Metode | Cara kerja | Cocok untuk |
+|---|---|---|
+| **Kitab 20×** | langkah ayat → gabungan → seluruh halaman, 20× per langkah (kitab *أسهل طريقة*) | menghafal halaman baru dalam satu duduk |
+| **Agenda 3 waktu** | target dibagi ke sesi *sebelum tidur → Subuh → Ashar*, tiap sesi punya jatah menit (15–60, bisa rentang) | menyicil hafalan sepanjang hari |
+
+Pemilih metode ada di sidebar (**Metode hafalan**); masing-masing membuka panel
+sendiri. Panel metode lain tidak dirender, dan kartu metode yang tidak aktif
+disembunyikan — jadi tombol tidak bertumpuk.
+
+Keduanya hanya berbagi pemutar audio; mesin dan penyimpanannya terpisah
+(`js/hafalan.js` + `alkalam:hafalan:v1`, `js/agenda.js` + `alkalam:agenda:v1`).
+
+📖 Detail metode agenda: [docs/METODE-AGENDA.md](docs/METODE-AGENDA.md)
 
 Pada mode **per ayat**, tombol *Hafal Ayat Ini* hanya mengulang **ayat yang sedang
 aktif** (satu langkah), bukan seluruh jendela 20 ayat di antrean. Pada cakupan
@@ -383,7 +399,7 @@ dipakai lalu disimpan di perangkat.
 
 | | |
 |---|---|
-| Versi terpasang di repo | **1.1.6** (versionCode 17) |
+| Versi terpasang di repo | **1.2.0** (versionCode 18) |
 | Package | `com.chandraokta.alkalam` |
 | minSdk / targetSdk | 24 / 35 |
 | Ukuran APK | ±0,2 MB |
@@ -392,7 +408,7 @@ dipakai lalu disimpan di perangkat.
 ### Cara pasang di HP
 
 1. Buka tautan **[Releases](https://github.com/chandraokta/al-kalam/releases/latest)**
-   di HP, pilih aset `al-kalam-1.1.6.apk`.
+   di HP, pilih aset `al-kalam-1.2.0.apk`.
 2. Buka berkasnya → izinkan **"Instal aplikasi tak dikenal"** untuk Chrome/Files.
 3. Jika Play Protect menampilkan peringatan, pilih **Tetap instal**
    (APK ditandatangani sendiri, bukan dari Play Store).
@@ -412,7 +428,7 @@ pemeriksaan:
 4. **Pastikan unduhan utuh**: ukuran ±0,2 MB (207.237 byte). Bila ragu, unduh dari
    server lokal di jaringan yang sama (`http://<IP-komputer>:8787/dist/al-kalam.apk`)
    atau pasang lewat kabel:
-   `adb install -r al-kalam-1.1.6.apk`.
+   `adb install -r al-kalam-1.2.0.apk`.
 ### Membangun & merilis ulang
 
 ```bash
