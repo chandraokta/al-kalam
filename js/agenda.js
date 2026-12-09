@@ -242,6 +242,12 @@ export class AgendaRunner {
     const now = this.player.queue.map(v => v.key).join(',');
     if(want !== now) this.player.load(this.session.verses.slice(), 0, { autoplay: true });
     else this.player.play();
+
+    // jaring pengaman: bila autoplay ditolak, coba sekali lagi setelah sumber siap
+    setTimeout(() => {
+      if(this.running && this.player.state !== 'playing') this.player.play();
+    }, 800);
+
     this._startTimer();
     this._emit();
   }

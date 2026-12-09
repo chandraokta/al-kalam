@@ -14,6 +14,8 @@ import { LyricDock } from './lyricdock.js';
 import { LyricPanel } from './lyricpanel.js';
 import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js';
 import { Downloader } from './downloader.js';
+
+const BUILD = '1.2.1';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, AGENDA_REPEATS, agendaSummary } from './agenda.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
@@ -84,6 +86,7 @@ const dom = {
   vinylLabel: $('#vinylLabel'),
   cassetteLabel: $('#cassetteLabel'),
   dlScope: $('#dlScope'),
+  buildTag: $('#buildTag'),
   methodSwitch: $('#methodSwitch'),
   qAgenda: $('#qAgenda'),
   agStatus: $('#agStatus'),
@@ -1633,6 +1636,7 @@ async function init(){
   }
 
   applySkin();
+  if(dom.buildTag) dom.buildTag.textContent = 'v' + BUILD;
   renderAgenda(agenda.snapshot());
 
   // kondisi awal antrean (default: terlipat)
@@ -1687,6 +1691,13 @@ init();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch(() => { /* opsional */ });
+
+    // shell baru sudah aktif -> muat ulang sekali agar JS baru dipakai
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if(sessionStorage.getItem('alkalam:sw-reload')) return;
+      sessionStorage.setItem('alkalam:sw-reload', '1');
+      location.reload();
+    });
   });
 }
 

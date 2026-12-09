@@ -83,12 +83,12 @@ export class Player {
   }
 
   /* ------------------------- antrean ------------------------- */
-  load(queue, startIndex = 0, { autoplay = false } = {}){
+  async load(queue, startIndex = 0, { autoplay = false } = {}){
     this.queue = Array.isArray(queue) ? queue.slice() : [];
     this.index = Math.max(0, Math.min(startIndex, this.queue.length - 1));
     this._played = 0;
     this._resetAb();
-    this._syncSource();
+    await this._syncSource();           // tunggu src benar-benar terpasang
     this._emit('queue', { queue: this.queue, index: this.index });
     this._emit('verse', this.current);
     if(autoplay) this.play(); else this._setState('paused');
@@ -178,6 +178,7 @@ export class Player {
   /* ------------------------ transport ------------------------ */
   async play(){
     if(!this.current) return;
+    if(!this.audio.src) await this._syncSource();
     try{
       await this.audio.play();
       this._setState('playing');

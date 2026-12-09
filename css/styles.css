@@ -1721,3 +1721,10 @@ body.skin-kaset .reel{position:absolute;z-index:3;top:58%}
 
 /* kartu metode mengikuti atribut hidden */
 .q-haf[hidden]{display:none !important}
+
+
+/* penanda versi di kaki sidebar */
+.build-tag{
+  margin-top:6px;font-size:10px;letter-spacing:.06em;color:var(--muted2);
+  opacity:.55;text-align:center;font-variant-numeric:tabular-nums;
+}
