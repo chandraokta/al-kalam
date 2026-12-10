@@ -15,7 +15,7 @@ import { LyricPanel } from './lyricpanel.js';
 import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js';
 import { Downloader } from './downloader.js';
 
-const BUILD = '1.3.2';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.3.3';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, agendaSummary } from './agenda.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
@@ -107,6 +107,7 @@ const dom = {
   agFinal: $('#agFinal'),
   agSessions: $('#agSessions'),
   agMake: $('#agMake'),
+  agMakeStart: $('#agMakeStart'),
   dlAll: $('#dlAll'),
   dlStats: $('#dlStats'),
   dlBar: $('#dlBar'),
@@ -390,6 +391,15 @@ function paintAgendaPreview(){
   return plan;
 }
 
+function focusAgendaCard(){
+  if(!dom.qAgenda) return;
+  dom.qAgenda.classList.add('is-flash');
+  setTimeout(() => dom.qAgenda.classList.remove('is-flash'), 1600);
+  const col = dom.qAgenda.closest('.right-col') || dom.qAgenda.parentElement;
+  if(col && col.scrollHeight > col.clientHeight + 4){
+    col.scrollTop = Math.max(0, dom.qAgenda.offsetTop - 12);
+  }
+}
 function openAgendaSheet(){
   if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
   fillAgendaSelects();
@@ -1494,8 +1504,23 @@ if(dom.agendaSheet){
     const plan = buildAgenda(verses, readAgendaConfig());
     agenda.setPlan(plan);
     closeAgendaSheet();
-    toast(`Agenda dibuat: 3 sesi, final ${plan.sessions[2].label}.`);
+    focusAgendaCard();
+    toast('Agenda siap. Tekan «Mulai sesi» di kartu Agenda 3 waktu, atau pakai «Buat & mulai» untuk langsung jalan.', 5200);
   });
+
+  if(dom.agMakeStart){
+    dom.agMakeStart.addEventListener('click', () => {
+      if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
+      const verses = state.verses || [];
+      if(!verses.length){ toast('Cakupan belum siap.'); return; }
+      const plan = buildAgenda(verses, readAgendaConfig());
+      agenda.setPlan(plan);
+      closeAgendaSheet();
+      agenda.start();
+      focusAgendaCard();
+      toast('Sesi 1 dimulai: ' + plan.sessions[0].label + ' · ' + plan.sessions[0].passes + ' putaran.', 5200);
+    });
+  }
 
   dom.agRun.addEventListener('click', () => {
     if(!agenda.plan){ openAgendaSheet(); return; }
