@@ -15,7 +15,7 @@ import { LyricPanel } from './lyricpanel.js';
 import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js';
 import { Downloader } from './downloader.js';
 
-const BUILD = '1.3.1';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.3.2';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, agendaSummary } from './agenda.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
@@ -319,7 +319,7 @@ const fmtClock = sec => {
 
 function renderAgenda(snap){
   if(!dom.qAgenda) return;
-  const on = !!(snap && snap.hasPlan);
+  const on = !!(snap && snap.hasPlan) && !hafalan.active;
   dom.qAgenda.hidden = !on;
   document.body.classList.toggle('agenda-on', on);
   if(!on) return;
@@ -1013,6 +1013,7 @@ function renderHafalan(snap){
 
   renderQueueHaf();
   if(snap.active && dom.qAgenda) dom.qAgenda.hidden = true;
+  if(!snap.active) renderAgenda(agenda.snapshot());
 
   // panel hanya untuk menyusun program; saat berjalan ia tidak dibuka
   dom.hafPreview.hidden = snap.active;
@@ -1025,11 +1026,12 @@ function renderHafalan(snap){
 }
 
 function openHafalan(){
-  if(agenda.active){
-    toast('Agenda 3 waktu sedang berjalan — selesaikan atau tutup dulu.');
+  if(agenda.running){
+    toast('Sesi agenda sedang berjalan — jeda atau selesaikan dulu.');
     if(dom.qAgenda){ dom.qAgenda.classList.add('is-flash'); setTimeout(() => dom.qAgenda.classList.remove('is-flash'), 1200); }
     return;
   }
+  switchMethodUI('kitab');
   if(hafalan.active){
     toast('Hafalan berjalan — kontrol ada di kartu Perulangan.');
     if(dom.qHaf){
@@ -1469,10 +1471,7 @@ dom.exitStay.addEventListener('click', () => settleExit(false));
 dom.exitLeave.addEventListener('click', () => settleExit(true));
 dom.exitSheet.addEventListener('click', e => { if(e.target === dom.exitSheet) settleExit(false); });
 
-dom.btnHafalan.addEventListener('click', () => {
-  if(agenda.active){ openAgendaSheet(); return; }
-  openHafalan();
-});
+dom.btnHafalan.addEventListener('click', () => openHafalan());
 
 if(dom.methodSwitch){
   dom.methodSwitch.addEventListener('click', e => {

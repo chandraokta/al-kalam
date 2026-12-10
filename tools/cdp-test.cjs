@@ -1152,6 +1152,68 @@ async function main() {
     check('agenda: sesi tuntas setelah putaran selesai', agPass
       && agPass.done.length === 1 && agPass.current === 1 && !agPass.finished, JSON.stringify(agPass));
 
+    // ---------- routing metode: Kitab tetap Kitab ----------
+    const route = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      document.querySelector('[data-method="agenda"]').click();
+      await sleep(350);
+      document.getElementById('agMake').click();
+      await sleep(350);
+      const plan = !!a.agenda.runner.plan;
+      document.getElementById('btnHafalan').click();
+      await sleep(450);
+      const kitab = {
+        plan,
+        hafSheet: !document.getElementById('hafalanSheet').hidden,
+        agSheet: !document.getElementById('agendaSheet').hidden,
+        cardKitab: document.querySelector('[data-method="kitab"]').classList.contains('is-active'),
+      };
+      return kitab;
+    })()`);
+    check('Hafal membuka Kitab walau rencana agenda ada', route
+      && route.plan && route.hafSheet && !route.agSheet && route.cardKitab, JSON.stringify(route));
+
+    const bothCards = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      document.getElementById('hafStart').click();
+      await sleep(1800);
+      const running = {
+        active: a.hafalan.active,
+        hafCard: !document.getElementById('qHaf').hidden,
+        agCard: !document.getElementById('qAgenda').hidden,
+      };
+      a.hafalan.stop();
+      await sleep(500);
+      const afterStop = {
+        hafCard: !document.getElementById('qHaf').hidden,
+        agCard: !document.getElementById('qAgenda').hidden,
+      };
+      return { running, afterStop };
+    })()`);
+    check('kartu metode tidak tampil bersamaan', bothCards
+      && bothCards.running.active && bothCards.running.hafCard && !bothCards.running.agCard
+      && bothCards.afterStop.agCard, JSON.stringify(bothCards));
+
+    const blocked = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      document.querySelector('[data-method="agenda"]').click();
+      await sleep(300);
+      document.getElementById('agRun').click();
+      await sleep(1200);
+      const running = a.agenda.runner.running;
+      document.getElementById('btnHafalan').click();
+      await sleep(400);
+      const hafSheet = !document.getElementById('hafalanSheet').hidden;
+      a.agenda.runner.pause();
+      a.agenda.runner.clear();
+      return { running, hafSheet };
+    })()`);
+    check('sesi agenda berjalan memblokir Kitab', blocked
+      && blocked.running && !blocked.hafSheet, JSON.stringify(blocked));
+
     // error konsol?
     const errs = cdp.logs.filter(l => l.type === 'exception' || l.type === 'error');
     check('tanpa error konsol', errs.length === 0, errs.map(e => e.text).join(' | ').slice(0, 300));
