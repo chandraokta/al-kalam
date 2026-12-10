@@ -15,7 +15,7 @@ import { LyricPanel } from './lyricpanel.js';
 import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js';
 import { Downloader } from './downloader.js';
 
-const BUILD = '1.3.0';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.3.1';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, agendaSummary } from './agenda.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
@@ -1698,7 +1698,10 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http') && !loca
       });
     });
 
+    // hanya reload saat PEMBARUAN (pemasangan pertama tidak perlu)
+    const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if(!hadController) return;
       if(sessionStorage.getItem('alkalam:sw-reload')) return;
       sessionStorage.setItem('alkalam:sw-reload', '1');
       location.reload();
