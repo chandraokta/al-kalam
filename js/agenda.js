@@ -105,6 +105,11 @@ export class AgendaRunner {
     this._loopBound = false;
     this._timer = null;
     this._elapsed = 0;         // detik audio berbunyi (informasi)
+    this._posIndex = 0;        // ayat terakhir yang diputar
+    this._posTime = 0;         // detik terakhir pada ayat itu
+    if(typeof window !== 'undefined'){
+      window.addEventListener('pagehide', () => this._save());
+    }
     this._restore();
   }
 
@@ -125,6 +130,9 @@ export class AgendaRunner {
       finished: this.finished,
       passesDone: this.passesDone,
       elapsed: Math.round(this._elapsed),
+      posIndex: this._posIndex,
+      posTime: Math.round(this._posTime),
+      hasProgress: this.passesDone > 0 || this._posIndex > 0 || this._elapsed > 0,
       session: s ? {
         id: s.id, label: s.label, min: s.min, max: s.max, passes: s.passes,
         count: s.count, fromKey: s.fromKey, toKey: s.toKey, final: s.final,
@@ -139,6 +147,7 @@ export class AgendaRunner {
       localStorage.setItem(STORE_KEY, JSON.stringify({
         plan: this.plan, current: this.current, done: this.done,
         passesDone: this.passesDone, elapsed: this._elapsed,
+        posIndex: this._posIndex, posTime: this._posTime,
       }));
     }catch{}
   }
@@ -155,6 +164,8 @@ export class AgendaRunner {
       this.done = Array.isArray(saved.done) ? saved.done : [];
       this.passesDone = Number(saved.passesDone) || 0;
       this._elapsed = Number(saved.elapsed) || 0;
+      this._posIndex = Number(saved.posIndex) || 0;
+      this._posTime = Number(saved.posTime) || 0;
     }catch{}
   }
 
@@ -200,6 +211,8 @@ export class AgendaRunner {
 
     this._bindLoop();
     this.running = true;
+    this._posIndex = 0;
+    this._posTime = 0;
     this.player.setRepeat(1);
     this.player.load(this.session.verses.slice(), 0, { autoplay: true });
     this._startClock();
@@ -209,6 +222,7 @@ export class AgendaRunner {
 
   pause(){
     if(!this.running) return;
+    this._capturePos();
     this.running = false;
     this.player.pause();
     this._stopClock();
@@ -224,8 +238,17 @@ export class AgendaRunner {
 
     const want = this.session.verses.map(v => v.key).join(',');
     const now = this.player.queue.map(v => v.key).join(',');
-    if(want !== now) this.player.load(this.session.verses.slice(), 0, { autoplay: true });
-    else this.player.play();
+    const idx = Math.min(this._posIndex, Math.max(0, this.session.verses.length - 1));
+
+    if(want !== now || this.player.index !== idx){
+      this.player.load(this.session.verses.slice(), idx, { autoplay: true }).then(() => {
+        if(this._posTime > 0.5){ try{ this.player.seekTo(this._posTime); }catch{} }
+      });
+    }else{
+      this.player.play().then(() => {
+        if(this._posTime > 0.5){ try{ this.player.seekTo(this._posTime); }catch{} }
+      });
+    }
 
     setTimeout(() => {
       if(this.running && this.player.state !== 'playing') this.player.play();
@@ -239,6 +262,8 @@ export class AgendaRunner {
   _onPass(){
     if(!this.running) return;
     this.passesDone += 1;
+    this._posIndex = 0;
+    this._posTime = 0;
     this._save();
 
     if(this.passesDone >= this.session.passes){
@@ -258,6 +283,8 @@ export class AgendaRunner {
     this.player.pause();
     this._stopClock();
     this.passesDone = 0;
+    this._posIndex = 0;
+    this._posTime = 0;
 
     if(this.done.length >= this.plan.sessions.length){
       this._save();
@@ -276,12 +303,21 @@ export class AgendaRunner {
     this._emit();
   }
 
+  _capturePos(){
+    if(!this.plan || !this.session) return;
+    const n = this.session.verses.length;
+    if(n > 0 && this.player.index < n){
+      this._posIndex = this.player.index;
+      this._posTime = Number(this.player.audio.currentTime) || 0;
+    }
+  }
+
   _startClock(){
     this._stopClock();
     this._timer = setInterval(() => {
       if(this.running && this.player.state === 'playing'){
         this._elapsed += 1;
-        if(this._elapsed % 5 === 0) this._save();
+        if(this._elapsed % 5 === 0){ this._capturePos(); this._save(); }
         this._emit();
       }
     }, 1000);
@@ -298,6 +334,11 @@ export class AgendaRunner {
     this.player.on('state', s => {
       if(s !== 'ended' || !this.running) return;
       this._onPass();
+    });
+    this.player.on('verse', v => {
+      if(!this.running || !v) return;
+      this._posIndex = this.player.index;
+      this._posTime = 0;
     });
   }
 }

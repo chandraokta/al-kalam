@@ -15,7 +15,7 @@ import { LyricPanel } from './lyricpanel.js';
 import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js';
 import { Downloader } from './downloader.js';
 
-const BUILD = '1.3.4';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.3.5';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, agendaSummary } from './agenda.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
@@ -332,10 +332,11 @@ function renderAgenda(snap){
     const durasi = s.min === s.max ? s.max + ' menit' : s.min + '–' + s.max + ' menit';
     const rentang = !s.fromKey ? '—' : (s.fromKey === s.toKey ? s.fromKey : s.fromKey + '–' + s.toKey);
     const putaran = snap.running ? ' · putaran ' + snap.passesDone + '/' + s.passes : ' · ' + s.passes + ' putaran';
-    dom.agPlan.textContent = s.label + ' · ' + durasi + ' · ' + s.count + ' ayat (' + rentang + ')' + putaran + (s.final ? ' · FINAL' : '');
+    const posisi = (snap.hasProgress && s.count > 1) ? ' · ayat ' + (snap.posIndex + 1) + '/' + s.count : '';
+    dom.agPlan.textContent = s.label + ' · ' + durasi + ' · ' + s.count + ' ayat (' + rentang + ')' + putaran + posisi + (s.final ? ' · FINAL' : '');
     dom.agFill.style.width = (s.passes ? Math.min(100, (snap.passesDone / s.passes) * 100) : 0) + '%';
   }
-  dom.agRun.textContent = snap.running ? 'Jeda' : (snap.finished ? 'Selesai' : 'Mulai sesi');
+  dom.agRun.textContent = snap.running ? 'Jeda' : (snap.finished ? 'Selesai' : (snap.hasProgress ? 'Lanjutkan' : 'Mulai sesi'));
   dom.agRun.disabled = snap.finished;
   dom.agFinish.disabled = snap.finished;
 }

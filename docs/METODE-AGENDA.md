@@ -11,13 +11,18 @@ Hafalan mudah lepas bila hanya disentuh sekali. Agenda 3 waktu membagi target
 menjadi tiga bagian dan menempatkannya pada waktu-waktu yang sudah menempel
 pada rutinitas harian:
 
-| Urutan | Sesi | Waktu |
+| Urutan | Sesi | Saran waktu |
 |---|---|---|
 | 1 | Sebelum tidur | setelah isya, sebelum tidur |
 | 2 | Setelah Subuh | setelah shalat Subuh |
 | 3 | Setelah Ashar | setelah shalat Ashar |
 
+Tiga waktu itu **saran kami**, bukan jadwal yang mengikat: Anda bebas memakai
+satupun sesi kapan saja, dan boleh mengulang sesi yang sama.
+
 Sesi **ketiga adalah final** — di situlah target dinyatakan tuntas untuk hari itu.
+Bila ingin memulai dari sesi lain, pilih **Mulai sesi dari** di panel (hanya
+mengatur urutan tampil, bukan kewajiban waktu).
 Urutannya mengikuti sesi awal yang dipilih:
 
 - mulai **Malam** → Malam, Subuh, Ashar (final Ashar)
@@ -75,3 +80,16 @@ Kedua metode tidak berbagi panel maupun kartu:
 
 Saat satu metode berjalan, kartu metode lain disembunyikan dan panelnya menolak
 dibuka sampai sesi itu ditutup — sehingga tombol tidak pernah bertumpuk.
+
+## Jeda & lanjut (data tidak hilang)
+
+Saat menekan **Jeda** (atau menutup tab), aplikasi menyimpan:
+
+- jumlah putaran yang sudah selesai,
+- ayat terakhir yang sedang diputar,
+- detik terakhir pada ayat itu,
+- total waktu yang sudah berjalan.
+
+Tombol berubah menjadi **Lanjutkan** dan sesi melanjutkan tepat dari ayat & detik
+tersebut — bukan dari awal halaman. Posisi juga bertahan setelah halaman dimuat
+ulang atau aplikasi ditutup, selama masih hari yang sama.

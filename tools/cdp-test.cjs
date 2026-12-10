@@ -1168,6 +1168,75 @@ async function main() {
     check('agenda: sesi tuntas setelah putaran selesai', agPass
       && agPass.done.length === 1 && agPass.current === 1 && !agPass.finished, JSON.stringify(agPass));
 
+    // ---------- agenda: jeda & lanjut tanpa kehilangan data ----------
+    const pauseAg = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      document.querySelector('[data-method="agenda"]').click();
+      await sleep(350);
+      document.getElementById('agMakeStart').click();
+      await sleep(1200);
+      for (let i = 0; i < 40 && a.player.index === 0; i++) await sleep(500);
+      await sleep(3000);   // biarkan berjalan beberapa detik agar posisi detik tersimpan
+
+      const idx = a.player.index;
+      const t = Number(a.player.audio.currentTime.toFixed(1));
+      a.agenda.runner.pause();
+      await sleep(250);
+      const snap = a.agenda.runner.snapshot();
+      const btnAfterPause = document.getElementById('agRun').textContent;
+
+      document.getElementById('agRun').click();
+      await sleep(1800);
+      return {
+        idx, t,
+        posIndex: snap.posIndex, posTime: snap.posTime, passesDone: snap.passesDone,
+        btnAfterPause,
+        after: { index: a.player.index, t: Number(a.player.audio.currentTime.toFixed(1)), running: a.agenda.runner.running },
+      };
+    })()`);
+    check('agenda: jeda menyimpan posisi & lanjut melanjutkan', pauseAg
+      && pauseAg.idx > 0 && pauseAg.posIndex === pauseAg.idx
+      && pauseAg.posTime > 1
+      && pauseAg.btnAfterPause === 'Lanjutkan'
+      && pauseAg.after.index === pauseAg.posIndex
+      && pauseAg.after.t >= pauseAg.posTime - 1 && pauseAg.after.running, JSON.stringify(pauseAg));
+
+    // setelah muat ulang, posisi tetap tersimpan
+    await cdp.send('Page.reload', { ignoreCache: false });
+    await sleep(4500);
+    for (let i = 0; i < 30; i++) {
+      const n = await cdp.eval(`document.querySelectorAll('.track').length`).catch(() => 0);
+      if (n > 0) break;
+      await sleep(600);
+    }
+    const restored = await cdp.eval(`(() => {
+      const a = window.__alkalam;
+      const s = a.agenda.runner.snapshot();
+      return {
+        hasPlan: s.hasPlan, hasProgress: s.hasProgress, posIndex: s.posIndex,
+        card: !document.getElementById('qAgenda').hidden,
+        btn: document.getElementById('agRun').textContent,
+      };
+    })()`);
+    check('agenda: posisi bertahan setelah muat ulang', restored
+      && restored.hasPlan && restored.hasProgress && restored.card
+      && restored.btn === 'Lanjutkan', JSON.stringify(restored));
+
+    const resumeAfterReload = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      const want = a.agenda.runner.snapshot().posIndex;
+      document.getElementById('agRun').click();
+      await sleep(1800);
+      const s = a.agenda.runner.snapshot();
+      a.agenda.runner.pause();
+      a.agenda.runner.clear();
+      return { want, got: a.player.index, running: s.running };
+    })()`);
+    check('agenda: lanjut setelah muat ulang tepat di ayat terakhir', resumeAfterReload
+      && resumeAfterReload.got === resumeAfterReload.want, JSON.stringify(resumeAfterReload));
+
     // ---------- routing metode: Kitab tetap Kitab ----------
     const route = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
