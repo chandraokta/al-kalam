@@ -399,7 +399,7 @@ dipakai lalu disimpan di perangkat.
 
 | | |
 |---|---|
-| Versi terpasang di repo | **1.3.3** (versionCode 24) |
+| Versi terpasang di repo | **1.3.4** (versionCode 25) |
 | Package | `com.chandraokta.alkalam` |
 | minSdk / targetSdk | 24 / 35 |
 | Ukuran APK | ±0,2 MB |
@@ -408,7 +408,7 @@ dipakai lalu disimpan di perangkat.
 ### Cara pasang di HP
 
 1. Buka tautan **[Releases](https://github.com/chandraokta/al-kalam/releases/latest)**
-   di HP, pilih aset `al-kalam-1.3.3.apk`.
+   di HP, pilih aset `al-kalam-1.3.4.apk`.
 2. Buka berkasnya → izinkan **"Instal aplikasi tak dikenal"** untuk Chrome/Files.
 3. Jika Play Protect menampilkan peringatan, pilih **Tetap instal**
    (APK ditandatangani sendiri, bukan dari Play Store).
@@ -428,7 +428,7 @@ pemeriksaan:
 4. **Pastikan unduhan utuh**: ukuran ±0,2 MB (207.237 byte). Bila ragu, unduh dari
    server lokal di jaringan yang sama (`http://<IP-komputer>:8787/dist/al-kalam.apk`)
    atau pasang lewat kabel:
-   `adb install -r al-kalam-1.3.3.apk`.
+   `adb install -r al-kalam-1.3.4.apk`.
 ### Membangun & merilis ulang
 
 ```bash

@@ -1133,6 +1133,22 @@ async function main() {
         want: (a.state.verses || []).map(v => v.key),
       };
     })()`);
+    const agAdvance = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      for (let i = 0; i < 50; i++) {
+        if (a.player.index > 0) break;
+        await sleep(600);
+      }
+      return {
+        index: a.player.index,
+        key: a.player.current && a.player.current.key,
+        state: a.player.state,
+        running: a.agenda.runner.snapshot().running,
+      };
+    })()`);
+    check('agenda: ayat berlanjut otomatis', agAdvance
+      && agAdvance.index > 0 && agAdvance.state === 'playing', JSON.stringify(agAdvance));
     check('agenda: satu putaran = seluruh rentang', agRun
       && agRun.queue.length === agRun.want.length
       && agRun.queue.join(',') === agRun.want.join(',')

@@ -97,7 +97,13 @@ export class Player {
   get current(){ return this.queue[this.index] || null; }
   get hasQueue(){ return this.queue.length > 0; }
 
-  async _syncSource(){
+  _syncSource(){
+    // simpan promise agar play() bisa menunggu penggantian sumber selesai
+    this._syncing = this._doSync();
+    return this._syncing;
+  }
+
+  async _doSync(){
     const v = this.current;
     if(!v){ this.audio.removeAttribute('src'); return; }
     this._ending = false;
@@ -178,6 +184,10 @@ export class Player {
   /* ------------------------ transport ------------------------ */
   async play(){
     if(!this.current) return;
+    // tunggu sumber ayat yang benar benar-benar terpasang
+    if(this._syncing){
+      try{ await this._syncing; }catch{}
+    }
     if(!this.audio.src) await this._syncSource();
     try{
       await this.audio.play();
