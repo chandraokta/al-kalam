@@ -1728,3 +1728,39 @@ body.skin-kaset .reel{position:absolute;z-index:3;top:58%}
   margin-top:6px;font-size:10px;letter-spacing:.06em;color:var(--muted2);
   opacity:.55;text-align:center;font-variant-numeric:tabular-nums;
 }
+
+
+/* ================= metode hafalan: pintu utama ================= */
+.method-hub{display:flex;flex-direction:column;gap:8px;margin:2px 0 14px}
+.method-card{
+  display:flex;align-items:center;gap:11px;width:100%;text-align:left;cursor:pointer;
+  padding:11px 12px;border-radius:14px;
+  background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+  border:1px solid var(--line);
+  transition:border-color .18s, background .18s, transform .12s;
+}
+.method-card:hover{border-color:rgba(79,180,119,.45);transform:translateY(-1px)}
+.method-card.is-active{
+  border-color:rgba(79,180,119,.75);
+  background:linear-gradient(180deg, rgba(79,180,119,.22), rgba(79,180,119,.06));
+  box-shadow:0 10px 26px rgba(79,180,119,.14), inset 0 1px 0 rgba(255,255,255,.06);
+}
+.mc-icon{
+  flex:0 0 auto;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
+  font-size:17px;color:var(--gold);
+  background:radial-gradient(circle at 35% 30%, rgba(240,212,138,.22), rgba(240,212,138,.05));
+  border:1px solid rgba(240,212,138,.28);
+}
+.method-card.is-active .mc-icon{color:#DFF6E7;background:rgba(79,180,119,.24);border-color:rgba(79,180,119,.5)}
+.mc-body{display:flex;flex-direction:column;gap:2px;min-width:0}
+.mc-body b{font-size:13.5px;color:var(--ink);letter-spacing:.01em}
+.mc-body small{font-size:10.5px;color:var(--muted2)}
+
+/* agenda aktif: kartu metode lain benar-benar disembunyikan */
+body.agenda-on #qHaf{display:none !important}
+
+/* kartu metode: teks lebih tegas */
+.method-card{padding:12px 13px;gap:12px}
+.mc-body b{font-size:14px}
+.mc-body small{font-size:11px;color:#A6BCB1;line-height:1.35}
+.mc-icon{width:36px;height:36px;font-size:18px}

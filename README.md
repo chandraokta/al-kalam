@@ -185,10 +185,10 @@ Dua metode tersedia dan **dipisahkan** — hanya satu yang berjalan pada satu wa
 | Metode | Cara kerja | Cocok untuk |
 |---|---|---|
 | **Kitab 20×** | langkah ayat → gabungan → seluruh halaman, 20× per langkah (kitab *أسهل طريقة*) | menghafal halaman baru dalam satu duduk |
-| **Agenda 3 waktu** | target dibagi ke sesi *sebelum tidur → Subuh → Ashar*, tiap sesi punya jatah menit (15–60, bisa rentang) | menyicil hafalan sepanjang hari |
+| **Agenda 3 waktu** | **seluruh rentang diulang N putaran** pada sesi *sebelum tidur → Subuh → Ashar*; N dihitung dari jatah menit (15–60, bisa rentang), berhenti setelah putaran utuh (±5 menit) | menyicil hafalan sepanjang hari |
 
-Pemilih metode ada di sidebar (**Metode hafalan**); masing-masing membuka panel
-sendiri. Panel metode lain tidak dirender, dan kartu metode yang tidak aktif
+Pemilih metode ada di **atas sidebar** sebagai dua kartu utama; masing-masing membuka
+panel sendiri. Panel metode lain tidak dirender, dan kartu metode yang tidak aktif
 disembunyikan — jadi tombol tidak bertumpuk.
 
 Keduanya hanya berbagi pemutar audio; mesin dan penyimpanannya terpisah
@@ -399,7 +399,7 @@ dipakai lalu disimpan di perangkat.
 
 | | |
 |---|---|
-| Versi terpasang di repo | **1.2.2** (versionCode 20) |
+| Versi terpasang di repo | **1.3.0** (versionCode 21) |
 | Package | `com.chandraokta.alkalam` |
 | minSdk / targetSdk | 24 / 35 |
 | Ukuran APK | ±0,2 MB |
@@ -408,7 +408,7 @@ dipakai lalu disimpan di perangkat.
 ### Cara pasang di HP
 
 1. Buka tautan **[Releases](https://github.com/chandraokta/al-kalam/releases/latest)**
-   di HP, pilih aset `al-kalam-1.2.2.apk`.
+   di HP, pilih aset `al-kalam-1.3.0.apk`.
 2. Buka berkasnya → izinkan **"Instal aplikasi tak dikenal"** untuk Chrome/Files.
 3. Jika Play Protect menampilkan peringatan, pilih **Tetap instal**
    (APK ditandatangani sendiri, bukan dari Play Store).
@@ -428,7 +428,7 @@ pemeriksaan:
 4. **Pastikan unduhan utuh**: ukuran ±0,2 MB (207.237 byte). Bila ragu, unduh dari
    server lokal di jaringan yang sama (`http://<IP-komputer>:8787/dist/al-kalam.apk`)
    atau pasang lewat kabel:
-   `adb install -r al-kalam-1.2.2.apk`.
+   `adb install -r al-kalam-1.3.0.apk`.
 ### Membangun & merilis ulang
 
 ```bash

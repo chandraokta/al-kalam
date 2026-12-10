@@ -32,7 +32,24 @@
       </div>
 
       <div class="lib">
-        <div class="lib-title">Pilihan Menghafal</div>
+        <div class="method-hub" id="methodSwitch" role="group" aria-label="Metode hafalan">
+        <button class="method-card is-active" data-method="kitab" aria-pressed="true">
+          <span class="mc-icon" aria-hidden="true">◎</span>
+          <span class="mc-body">
+            <b>Kitab 20×</b>
+            <small>20× per langkah</small>
+          </span>
+        </button>
+        <button class="method-card" data-method="agenda" aria-pressed="false">
+          <span class="mc-icon" aria-hidden="true">⏱</span>
+          <span class="mc-body">
+            <b>Agenda 3 waktu</b>
+            <small>malam · subuh · ashar</small>
+          </span>
+        </button>
+      </div>
+
+      <div class="lib-title">Pilihan Menghafal</div>
         <button class="lib-item is-type-1" data-type="1" data-scope="range">
           <span class="li-ico">⌗</span><span>Pilih ayat &amp; surat</span>
         </button>
@@ -64,14 +81,6 @@
           <button class="mode is-active" data-skin="classic" aria-pressed="true">Klasik</button>
           <button class="mode" data-skin="vinyl" aria-pressed="false">Vinyl</button>
           <button class="mode" data-skin="kaset" aria-pressed="false">Kaset</button>
-        </div>
-      </div>
-
-      <div class="field">
-        <label>Metode hafalan <span class="field-hint">terpisah</span></label>
-        <div class="modes" id="methodSwitch">
-          <button class="mode is-active" data-method="kitab" aria-pressed="true">Kitab 20×</button>
-          <button class="mode" data-method="agenda" aria-pressed="false">Agenda 3 waktu</button>
         </div>
       </div>
 
@@ -380,14 +389,16 @@
     </header>
 
     <div class="haf-target" id="agTarget">—</div>
-    <p class="haf-note" id="agNote">Target dibagi ke tiga sesi: sebelum tidur, setelah Subuh, dan setelah Ashar. Sesi ketiga adalah final.</p>
+    <p class="haf-note" id="agNote">Setiap sesi memutar <b>seluruh rentang</b> secara berulang. Jumlah putaran dihitung dari jatah menit; sesi berhenti setelah putaran selesai, jadi bisa lebih/kurang sekitar 5 menit.</p>
 
     <div class="haf-settings">
       <label class="haf-field">Mulai dari
         <select id="agStartFrom" class="select"></select>
       </label>
-      <label class="haf-field">Ulangan per ayat
-        <select id="agRepeat" class="select"></select>
+      <label class="haf-field">Cara mengulang
+        <select id="agMode" class="select" disabled>
+          <option>Seluruh rentang, berulang</option>
+        </select>
       </label>
     </div>
 

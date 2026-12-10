@@ -1071,23 +1071,22 @@ async function main() {
     check('tautan rentang lewat parameter URL', link && link.tracks === 6 && link.first === '114:1',
       JSON.stringify(link));
 
-    // ---------- metode 2: agenda 3 waktu (terpisah) ----------
+    // ---------- metode 2: agenda 3 waktu ----------
     const agSheet = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       document.querySelector('[data-method="agenda"]').click();
-      await sleep(350);
+      await sleep(400);
       const rows = [...document.querySelectorAll('#agSessions li')].map(li => li.textContent);
       return {
         open: !document.getElementById('agendaSheet').hidden,
         hafSheet: !document.getElementById('hafalanSheet').hidden,
         rows,
         summary: document.getElementById('agSummary').textContent,
-        final: document.getElementById('agFinal').textContent,
       };
     })()`);
     check('agenda 3 waktu: panel terpisah', agSheet
       && agSheet.open && !agSheet.hafSheet && agSheet.rows.length === 3
-      && /final/.test(agSheet.rows[2]), JSON.stringify(agSheet));
+      && agSheet.rows.every(r => /putaran/.test(r)), JSON.stringify(agSheet));
 
     const agRange = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1097,59 +1096,61 @@ async function main() {
       await sleep(150);
       return document.getElementById('agSummary').textContent;
     })()`);
-    check('agenda: durasi bisa rentang', /15–30/.test(String(agRange || '')), String(agRange));
+    check('agenda: jatah menit bisa rentang', /15–30/.test(String(agRange || '')), String(agRange));
 
     const agPlan = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       document.getElementById('agMake').click();
       await sleep(400);
       const a = window.__alkalam;
+      const plan = a.agenda.runner.plan;
+      const total = (a.state.verses || []).length;
       return {
         card: !document.getElementById('qAgenda').hidden,
         hafCard: !document.getElementById('qHaf').hidden,
-        stored: !!localStorage.getItem('alkalam:agenda:v1'),
-        plan: document.getElementById('agPlan').textContent,
-        status: document.getElementById('agStatus').textContent,
-        snap: a.agenda.runner.snapshot(),
+        stored: !!localStorage.getItem('alkalam:agenda:v2'),
+        counts: plan ? plan.sessions.map(s => s.count) : [],
+        passes: plan ? plan.sessions.map(s => s.passes) : [],
+        total,
       };
     })()`);
-    check('agenda: dibuat & tersimpan, kartu sendiri', agPlan
-      && agPlan.card && !agPlan.hafCard && agPlan.stored && agPlan.snap.hasPlan, JSON.stringify(agPlan));
+    check('agenda: seluruh rentang dipakai tiap sesi', agPlan
+      && agPlan.card && !agPlan.hafCard && agPlan.stored
+      && agPlan.counts.length === 3 && agPlan.counts.every(c => c === agPlan.total)
+      && agPlan.passes.every(p => p >= 1), JSON.stringify(agPlan));
 
     const agRun = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const a = window.__alkalam;
       document.getElementById('agRun').click();
-      for (let i = 0; i < 20; i++) {
-        await sleep(500);
-        if (a.agenda.runner.snapshot().elapsed > 0) break;
-      }
+      await sleep(1500);
       const s = a.agenda.runner.snapshot();
       return {
         running: s.running,
-        elapsed: s.elapsed,
+        passes: s.session && s.session.passes,
+        passesDone: s.passesDone,
         queue: a.player.queue.map(v => v.key),
-        from: s.session && s.session.fromKey,
-        to: s.session && s.session.toKey,
-        state: a.player.state,
+        want: (a.state.verses || []).map(v => v.key),
       };
     })()`);
-    check('agenda: sesi hanya memutar bagiannya', agRun
-      && agRun.queue.length > 0 && agRun.queue[0] === agRun.from
-      && agRun.queue[agRun.queue.length - 1] === agRun.to, JSON.stringify(agRun));
-    check('agenda: waktu sesi berjalan', agRun && agRun.elapsed > 0, JSON.stringify(agRun));
+    check('agenda: satu putaran = seluruh rentang', agRun
+      && agRun.queue.length === agRun.want.length
+      && agRun.queue.join(',') === agRun.want.join(',')
+      && agRun.passes >= 1, JSON.stringify(agRun));
 
-    const agNext = await cdp.eval(`(async () => {
+    const agPass = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const a = window.__alkalam;
-      document.getElementById('agFinish').click();
+      const before = a.agenda.runner.snapshot();
+      const passes = before.session.passes;
+      for (let i = 0; i < passes; i++) { a.agenda.runner._onPass(); await sleep(40); }
       await sleep(300);
       const s = a.agenda.runner.snapshot();
       a.agenda.runner.clear();
-      return { done: s.done, current: s.current, finished: s.finished, label: s.session && s.session.label };
+      return { passes, done: s.done, current: s.current, finished: s.finished };
     })()`);
-    check('agenda: selesai sesi pindah ke sesi berikutnya', agNext
-      && agNext.done.length === 1 && agNext.current === 1 && !agNext.finished, JSON.stringify(agNext));
+    check('agenda: sesi tuntas setelah putaran selesai', agPass
+      && agPass.done.length === 1 && agPass.current === 1 && !agPass.finished, JSON.stringify(agPass));
 
     // error konsol?
     const errs = cdp.logs.filter(l => l.type === 'exception' || l.type === 'error');

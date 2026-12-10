@@ -15,8 +15,8 @@ import { LyricPanel } from './lyricpanel.js';
 import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js';
 import { Downloader } from './downloader.js';
 
-const BUILD = '1.2.2';   // tampil di kaki sidebar untuk mendeteksi cache lama
-import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, AGENDA_REPEATS, agendaSummary } from './agenda.js';
+const BUILD = '1.3.0';   // tampil di kaki sidebar untuk mendeteksi cache lama
+import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, agendaSummary } from './agenda.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
   buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration,
@@ -99,7 +99,7 @@ const dom = {
   agClose: $('#agClose'),
   agTarget: $('#agTarget'),
   agStartFrom: $('#agStartFrom'),
-  agRepeat: $('#agRepeat'),
+  agMode: $('#agMode'),
   agDurMalam: $('#agDurMalam'),
   agDurSubuh: $('#agDurSubuh'),
   agDurAshar: $('#agDurAshar'),
@@ -321,18 +321,18 @@ function renderAgenda(snap){
   if(!dom.qAgenda) return;
   const on = !!(snap && snap.hasPlan);
   dom.qAgenda.hidden = !on;
+  document.body.classList.toggle('agenda-on', on);
   if(!on) return;
-  if(dom.qHaf) dom.qHaf.hidden = true;   // kartu metode lain disembunyikan
+  if(dom.qHaf) dom.qHaf.hidden = true;
 
   const s = snap.session;
-  dom.agStatus.textContent = snap.finished ? 'selesai' : `sesi ${snap.current + 1}/${snap.total}`;
+  dom.agStatus.textContent = snap.finished ? 'selesai' : 'sesi ' + (snap.current + 1) + '/' + snap.total;
   if(s){
-    const durasi = s.min === s.max ? `${s.max} menit` : `${s.min}–${s.max} menit`;
-    const rentang = !s.fromKey ? '—' : (s.fromKey === s.toKey ? s.fromKey : `${s.fromKey}–${s.toKey}`);
-    dom.agPlan.textContent = `${s.label} · ${durasi} · ${s.count} ayat (${rentang})` +
-      (s.final ? ' · FINAL' : '') +
-      (snap.running ? ` · sisa ${fmtClock(snap.remaining)}` : '');
-    dom.agFill.style.width = `${snap.budget ? Math.min(100, (snap.elapsed / snap.budget) * 100) : 0}%`;
+    const durasi = s.min === s.max ? s.max + ' menit' : s.min + '–' + s.max + ' menit';
+    const rentang = !s.fromKey ? '—' : (s.fromKey === s.toKey ? s.fromKey : s.fromKey + '–' + s.toKey);
+    const putaran = snap.running ? ' · putaran ' + snap.passesDone + '/' + s.passes : ' · ' + s.passes + ' putaran';
+    dom.agPlan.textContent = s.label + ' · ' + durasi + ' · ' + s.count + ' ayat (' + rentang + ')' + putaran + (s.final ? ' · FINAL' : '');
+    dom.agFill.style.width = (s.passes ? Math.min(100, (snap.passesDone / s.passes) * 100) : 0) + '%';
   }
   dom.agRun.textContent = snap.running ? 'Jeda' : (snap.finished ? 'Selesai' : 'Mulai sesi');
   dom.agRun.disabled = snap.finished;
@@ -347,13 +347,7 @@ function fillAgendaSelects(){
     o.textContent = s.label;
     dom.agStartFrom.append(o);
   });
-  AGENDA_REPEATS.forEach(n => {
-    const o = document.createElement('option');
-    o.value = String(n);
-    o.textContent = `${n}×`;
-    dom.agRepeat.append(o);
-  });
-  dom.agRepeat.value = '10';
+
   [dom.agDurMalam, dom.agDurSubuh, dom.agDurAshar].forEach(sel => {
     DURATION_OPTIONS.forEach(d => {
       const o = document.createElement('option');
@@ -365,15 +359,19 @@ function fillAgendaSelects(){
   });
 }
 
+function agendaRangeMs(){
+  return (state.verses || []).reduce((sum, v) => sum + ((durationOf(v.key) || 8.5) * 1000), 0);
+}
+
 function readAgendaConfig(){
   return {
     start: dom.agStartFrom.value || 'malam',
-    repeat: Number(dom.agRepeat.value) || 10,
     durations: {
       malam: dom.agDurMalam.value,
       subuh: dom.agDurSubuh.value,
       ashar: dom.agDurAshar.value,
     },
+    rangeMs: agendaRangeMs(),
   };
 }
 
@@ -386,7 +384,7 @@ function paintAgendaPreview(){
   plan.sessions.forEach((s, i) => {
     const li = document.createElement('li');
     const durasi = s.min === s.max ? `${s.max} menit` : `${s.min}–${s.max} menit`;
-    li.innerHTML = `<b>${i + 1}. ${s.label}</b><span>${durasi} · ${s.count} ayat${s.final ? ' · final' : ''}</span>`;
+    li.innerHTML = '<b>' + (i + 1) + '. ' + s.label + '</b><span>' + s.passes + ' putaran · ≈ ' + Math.round(s.estSec / 60) + ' menit' + (s.final ? ' · final' : '') + '</span>';
     dom.agSessions.append(li);
   });
   return plan;
@@ -1487,7 +1485,7 @@ if(dom.methodSwitch){
 
 if(dom.agendaSheet){
   dom.agClose.addEventListener('click', closeAgendaSheet);
-  [dom.agStartFrom, dom.agRepeat, dom.agDurMalam, dom.agDurSubuh, dom.agDurAshar]
+  [dom.agStartFrom, dom.agDurMalam, dom.agDurSubuh, dom.agDurAshar]
     .forEach(el => el.addEventListener('change', paintAgendaPreview));
 
   dom.agMake.addEventListener('click', () => {
@@ -1688,7 +1686,7 @@ async function init(){
 init();
 
 /* PWA: cache shell agar bisa dibuka offline */
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+if('serviceWorker' in navigator && location.protocol.startsWith('http') && !location.search.includes('nosw')){
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch(() => { /* opsional */ });
 

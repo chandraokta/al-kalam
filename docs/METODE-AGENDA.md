@@ -24,14 +24,26 @@ Urutannya mengikuti sesi awal yang dipilih:
 - mulai **Subuh** → Subuh, Ashar, Malam (final Malam)
 - mulai **Ashar** → Ashar, Malam, Subuh (final Subuh)
 
-## Jatah waktu
+## Cara mengulang: rentang penuh × N putaran
 
-Tiap sesi punya durasi sendiri: **15, 20, 30, 45, atau 60 menit**, atau berupa
-**rentang** (15–30, 20–45, 30–60). Pada mode rentang, batas atas dipakai sebagai
-penghenti otomatis; pengguna boleh menandai sesi selesai lebih awal.
+Setiap sesi memutar **seluruh rentang target** (mis. satu halaman penuh)
+berulang-ulang. Tidak ada pemotongan di tengah berkas: sesi berhenti hanya
+setelah satu putaran benar-benar selesai.
 
-Ulangan per ayat juga bisa diatur: **5×, 10×, atau 20×**. Selama jatah waktu
-belum habis, antrean sesi diulang terus dari ayat pertama.
+Jumlah putaran dihitung dari jatah menit dibagi perkiraan durasi rentang:
+
+```
+putaran = bulatkan(jatah menit ÷ durasi satu putaran)
+```
+
+Contoh: satu halaman butuh 2 menit 35 detik, jatah 20 menit → **8 putaran**
+(≈ 20 menit 40 detik). Bila 7 putaran ≈ 18 menit, hasilnya masih dalam
+toleransi ±5 menit. Karena itu sesi bisa sedikit lebih lama atau lebih cepat
+dari jatah — yang penting **berkas selesai diputar**, bukan terpotong timer.
+
+Jatah menit tiap sesi tetap bisa diatur: **15, 20, 30, 45, 60 menit**, atau
+rentang seperti **15–30** (putaran dihitung dari batas atas, sesi boleh
+ditandai selesai lebih awal).
 
 ## Cara memakai
 
@@ -40,9 +52,10 @@ belum habis, antrean sesi diulang terus dari ayat pertama.
 3. Tentukan **Mulai dari**, **Ulangan per ayat**, dan **durasi** tiap sesi.
 4. Periksa ringkasan: pembagian ayat per sesi + sesi final.
 5. Tekan **Buat agenda**. Kartu **AGENDA 3 WAKTU** muncul di atas antrean.
-6. Saat waktunya tiba, tekan **Mulai sesi** — aplikasi memutar bagian sesi itu,
-   menghitung mundur, dan berhenti sendiri saat jatah habis.
-7. **Selesai sesi** menandai sesi tuntas dan berpindah ke sesi berikutnya.
+6. Saat waktunya tiba, tekan **Mulai sesi** — aplikasi memutar seluruh rentang
+   berulang sesuai jumlah putaran, lalu berhenti sendiri setelah putaran terakhir
+   selesai.
+7. **Selesai sesi** menandai sesi tuntas lebih awal dan berpindah ke sesi berikutnya.
 8. **Tutup** menghapus agenda hari itu.
 
 Agenda disimpan di perangkat (`alkalam:agenda:v1`) dan berlaku untuk hari itu;
