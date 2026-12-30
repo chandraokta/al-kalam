@@ -137,8 +137,10 @@
         <div class="unit-picker">
           <span class="unit-kind" id="unitKind">Halaman</span>
           <input id="unitSelect" class="select select-flat unit-select" type="number" min="1" step="1" inputmode="numeric" autocomplete="off" aria-label="Pilih nomor">
+          <button type="button" class="combo-btn combo-top" id="unitSelectBtn" data-for="unitSelect" title="Pilih dari daftar" aria-label="Buka daftar pilihan">▾</button>
           <span class="unit-sep" id="unitSep" hidden>sampai</span>
           <input id="unitSelect2" class="select select-flat unit-select" type="number" min="1" step="1" inputmode="numeric" autocomplete="off" aria-label="Sampai ayat" hidden>
+          <button type="button" class="combo-btn combo-top" id="unitSelect2Btn" data-for="unitSelect2" title="Pilih dari daftar" aria-label="Buka daftar pilihan sampai ayat" hidden>▾</button>
           <span class="unit-total" id="unitTotal">dari 604</span>
         </div>
         <span id="unitLabel" class="sr-only">Halaman 1 / 604</span>
@@ -584,6 +586,8 @@
     </div>
   </div>
 </div>
+
+<div class="combo-menu" id="comboMenu" hidden role="listbox" aria-label="Daftar pilihan"></div>
 
 <script type="module" src="js/app.js"></script>
 </body>

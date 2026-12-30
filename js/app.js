@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.5.2';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.5.3';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, agendaSummary, suggestedSession } from './agenda.js';
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
@@ -37,6 +37,8 @@ const dom = {
   unitKind: $('#unitKind'),
   unitSelect: $('#unitSelect'),
   unitSelect2: $('#unitSelect2'),
+  unitSelectBtn: $('#unitSelectBtn'),
+  unitSelect2Btn: $('#unitSelect2Btn'),
   unitSep: $('#unitSep'),
   unitTotal: $('#unitTotal'),
   modeToggles: $('#modeToggles'),
@@ -458,6 +460,62 @@ function closeUlangSheet(){ dom.ulangSheet.hidden = true; }
 
 
 
+/* ---------------- combo: input angka + dropdown daftar ---------------- */
+let comboFor = null;
+function comboMenuOpen(){
+  const m = document.getElementById('comboMenu');
+  return !!(m && !m.hidden);
+}
+function closeComboMenu(){
+  const menu = document.getElementById('comboMenu');
+  if(menu){ menu.hidden = true; menu.textContent = ''; }
+  comboFor = null;
+}
+function openComboMenu(input, btn){
+  const menu = document.getElementById('comboMenu');
+  if(!menu || !input) return;
+  if(comboFor === input && !menu.hidden){ closeComboMenu(); return; }
+  const max = Math.max(1, Math.floor(Number(input.max) || 1));
+  const cur = Number(input.value);
+  comboFor = input;
+  menu.textContent = '';
+  for(let i = 1; i <= max; i++){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'combo-opt' + (i === cur ? ' is-active' : '');
+    b.textContent = String(i);
+    b.addEventListener('click', () => {
+      input.value = String(i);
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      closeComboMenu();
+    });
+    menu.append(b);
+  }
+  menu.hidden = false;
+  const r = btn.getBoundingClientRect();
+  const mw = Math.min(200, Math.max(96, menu.scrollWidth + 2));
+  menu.style.width = mw + 'px';
+  const left = Math.min(window.innerWidth - mw - 8, Math.max(8, r.left));
+  const mh = Math.min(260, menu.scrollHeight);
+  let top = r.bottom + 4;
+  if(top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+  menu.style.left = left + 'px';
+  menu.style.top = top + 'px';
+  const act = menu.querySelector('.combo-opt.is-active');
+  if(act) act.scrollIntoView({ block: 'center' });
+}
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.combo-btn');
+  if(btn){
+    const inp = btn._comboInput || (btn.dataset.for ? document.getElementById(btn.dataset.for) : null);
+    if(inp){ e.preventDefault(); e.stopPropagation(); openComboMenu(inp, btn); }
+    return;
+  }
+  const menu = document.getElementById('comboMenu');
+  if(menu && !menu.hidden && !e.target.closest('#comboMenu')) closeComboMenu();
+});
+window.addEventListener('resize', () => closeComboMenu());
+
 const fmtClock = sec => {
   const s = Math.max(0, Math.round(sec));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -766,6 +824,7 @@ function syncUnitControls(){
     dom.unitTotal.hidden = isRange;
     dom.unitSep.hidden = !isRange;
     dom.unitSelect2.hidden = !isRange;
+    if(dom.unitSelect2Btn) dom.unitSelect2Btn.hidden = !isRange;
 
     dom.unitSelect.min = '1';
     dom.unitSelect.max = String(total);
@@ -1110,10 +1169,17 @@ function renderScopeFields(box){
     inp.addEventListener('keydown', e => {
       if(e.key === 'Enter'){ e.preventDefault(); commit(); inp.blur(); }
     });
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'combo-btn';
+    btn.title = 'Pilih dari daftar (1–' + max + ')';
+    btn.setAttribute('aria-label', 'Buka daftar pilihan 1 sampai ' + max);
+    btn.textContent = '▾';
+    btn._comboInput = inp;
     const hint = document.createElement('small');
     hint.className = 'num-hint';
-    hint.textContent = '1–' + max + ' · bisa diketik';
-    wrap.append(inp, hint);
+    hint.textContent = '1–' + max + ' · bisa diketik / dipilih';
+    wrap.append(inp, btn, hint);
     return wrap;
   };
   const mkSurah = (value, onPick) => {
@@ -1967,6 +2033,7 @@ document.addEventListener('keydown', e => {
     cycleModes();
   }
   if(e.key === 'Escape'){
+    if(comboMenuOpen()){ closeComboMenu(); return; }
     if(dom.settingsSheet && !dom.settingsSheet.hidden){ closeSettings(); return; }
     if(!dom.hafSheet.hidden){ closeHafalan(); return; }
     if(lyric.isOpen) lyric.hide();

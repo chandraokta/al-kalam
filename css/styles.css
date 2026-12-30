@@ -2081,3 +2081,27 @@ input.unit-select::-webkit-outer-spin-button,input.unit-select::-webkit-inner-sp
   .num-hint{display:none}
   .num-input{width:80px}
 }
+
+
+/* ================= dropdown pilihan nomor (di samping input) ================= */
+.combo-btn{
+  flex:0 0 auto;cursor:pointer;border:1px solid var(--line);border-radius:8px;
+  background:var(--panel-2);color:var(--ink-2);font-size:11px;line-height:1;
+  width:30px;height:38px;display:inline-flex;align-items:center;justify-content:center;padding:0;
+}
+.combo-btn:hover{color:var(--ink);border-color:rgba(79,180,119,.5)}
+.combo-btn[hidden]{display:none !important}
+.combo-top{height:30px;width:24px;border-radius:8px;font-size:10px}
+.combo-menu{
+  position:fixed;z-index:400;display:flex;flex-direction:column;gap:2px;
+  max-height:260px;overflow-y:auto;padding:6px;border-radius:12px;
+  background:#0D1612;border:1px solid var(--line);box-shadow:0 18px 40px rgba(0,0,0,.6);
+}
+.combo-menu[hidden]{display:none !important}
+.combo-opt{
+  display:block;width:100%;text-align:left;cursor:pointer;white-space:nowrap;
+  padding:7px 10px;border:0;border-radius:8px;background:transparent;
+  color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;
+}
+.combo-opt:hover{background:rgba(255,255,255,.07)}
+.combo-opt.is-active{background:rgba(79,180,119,.22);color:#DFF6E7;font-weight:800}

@@ -1522,6 +1522,44 @@ async function main() {
       && (typedRange.after.target.includes('ayat ' + typedRange.after.ayah + '–' + typedRange.after.ayahTo)
           || typedRange.after.target.includes('ayat ' + typedRange.after.ayahTo)), JSON.stringify(typedRange));
 
+    // dropdown pilihan di samping input angka
+    const comboPick = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      a.setScope('page'); await sleep(1200);
+      const btn = document.getElementById('unitSelectBtn');
+      const menu = document.getElementById('comboMenu');
+      btn.click(); await sleep(250);
+      const openTop = { open: !menu.hidden, n: menu.querySelectorAll('.combo-opt').length, active: menu.querySelector('.combo-opt.is-active')?.textContent };
+      [...menu.querySelectorAll('.combo-opt')].find(b => b.textContent === '9').click();
+      await sleep(1300);
+      const topPicked = { page: a.state.page, value: document.getElementById('unitSelect').value, hidden: menu.hidden };
+      document.querySelector('[data-method="agenda"]').click(); await sleep(700);
+      const agBtn = document.querySelector('#agParams .combo-btn');
+      agBtn.click(); await sleep(300);
+      const openAg = { open: !menu.hidden, n: menu.querySelectorAll('.combo-opt').length, onScreen: menu.getBoundingClientRect().bottom <= window.innerHeight + 1 };
+      [...menu.querySelectorAll('.combo-opt')].find(b => b.textContent === '4').click();
+      await sleep(1300);
+      const agPicked = { page: a.state.page, target: document.getElementById('agTarget').textContent };
+      document.querySelector('#agParams .combo-btn').click(); await sleep(200);
+      const reopened = !menu.hidden;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await sleep(200);
+      const escClosed = menu.hidden;
+      const sheetStill = !document.getElementById('agendaSheet').hidden;
+      document.getElementById('agClose').click(); await sleep(250);
+      const us = document.getElementById('unitSelect');
+      us.value = '3'; us.dispatchEvent(new Event('change', { bubbles: true }));
+      await sleep(1000);
+      return { openTop, topPicked, openAg, agPicked, reopened, escClosed, sheetStill, back: a.state.page };
+    })()`);
+    check('dropdown: halaman bisa dipilih dari daftar (topbar & panel)', comboPick
+      && comboPick.openTop.open && comboPick.openTop.n === 604 && comboPick.openTop.active === '3'
+      && comboPick.topPicked.page === 9 && comboPick.topPicked.value === '9' && comboPick.topPicked.hidden
+      && comboPick.openAg.open && comboPick.openAg.n === 604 && comboPick.openAg.onScreen
+      && comboPick.agPicked.page === 4 && /Halaman 4/.test(comboPick.agPicked.target)
+      && comboPick.reopened && comboPick.escClosed && comboPick.sheetStill && comboPick.back === 3, JSON.stringify(comboPick));
+
     // ---------- header: lirik layar penuh & setelan ----------
     const headUI = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
