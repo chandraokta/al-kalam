@@ -14,8 +14,9 @@ import { LyricDock } from './lyricdock.js';
 import { LyricPanel } from './lyricpanel.js';
 import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js';
 import { Downloader } from './downloader.js';
+import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.3.6';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.4.0';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, agendaSummary } from './agenda.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
@@ -86,6 +87,10 @@ const dom = {
   vinylLabel: $('#vinylLabel'),
   cassetteLabel: $('#cassetteLabel'),
   dlScope: $('#dlScope'),
+  mushafStage: $('#mushafStage'),
+  mushafSheet: $('#mushafSheet'),
+  mushafPage: $('#mushafPage'),
+  stageSwitch: $('#stageSwitch'),
   buildTag: $('#buildTag'),
   methodSwitch: $('#methodSwitch'),
   qAgenda: $('#qAgenda'),
@@ -181,6 +186,30 @@ const panel = new LyricPanel({
   body: dom.lpBody,
 });
 
+const mushaf = new MushafStage({
+  container: dom.mushafStage,
+  sheet: dom.mushafSheet,
+  label: dom.mushafPage,
+  getVerses: () => state.verses,
+});
+
+function applyStageView(){
+  const isMushaf = state.stageView !== 'cover';
+  document.body.classList.toggle('stage-mushaf', isMushaf);
+  document.body.classList.toggle('stage-cover', !isMushaf);
+  if(dom.mushafStage) dom.mushafStage.hidden = !isMushaf;
+  if(dom.stageSwitch){
+    dom.stageSwitch.querySelectorAll('[data-stage]').forEach(b => {
+      const on = (b.dataset.stage === 'mushaf') === isMushaf;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  if(isMushaf && player.current){
+    mushaf.showForVerse(player.current, state.scope === 'page' ? state.page : 0);
+  }
+}
+
 /* pengguna menutup lirik otomatis → jangan munculkan lagi otomatis */
 let dockDismissed = false;
 
@@ -225,6 +254,7 @@ const state = {
   translitScheme: saved.translitScheme || 'id',
   lyricStyle: saved.lyricStyle || { scale: 1, bold: false, color: 'default' },
   skin: saved.skin || 'classic',
+  stageView: saved.stageView || 'mushaf',
   queueOpen: typeof saved.queueOpen === 'boolean' ? saved.queueOpen : false,
   volume: typeof saved.volume === 'number' ? saved.volume : 1,
   verses: [],
@@ -233,10 +263,10 @@ const state = {
 };
 
 function persist(){
-  const { scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen, skin } = state;
+  const { scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen, skin, stageView } = state;
   try{
     localStorage.setItem('alkalam:state', JSON.stringify({
-      scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen, skin,
+      scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen, skin, stageView,
     }));
   }catch{ /* abaikan */ }
 }
@@ -1248,6 +1278,7 @@ function onVerseChange(v){
   lyric.update({ ...v, surahName: chapterName(v.surah) }, { prevVerse: prev, nextVerse: next });
   dock.update(state.verses, v.key);
   panel.update(state.verses, v.key);
+  if(state.stageView !== 'cover') mushaf.showForVerse(v, state.scope === 'page' ? state.page : 0);
   if(state.scope === 'ayah' && !hafalan.active) syncHafTarget();
   ensureTimingsForVerse(v);
   if(state.scope === 'ayah') maybeExtend(idx);
@@ -1295,6 +1326,7 @@ player.on('progress', p => {
   lyric.setWord(wi);
   dock.setWord(wi);
   panel.setWord(wi);
+  if(state.stageView !== 'cover' && player.current) mushaf.highlight(player.current.key, wi);
   // durasi pasti dari metadata audio ayat aktif
   if(p.duration > 0 && player.current){
     const k = player.current.key;
@@ -1389,6 +1421,18 @@ dom.dockFollow.addEventListener('click', () => dock.setFollow(!dock.follow));
 dom.dockMode.addEventListener('click', () => cycleModes());
 
 /* panel hafalan */
+/* panggung utama: sampul atau halaman mushaf */
+if(dom.stageSwitch){
+  dom.stageSwitch.addEventListener('click', e => {
+    const b = e.target.closest('[data-stage]');
+    if(!b) return;
+    state.stageView = b.dataset.stage === 'cover' ? 'cover' : 'mushaf';
+    persist();
+    applyStageView();
+    toast(state.stageView === 'mushaf' ? 'Panggung: halaman mushaf.' : 'Panggung: sampul.');
+  });
+}
+
 /* skin */
 if(dom.skinToggles){
   dom.skinToggles.addEventListener('click', e => {
@@ -1659,6 +1703,7 @@ async function init(){
   }
 
   applySkin();
+  applyStageView();
   if(dom.buildTag) dom.buildTag.textContent = 'v' + BUILD;
   renderAgenda(agenda.snapshot());
 
@@ -1738,6 +1783,7 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http') && !loca
 window.__alkalam = {
   player, state, lyric, dock, panel, setScope, toggleMode, cycleModes, loadUnit, hafalan,
   media: { audioStats, hasAudio, clearAudio },
+  mushaf,
   download: { dl, scopeAudioUrls, autoDownloadScope },
   agenda: { runner: agenda, buildAgenda, agendaSummary, openSheet: openAgendaSheet },
   hafalanApi: { buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration, openHafalan },

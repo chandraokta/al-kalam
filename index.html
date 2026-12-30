@@ -84,6 +84,14 @@
         </div>
       </div>
 
+      <div class="field">
+        <label>Panggung utama</label>
+        <div class="modes" id="stageSwitch">
+          <button class="mode" data-stage="cover" aria-pressed="false">Sampul</button>
+          <button class="mode is-active" data-stage="mushaf" aria-pressed="true">Mushaf</button>
+        </div>
+      </div>
+
       <div class="field dl-field">
         <label>Audio offline <span class="field-hint" id="dlStats">memeriksa…</span></label>
         <div class="dl-actions">
@@ -173,6 +181,11 @@
               <div class="cassette-window"></div>
             </div>
           </div>
+        </div>
+
+        <div class="mushaf-stage" id="mushafStage" hidden>
+          <div class="mushaf-sheet" id="mushafSheet" aria-label="Halaman mushaf"></div>
+          <div class="mushaf-foot"><span id="mushafPage">—</span></div>
         </div>
 
         <div class="now">

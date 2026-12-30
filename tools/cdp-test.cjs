@@ -1299,7 +1299,67 @@ async function main() {
     check('sesi agenda berjalan memblokir Kitab', blocked
       && blocked.running && !blocked.hafSheet, JSON.stringify(blocked));
 
+    // ---------- panggung mushaf: halaman penuh + sorotan kata ----------
+    await cdp.send('Page.navigate', { url: URL_.split('?')[0] + '?scope=page&page=3' });
+    await waitTracks();
+    const mushafInfo = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      const sheet = document.getElementById('mushafSheet');
+      for (let i = 0; i < 60 && !sheet.querySelector('.mw'); i++) await sleep(500);
+      return {
+        stageShown: !document.getElementById('mushafStage').hidden,
+        coverHidden: getComputedStyle(document.getElementById('cover')).display === 'none',
+        lines: sheet.querySelectorAll('.mline').length,
+        words: sheet.querySelectorAll('.mw').length,
+        label: document.getElementById('mushafPage').textContent,
+        firstV: sheet.querySelector('.mw') && sheet.querySelector('.mw').dataset.v,
+        font: getComputedStyle(sheet.querySelector('.mushaf-lines') || sheet).fontFamily,
+      };
+    })()`);
+    check('mushaf: halaman penuh tampil di panggung', mushafInfo
+      && mushafInfo.stageShown && mushafInfo.coverHidden
+      && mushafInfo.lines >= 7 && mushafInfo.words > 40
+      && /Halaman 3/.test(mushafInfo.label) && /qcf-p3/.test(mushafInfo.font), JSON.stringify(mushafInfo));
+
+    const mushafHl = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      document.getElementById('btnPlay').click();
+      let hl = null;
+      for (let i = 0; i < 30; i++) {
+        await sleep(500);
+        hl = document.querySelector('#mushafSheet .mw.mushaf-hl');
+        if (hl) break;
+      }
+      return {
+        found: !!hl,
+        v: hl && hl.dataset.v,
+        w: hl && hl.dataset.w,
+        current: a.player.current && a.player.current.key,
+        wi: a.player.activeWordIndex() + 1,
+      };
+    })()`);
+    check('mushaf: kata yang dibaca tersorot', mushafHl
+      && mushafHl.found && mushafHl.v === mushafHl.current
+      && Number(mushafHl.w) === mushafHl.wi, JSON.stringify(mushafHl));
+
+    const stageSwitch = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      document.querySelector('[data-stage="cover"]').click();
+      await sleep(250);
+      const cover = { mushafHidden: document.getElementById('mushafStage').hidden, coverShown: getComputedStyle(document.getElementById('cover')).display !== 'none' };
+      document.querySelector('[data-stage="mushaf"]').click();
+      await sleep(900);
+      const again = { mushafShown: !document.getElementById('mushafStage').hidden, words: document.querySelectorAll('#mushafSheet .mw').length };
+      return { cover, again };
+    })()`);
+    check('mushaf: bisa kembali ke sampul & ke mushaf lagi', stageSwitch
+      && stageSwitch.cover.mushafHidden && stageSwitch.cover.coverShown
+      && stageSwitch.again.mushafShown && stageSwitch.again.words > 40, JSON.stringify(stageSwitch));
+
     // ---------- strip latin selalu terlihat ----------
+
     const latinBar = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const a = window.__alkalam;

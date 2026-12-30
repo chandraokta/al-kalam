@@ -77,6 +77,7 @@ karena `C:\package.json` menyetel `"type": "module"`. Tidak ada proses build.
 | Mode **Arab** / **arti** / **transliterasi** / **arti perkata** | ya — berlaku di antrean dan lirik |
 | **Lirik layar penuh** ala MiniLyrics | ya — Fullscreen API, menutup seluruh layar |
 | **Sorotan kata** di lirik | ya — memakai **timing resmi QUL** (segments per kata), bukan perkiraan |
+| **Panggung mushaf** | ya — halaman Madani QCF (15 baris, glyph per kata) di panggung utama; kata yang dibaca tersorot emas; bisa kembali ke sampul lewat **Panggung utama → Sampul** |
 | **Bar pemutar tetap** | ya — transport, progres, dan volume selalu terlihat di bawah, tidak ikut tergulir |
 | **Tombol Menghafal selalu terlihat** | ya — ada di topbar, dan labelnya mengikuti cakupan aktif |
 | **Lirik otomatis** (lebar, transparan, bisa digulir) | ya — tampil sendiri di atas panggung, tidak menutup kontrol |
@@ -399,7 +400,7 @@ dipakai lalu disimpan di perangkat.
 
 | | |
 |---|---|
-| Versi terpasang di repo | **1.3.6** (versionCode 27) |
+| Versi terpasang di repo | **1.4.0** (versionCode 28) |
 | Package | `com.chandraokta.alkalam` |
 | minSdk / targetSdk | 24 / 35 |
 | Ukuran APK | ±0,2 MB |
@@ -408,7 +409,7 @@ dipakai lalu disimpan di perangkat.
 ### Cara pasang di HP
 
 1. Buka tautan **[Releases](https://github.com/chandraokta/al-kalam/releases/latest)**
-   di HP, pilih aset `al-kalam-1.3.6.apk`.
+   di HP, pilih aset `al-kalam-1.4.0.apk`.
 2. Buka berkasnya → izinkan **"Instal aplikasi tak dikenal"** untuk Chrome/Files.
 3. Jika Play Protect menampilkan peringatan, pilih **Tetap instal**
    (APK ditandatangani sendiri, bukan dari Play Store).
@@ -428,7 +429,7 @@ pemeriksaan:
 4. **Pastikan unduhan utuh**: ukuran ±0,2 MB (207.237 byte). Bila ragu, unduh dari
    server lokal di jaringan yang sama (`http://<IP-komputer>:8787/dist/al-kalam.apk`)
    atau pasang lewat kabel:
-   `adb install -r al-kalam-1.3.6.apk`.
+   `adb install -r al-kalam-1.4.0.apk`.
 ### Membangun & merilis ulang
 
 ```bash

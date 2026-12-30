@@ -1792,3 +1792,90 @@ body.agenda-on #qHaf{display:none !important}
 @media (max-width: 760px){
   .lyric-panel{max-height:62vh}
 }
+
+
+/* ================= panggung mushaf ================= */
+body.stage-mushaf .cover{display:none !important}
+body.stage-cover .mushaf-stage{display:none !important}
+.mushaf-stage{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  width:100%;min-height:0;flex:0 1 auto;
+}
+.mushaf-stage[hidden]{display:none !important}
+.mushaf-sheet{
+  position:relative;
+  height:min(72vh, 680px);max-width:100%;
+  aspect-ratio:20.6 / 29.25;
+  width:auto;
+  padding:2.4%;
+  border-radius:10px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #fffef9 0%, #fdf9ec 45%, #f6f1e0 100%);
+  color:#14110a;
+  border:1px solid #d8d0b8;
+  box-shadow:0 3px 8px rgba(0,0,0,.25), 0 20px 44px -18px rgba(0,0,0,.55);
+  display:flex;overflow:hidden;
+  container-type:inline-size;
+}
+.mushaf-lines{
+  flex:1;min-width:0;min-height:0;
+  display:flex;flex-direction:column;direction:rtl;
+  color:#14110a;
+}
+.mline{
+  flex:0 0 calc(100% / 15);
+  display:block;align-content:center;
+  font-size:var(--ms, 18px);line-height:1.85;
+  white-space:nowrap;overflow:hidden;
+  text-align:justify;text-align-last:justify;
+  word-spacing:-.25em;
+}
+.mline.mline-short,.mline.mline-head,.mline.mline-basmalah,.mline.mline-empty{
+  text-align:center;text-align-last:center;white-space:normal;
+}
+.mline.mline-surah-end{ text-align:center; text-align-last:center; }
+.mushaf-lines .mw{border-radius:3px;padding:0 .04em;transition:background .12s,color .12s}
+.mushaf-lines .mw.mushaf-hl{
+  background:#fbbf24;color:#1a1a00;
+  box-shadow:0 0 0 1px #f59e0b, 0 0 14px rgba(245,158,11,.55);
+}
+.mushaf-ayah-no{
+  display:inline-grid;place-items:center;font-size:.55em;line-height:1;
+  width:1.7em;height:1.7em;border-radius:50%;border:1px solid #8a7a4f;
+  color:#5c4d23;margin:0 .15em;vertical-align:middle;font-family:var(--arabic),serif;
+}
+.mline-head .msurah-band{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  border:1px solid #b9a86e;border-radius:8px;
+  background:linear-gradient(180deg,#f7efd8,#efe4c4);
+  padding:2px 10px;margin:0 4px;line-height:1.5;
+}
+.msurah-name{font-family:var(--arabic),serif;font-size:.9em;font-weight:700;color:#3a2c0c}
+.msurah-meta{font-size:.42em;color:#6b5a2c;letter-spacing:.02em}
+.mline-basmalah{font-family:var(--arabic),serif;font-size:.72em;line-height:1.6;color:#2c2410}
+.msurah-inline{font-size:.5em;text-align:center;color:#5c4d23;padding:1px 0}
+.mbasmalah-inline{font-family:var(--arabic),serif;font-size:.68em;text-align:center;color:#2c2410}
+.mushaf-lines.is-fallback{display:block;overflow-y:auto;direction:rtl}
+.mushaf-lines.is-fallback .mf-verse{
+  font-family:var(--arabic),serif;font-size:clamp(16px,2vw,24px);line-height:2.1;
+  padding:8px 14px;text-align:center;
+}
+.mushaf-msg{font-size:12px;line-height:1.6;color:#6b5a2c;padding:20px;text-align:center;font-family:var(--font-sans,sans-serif);direction:ltr}
+.mushaf-foot{font-size:10.5px;color:var(--muted2);letter-spacing:.04em}
+@media (max-width: 760px){
+  .mushaf-sheet{height:min(46vh, 420px)}
+}
+
+/* umpan balik ketika ayat/kata disorot di mushaf */
+.mushaf-lines .lw{color:inherit}
+
+/* mode mushaf: judul "sedang diputar" sudah ada di bar pemutar; strip perkata tetap */
+body.stage-mushaf .now-kicker,
+body.stage-mushaf .now-title,
+body.stage-mushaf .now-sub{display:none !important}
+body.stage-mushaf .now{gap:4px}
+body.stage-mushaf .stage{gap:10px}
+body.stage-mushaf .mushaf-sheet{height:min(66vh, 640px)}
+@media (max-width: 760px){
+  body.stage-mushaf .mushaf-sheet{height:min(44vh, 390px)}
+}
