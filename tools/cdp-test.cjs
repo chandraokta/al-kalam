@@ -201,7 +201,7 @@ async function main() {
     })`);
     check('antrean ayat dihapus, kartu metode tetap', queueGone
       && !queueGone.list && !queueGone.toggle && !queueGone.body
-      && queueGone.cards >= 1 && queueGone.methods === 'kitab,agenda,ulang', JSON.stringify(queueGone));
+      && queueGone.cards >= 1 && queueGone.methods === 'kitab,ulang', JSON.stringify(queueGone));
 
     // info perulangan + estimasi waktu di atas antrean
     const qh = await cdp.eval(`(() => {
@@ -1007,283 +1007,6 @@ async function main() {
     check('tautan rentang lewat parameter URL', link && link.tracks === 6 && link.first === '114:1',
       JSON.stringify(link));
 
-    // ---------- metode 2: agenda 3 waktu (porsi harian, sesi identik) ----------
-    await cdp.send('Page.navigate', { url: URL_.split('?')[0] + '?scope=page&page=3' });
-    await waitTracks();
-    await cdp.eval(`window.__alkalam.agenda.runner.clear()`);
-    await sleep(300);
-
-    const agSheet = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      document.querySelector('[data-method="agenda"]').click();
-      await sleep(600);
-      return {
-        open: !document.getElementById('agendaSheet').hidden,
-        hafSheet: !document.getElementById('hafalanSheet').hidden,
-        rows: [...document.querySelectorAll('#agSessions li')].map(li => li.textContent),
-        times: document.querySelectorAll('.ag-time').length,
-        summary: document.getElementById('agSummary').textContent,
-        target: document.getElementById('agTarget').textContent,
-        scopes: [...document.querySelectorAll('.lib-item[data-scope]')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.dataset.scope).join(','),
-      };
-    })()`);
-    check('agenda 3 waktu: panel baru — 3 sesi identik 1 putaran', agSheet
-      && agSheet.open && !agSheet.hafSheet && agSheet.rows.length === 3
-      && agSheet.rows.every(r => /putaran/.test(r)) && agSheet.times === 3
-      && /1 putaran tiap sesi/.test(agSheet.summary) && /Halaman 3/.test(agSheet.target)
-      && agSheet.scopes === 'range,page,juz,half,rub', JSON.stringify(agSheet));
-
-    // chip cakupan di panel Agenda: sama — Per halaman / Pilih ayat & surat
-    const agChips = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      const a = window.__alkalam;
-      const chips = [...document.querySelectorAll('#agendaSheet [data-hscope]')].map(b => b.dataset.hscope).join(',');
-      document.querySelector('#agendaSheet [data-hscope="range"]').click();
-      await sleep(2200);
-      const r1 = { scope: a.state.scope, target: document.getElementById('agTarget').textContent, active: document.querySelector('#agendaSheet .haf-mode.is-active')?.dataset.hscope };
-      document.querySelector('#agendaSheet [data-hscope="page"]').click();
-      await sleep(2200);
-      const r2 = { scope: a.state.scope, target: document.getElementById('agTarget').textContent };
-      return { chips, r1, r2 };
-    })()`);
-    check('agenda: chip Per halaman / Pilih ayat & surat di panel', agChips && agChips.chips === 'page,range'
-      && agChips.r1.scope === 'range' && /ayat/i.test(agChips.r1.target) && agChips.r1.active === 'range'
-      && agChips.r2.scope === 'page' && /Halaman/.test(agChips.r2.target), JSON.stringify(agChips));
-
-    const agPlan = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      document.getElementById('agMake').click();
-      await sleep(700);
-      const a = window.__alkalam;
-      const plan = a.agenda.runner.plan;
-      return {
-        card: !document.getElementById('qAgenda').hidden,
-        hafCard: !document.getElementById('qHaf').hidden,
-        stored: !!localStorage.getItem('alkalam:agenda:v3'),
-        kind: plan && plan.target && plan.target.kind,
-        page: plan && plan.target && plan.target.page,
-        count: plan && plan.count,
-        total: a.state.verses.length,
-        statePage: a.state.page,
-      };
-    })()`);
-    check('agenda: porsi hari ini = satu halaman', agPlan && agPlan.card && !agPlan.hafCard && agPlan.stored
-      && agPlan.kind === 'page' && agPlan.page === agPlan.statePage
-      && agPlan.count === agPlan.total && agPlan.total > 0, JSON.stringify(agPlan));
-
-    const agRun = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      const a = window.__alkalam;
-      document.getElementById('agRun').click();
-      await sleep(1800);
-      const s = a.agenda.runner.snapshot();
-      return {
-        running: s.running,
-        passes: s.session && s.session.passes,
-        passesDone: s.passesDone,
-        queue: a.player.queue.map(v => v.key),
-        want: (a.state.verses || []).map(v => v.key),
-      };
-    })()`);
-    check('agenda: satu sesi = satu putaran halaman', agRun && agRun.running && agRun.passes === 1
-      && agRun.queue.length === agRun.want.length && agRun.queue.join(',') === agRun.want.join(','), JSON.stringify(agRun));
-
-    const agAdvance = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      const a = window.__alkalam;
-      for (let i = 0; i < 50; i++) {
-        if (a.player.index > 0) break;
-        await sleep(600);
-      }
-      return { index: a.player.index, state: a.player.state, running: a.agenda.runner.snapshot().running };
-    })()`);
-    check('agenda: ayat berlanjut otomatis', agAdvance
-      && agAdvance.index > 0 && (agAdvance.state === 'playing' || agAdvance.state === 'loading'), JSON.stringify(agAdvance));
-
-    const agPass = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      const a = window.__alkalam;
-      const before = a.agenda.runner.snapshot();
-      a.agenda.runner._onPass(); await sleep(300);
-      const s = a.agenda.runner.snapshot();
-      const ui = {
-        status: document.getElementById('agStatus').textContent,
-        plan: document.getElementById('agPlan').textContent,
-        meta: document.getElementById('agMeta').textContent,
-        run: document.getElementById('agRun').textContent,
-      };
-      a.agenda.runner.clear();
-      return { before: before.session && before.session.label, done: s.done, current: s.current, finished: s.finished, running: s.running, ui };
-    })()`);
-    check('agenda: sesi selesai setelah satu putaran → ✓ & lanjut sesi berikutnya', agPass
-      && agPass.before === 'Malam' && agPass.done.length === 1 && agPass.done[0] === 'malam'
-      && agPass.current === 1 && !agPass.finished && !agPass.running
-      && /✓ Malam/.test(agPass.ui.plan) && /Subuh/.test(agPass.ui.meta), JSON.stringify(agPass));
-
-    // selesai 3 sesi -> besok porsi maju satu halaman; hari kosong tidak memajukan
-    const agRoll = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      const a = window.__alkalam; const r = a.agenda.runner;
-      document.querySelector('[data-method="agenda"]').click(); await sleep(500);
-      document.getElementById('agMakeStart').click(); await sleep(1200);
-      r.finishSession(); await sleep(80);
-      r.finishSession(); await sleep(80);
-      r.finishSession(); await sleep(150);
-      const fin = r.snapshot();
-      const pageBefore = fin.target.page;
-      const uiFin = { status: document.getElementById('agStatus').textContent, run: document.getElementById('agRun').textContent, disabled: document.getElementById('agRun').disabled, plan: document.getElementById('agPlan').textContent };
-      r.plan.dayDate = '2020-01-01';
-      r.syncDay();
-      await r.ensureVerses(); await sleep(500);
-      const nx = r.snapshot();
-      const idxNow = r.plan.dayIndex;
-      r.plan.dayDate = '2020-01-02';
-      r.syncDay();
-      r.plan.dayDate = '2020-01-03';
-      r.syncDay();
-      const same = r.snapshot();
-      r.clear(); await sleep(200);
-      return { fin: { done: fin.done.length, finished: fin.finished }, uiFin, pageBefore,
-        nx: { page: nx.target.page, dayIndex: nx.target.dayIndex, done: nx.done.length, count: nx.count, streak: nx.streak, finished: nx.finished },
-        idxNow, same: { dayIndex: same.target.dayIndex, page: same.target.page } };
-    })()`);
-    check('agenda: selesai 3 sesi → besok maju satu halaman', agRoll && agRoll.fin.finished && agRoll.fin.done === 3
-      && agRoll.uiFin.disabled === true && agRoll.uiFin.run === 'Selesai' && /✓ Malam/.test(agRoll.uiFin.plan)
-      && agRoll.nx.dayIndex === 1 && agRoll.nx.page === agRoll.pageBefore + 1 && agRoll.nx.done === 0 && !agRoll.nx.finished
-      && agRoll.nx.streak >= 1 && agRoll.same.dayIndex === agRoll.idxNow, JSON.stringify(agRoll));
-
-    // ---------- agenda: jeda & lanjut tanpa kehilangan data ----------
-    const pauseAg = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      const a = window.__alkalam;
-      document.querySelector('[data-method="agenda"]').click();
-      await sleep(500);
-      document.getElementById('agMakeStart').click();
-      await sleep(1500);
-      for (let i = 0; i < 40 && a.player.index === 0; i++) await sleep(500);
-      await sleep(3000);
-
-      const idx = a.player.index;
-      const t = Number(a.player.audio.currentTime.toFixed(1));
-      a.agenda.runner.pause();
-      await sleep(250);
-      const snap = a.agenda.runner.snapshot();
-      const btnAfterPause = document.getElementById('agRun').textContent;
-
-      document.getElementById('agRun').click();
-      await sleep(1800);
-      return {
-        idx, t,
-        posIndex: snap.posIndex, posTime: snap.posTime, passesDone: snap.passesDone,
-        btnAfterPause,
-        after: { index: a.player.index, t: Number(a.player.audio.currentTime.toFixed(1)), running: a.agenda.runner.running },
-      };
-    })()`);
-    check('agenda: jeda menyimpan posisi & lanjut melanjutkan', pauseAg
-      && pauseAg.idx > 0 && pauseAg.posIndex === pauseAg.idx && pauseAg.posTime > 1
-      && pauseAg.btnAfterPause === 'Lanjutkan'
-      && pauseAg.after.index === pauseAg.posIndex
-      && pauseAg.after.t >= pauseAg.posTime - 1 && pauseAg.after.running, JSON.stringify(pauseAg));
-
-    // setelah muat ulang, posisi & porsi tetap tersimpan
-    await cdp.send('Page.reload', { ignoreCache: false });
-    await sleep(4500);
-    for (let i = 0; i < 30; i++) {
-      const n = await cdp.eval(`((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length`).catch(() => 0);
-      if (n > 0) break;
-      await sleep(600);
-    }
-    const restored = await cdp.eval(`(() => {
-      const a = window.__alkalam;
-      const s = a.agenda.runner.snapshot();
-      return {
-        hasPlan: s.hasPlan, hasProgress: s.hasProgress, posIndex: s.posIndex,
-        card: !document.getElementById('qAgenda').hidden,
-        btn: document.getElementById('agRun').textContent,
-        count: s.count,
-      };
-    })()`);
-    check('agenda: posisi & porsi bertahan setelah muat ulang', restored
-      && restored.hasPlan && restored.hasProgress && restored.card
-      && restored.btn === 'Lanjutkan' && restored.count > 0, JSON.stringify(restored));
-
-    const resumeAfterReload = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      const a = window.__alkalam;
-      const want = a.agenda.runner.snapshot().posIndex;
-      document.getElementById('agRun').click();
-      await sleep(1800);
-      const s = a.agenda.runner.snapshot();
-      a.agenda.runner.pause();
-      a.agenda.runner.clear();
-      return { want, got: a.player.index, running: s.running };
-    })()`);
-    check('agenda: lanjut setelah muat ulang tepat di ayat terakhir', resumeAfterReload
-      && resumeAfterReload.got === resumeAfterReload.want && resumeAfterReload.running, JSON.stringify(resumeAfterReload));
-
-    // ---------- routing metode: Kitab tetap Kitab ----------
-    const route = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      const a = window.__alkalam;
-      document.querySelector('[data-method="agenda"]').click();
-      await sleep(450);
-      document.getElementById('agMake').click();
-      await sleep(450);
-      const plan = !!a.agenda.runner.plan;
-      document.getElementById('btnHafalan').click();
-      await sleep(450);
-      const kitab = {
-        plan,
-        hafSheet: !document.getElementById('hafalanSheet').hidden,
-        agSheet: !document.getElementById('agendaSheet').hidden,
-        cardKitab: document.querySelector('[data-method="kitab"]').classList.contains('is-active'),
-      };
-      return kitab;
-    })()`);
-    check('Hafal membuka Kitab walau rencana agenda ada', route
-      && route.plan && route.hafSheet && !route.agSheet && route.cardKitab, JSON.stringify(route));
-
-    const bothCards = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      const a = window.__alkalam;
-      document.getElementById('hafStart').click();
-      await sleep(1800);
-      const running = {
-        active: a.hafalan.active,
-        hafCard: !document.getElementById('qHaf').hidden,
-        agCard: !document.getElementById('qAgenda').hidden,
-      };
-      a.hafalan.stop();
-      await sleep(500);
-      const afterStop = {
-        hafCard: !document.getElementById('qHaf').hidden,
-        agCard: !document.getElementById('qAgenda').hidden,
-      };
-      return { running, afterStop };
-    })()`);
-    check('kartu metode tidak tampil bersamaan', bothCards
-      && bothCards.running.active && bothCards.running.hafCard && !bothCards.running.agCard
-      && bothCards.afterStop.agCard, JSON.stringify(bothCards));
-
-    const blocked = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      const a = window.__alkalam;
-      document.querySelector('[data-method="agenda"]').click();
-      await sleep(300);
-      document.getElementById('agRun').click();
-      await sleep(1200);
-      const running = a.agenda.runner.running;
-      document.getElementById('btnHafalan').click();
-      await sleep(400);
-      const hafSheet = !document.getElementById('hafalanSheet').hidden;
-      a.agenda.runner.pause();
-      a.agenda.runner.clear();
-      await sleep(200);
-      return { running, hafSheet };
-    })()`);
-    check('sesi agenda berjalan memblokir Kitab', blocked
-      && blocked.running && !blocked.hafSheet, JSON.stringify(blocked));
-
     // ---------- panggung mushaf: halaman penuh + sorotan kata ----------
     await cdp.send('Page.navigate', { url: URL_.split('?')[0] + '?scope=page&page=3' });
     await waitTracks();
@@ -1520,18 +1243,18 @@ async function main() {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const a = window.__alkalam;
       a.setScope('page'); await sleep(1200);
-      document.querySelector('[data-method="agenda"]').click(); await sleep(600);
-      const inp = document.querySelector('#agParams input[type="number"]');
+      document.querySelector('[data-method="ulang"]').click(); await sleep(600);
+      const inp = document.querySelector('#ulParams input[type="number"]');
       const before = { value: inp && inp.value, page: a.state.page, max: inp && inp.max, tag: inp && inp.tagName, type: inp && inp.type };
       inp.value = '12';
       inp.dispatchEvent(new Event('change', { bubbles: true }));
       await sleep(1600);
-      const after = { page: a.state.page, target: document.getElementById('agTarget').textContent, top: document.getElementById('unitSelect').value };
-      const inp2 = document.querySelector('#agParams input[type="number"]');
+      const after = { page: a.state.page, target: document.getElementById('ulTarget').textContent, top: document.getElementById('unitSelect').value };
+      const inp2 = document.querySelector('#ulParams input[type="number"]');
       inp2.value = String(before.page);
       inp2.dispatchEvent(new Event('change', { bubbles: true }));
       await sleep(1500);
-      document.getElementById('agClose').click(); await sleep(250);
+      document.getElementById('ulClose').click(); await sleep(250);
       return { before, after, back: a.state.page };
     })()`);
     check('ketik nomor halaman di panel → target & topbar ikut', typedPage
@@ -1542,9 +1265,9 @@ async function main() {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const a = window.__alkalam;
       a.setScope('range'); await sleep(1400);
-      document.querySelector('[data-method="agenda"]').click(); await sleep(700);
-      const inputs = [...document.querySelectorAll('#agParams input[type="number"]')];
-      const surah = document.querySelector('#agParams select');
+      document.querySelector('[data-method="ulang"]').click(); await sleep(700);
+      const inputs = [...document.querySelectorAll('#ulParams input[type="number"]')];
+      const surah = document.querySelector('#ulParams select');
       const fields = { n: inputs.length, surah: !!surah, total: inputs.map(i => i.max).join('|'), values: inputs.map(i => i.value).join('|') };
       // ketik "Sampai ayat" (input kedua)
       const tot = Number(inputs[1].max);
@@ -1552,8 +1275,8 @@ async function main() {
       inputs[1].value = String(want);
       inputs[1].dispatchEvent(new Event('change', { bubbles: true }));
       await sleep(1500);
-      const after = { ayah: a.state.ayah, ayahTo: a.state.ayahTo, want, target: document.getElementById('agTarget').textContent, count: a.state.verses.length };
-      document.getElementById('agClose').click(); await sleep(250);
+      const after = { ayah: a.state.ayah, ayahTo: a.state.ayahTo, want, target: document.getElementById('ulTarget').textContent, count: a.state.verses.length };
+      document.getElementById('ulClose').click(); await sleep(250);
       a.setScope('page'); await sleep(1200);
       return { fields, after, topInputs: document.getElementById('unitSelect2').tagName };
     })()`);
@@ -1575,20 +1298,20 @@ async function main() {
       [...menu.querySelectorAll('.combo-opt')].find(b => b.textContent === '9').click();
       await sleep(1300);
       const topPicked = { page: a.state.page, value: document.getElementById('unitSelect').value, hidden: menu.hidden };
-      document.querySelector('[data-method="agenda"]').click(); await sleep(700);
-      const agBtn = document.querySelector('#agParams .combo-btn');
+      document.querySelector('[data-method="ulang"]').click(); await sleep(700);
+      const agBtn = document.querySelector('#ulParams .combo-btn');
       agBtn.click(); await sleep(300);
       const openAg = { open: !menu.hidden, n: menu.querySelectorAll('.combo-opt').length, onScreen: menu.getBoundingClientRect().bottom <= window.innerHeight + 1 };
       [...menu.querySelectorAll('.combo-opt')].find(b => b.textContent === '4').click();
       await sleep(1300);
-      const agPicked = { page: a.state.page, target: document.getElementById('agTarget').textContent };
-      document.querySelector('#agParams .combo-btn').click(); await sleep(200);
+      const agPicked = { page: a.state.page, target: document.getElementById('ulTarget').textContent };
+      document.querySelector('#ulParams .combo-btn').click(); await sleep(200);
       const reopened = !menu.hidden;
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await sleep(200);
       const escClosed = menu.hidden;
-      const sheetStill = !document.getElementById('agendaSheet').hidden;
-      document.getElementById('agClose').click(); await sleep(250);
+      const sheetStill = !document.getElementById('ulangSheet').hidden;
+      document.getElementById('ulClose').click(); await sleep(250);
       const us = document.getElementById('unitSelect');
       us.value = '3'; us.dispatchEvent(new Event('change', { bubbles: true }));
       await sleep(1000);
@@ -1600,6 +1323,86 @@ async function main() {
       && comboPick.openAg.open && comboPick.openAg.n === 604 && comboPick.openAg.onScreen
       && comboPick.agPicked.page === 4 && /Halaman 4/.test(comboPick.agPicked.target)
       && comboPick.reopened && comboPick.escClosed && comboPick.sheetStill && comboPick.back === 3, JSON.stringify(comboPick));
+
+    // ---------- pintu masuk "Mulai dari mana?" ----------
+    await cdp.eval(`sessionStorage.removeItem('alkalam:intentShown')`);
+    await cdp.send('Page.reload', { ignoreCache: false });
+    await sleep(2600);
+    const intentInfo = await cdp.eval(`(() => {
+      const a = window.__alkalam;
+      const sh = document.getElementById('intentSheet');
+      return {
+        shown: sh && !sh.hidden,
+        cards: [...sh.querySelectorAll('[data-intent]')].map(b => b.dataset.intent + ':' + b.querySelector('b').textContent),
+        state: a.player.state, t: Number(a.player.audio.currentTime.toFixed(2)),
+        title: document.getElementById('intentTitle').textContent,
+      };
+    })()`);
+    check('saat dibuka: "Mulai dari mana?" tampil & tidak ada audio diputar', intentInfo && intentInfo.shown
+      && intentInfo.cards.join(',') === 'murajaah:Murajaah,menyimak:Menyimak,hafalan:Program hafalan'
+      && intentInfo.title === 'Mulai dari mana?' && intentInfo.state !== 'playing' && intentInfo.t < 0.1, JSON.stringify(intentInfo));
+
+    const intentPick = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      const sh = document.getElementById('intentSheet');
+      document.querySelector('#intentSheet [data-intent="murajaah"]').click();
+      await sleep(400);
+      const m = { hidden: sh.hidden, stage: a.state.stageView, playing: a.player.state === 'playing' };
+      a.intent.open(); await sleep(150);
+      document.querySelector('#intentSheet [data-intent="menyimak"]').click();
+      await sleep(400);
+      const s = { hidden: sh.hidden, stage: a.state.stageView, playing: a.player.state === 'playing', cover: getComputedStyle(document.getElementById('cover')).display !== 'none' };
+      document.querySelector('[data-stage="mushaf"]').click(); await sleep(300);
+      return { m, s };
+    })()`);
+    check('pilihan niat: Murajaah → mushaf, Menyimak → sampul, tanpa autoplay', intentPick
+      && intentPick.m.hidden && intentPick.m.stage === 'mushaf' && !intentPick.m.playing
+      && intentPick.s.hidden && intentPick.s.stage === 'cover' && intentPick.s.cover && !intentPick.s.playing, JSON.stringify(intentPick));
+
+    // ---------- himbauan 3 waktu di panel Kitab 20× ----------
+    const him = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      localStorage.removeItem('alkalam:himbauan:off');
+      document.getElementById('btnHafalan').click(); await sleep(500);
+      const el = document.getElementById('hafHimbauan');
+      const out = { shown: el && !el.hidden, text: el ? el.textContent.replace(/\\s+/g,' ') : '' };
+      document.getElementById('hafHimbauanHide').click(); await sleep(150);
+      out.hiddenAfter = el.hidden; out.flag = localStorage.getItem('alkalam:himbauan:off');
+      localStorage.removeItem('alkalam:himbauan:off'); el.hidden = false;
+      document.getElementById('hafClose').click(); await sleep(200);
+      return out;
+    })()`);
+    check('himbauan 3 waktu tampil di panel Kitab & bisa disembunyikan', him && him.shown
+      && him.text.includes('3 waktu sehari') && him.text.includes('Subuh')
+      && him.hiddenAfter === true && him.flag === '1', JSON.stringify(him));
+
+    // ---------- lirik: ayat panjang tidak terpotong ----------
+    await cdp.send('Page.navigate', { url: URL_.split('?')[0] + '?scope=range&surah=2&ayah=282&to=282' });
+    await waitTracks();
+    await sleep(900);
+    const clip = await cdp.eval(`(() => {
+      const body = document.getElementById('lpBody');
+      const cur = body.querySelector('.lp-verse.is-current');
+      const br = body.getBoundingClientRect(), cr = cur.getBoundingClientRect();
+      return { key: cur.dataset.key, bodyH: Math.round(br.height), rowH: Math.round(cr.height), topGap: Math.round(cr.top - br.top), clippedTop: cr.top < br.top - 1, scrollTop: Math.round(body.scrollTop) };
+    })()`);
+    check('lirik: ayat panjang (2:282) tidak terpotong di atas', clip && clip.key === '2:282'
+      && clip.rowH > clip.bodyH && !clip.clippedTop && clip.topGap >= -1 && clip.topGap <= 40, JSON.stringify(clip));
+
+    const clipWord = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      const body = document.getElementById('lpBody');
+      const cur = body.querySelector('.lp-verse.is-current');
+      const n = cur.querySelectorAll('.lw').length;
+      a.panel.setWord(Math.floor(n / 2)); await sleep(500);
+      const aw = body.querySelector('.lw.is-active');
+      const br = body.getBoundingClientRect(), ar = aw ? aw.getBoundingClientRect() : null;
+      return { n, inView: !!ar && ar.top >= br.top - 2 && ar.bottom <= br.bottom + 2, topGap: ar ? Math.round(ar.top - br.top) : null };
+    })()`);
+    check('lirik: kata yang sedang dibaca tetap terlihat di ayat panjang', clipWord
+      && clipWord.n > 50 && clipWord.inView, JSON.stringify(clipWord));
 
     // ---------- header: lirik layar penuh & setelan ----------
     const headUI = await cdp.eval(`(async () => {

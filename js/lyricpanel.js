@@ -178,7 +178,16 @@ export class LyricPanel {
     const cur = body && body.querySelector('.lp-verse.is-current');
     if(!body || !cur) return;
     this._programmatic = true;
-    const top = cur.offsetTop - body.clientHeight / 2 + cur.clientHeight / 2;
+    const br = body.getBoundingClientRect();
+    const cr = cur.getBoundingClientRect();
+    const curTop = cr.top - br.top + body.scrollTop;   // posisi ayat dalam isi gulir
+    const view = body.clientHeight;
+    // Ayat panjang (lebih tinggi dari panel) JANGAN ditengahkan: mulai dari AWAL
+    // ayat supaya tidak terpotong di atas. Kata yang sedang dibaca nanti digeser
+    // oleh _keepWordVisible.
+    let top;
+    if(cr.height >= view - 24) top = curTop - 6;
+    else top = curTop - view / 2 + cr.height / 2;
     body.scrollTop = Math.max(0, top);
     clearTimeout(this._wordTimer);
     this._wordTimer = setTimeout(() => { this._programmatic = false; }, 260);

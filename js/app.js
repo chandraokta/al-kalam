@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.5.5';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.5.6';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, agendaSummary, suggestedSession } from './agenda.js';
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
@@ -112,6 +112,11 @@ const dom = {
   obNext: $('#obNext'),
   obSkip: $('#obSkip'),
   obClose: $('#obClose'),
+  intentSheet: $('#intentSheet'),
+  intentClose: $('#intentClose'),
+  intentSkip: $('#intentSkip'),
+  hafHimbauan: $('#hafHimbauan'),
+  hafHimbauanHide: $('#hafHimbauanHide'),
   buildTag: $('#buildTag'),
   methodSwitch: $('#methodSwitch'),
   qAgenda: $('#qAgenda'),
@@ -339,7 +344,8 @@ function ensureTimingsForVerse(v){
     const same = player.current && player.current.key === v.key;
     player.setTimings(t);
     applyTimingDurations();
-    if(same) player.goToIndex(player.index, true);   // mulai ulang ayat ini dengan timing asli
+    // mulai ulang hanya bila memang sedang diputar — JANGAN mulai playback sendiri
+    if(same) player.goToIndex(player.index, player.state === 'playing');   // mulai ulang ayat ini dengan timing asli
   });
 }
 /* ---------------------- skin tampilan ---------------------- */
@@ -515,6 +521,53 @@ document.addEventListener('click', e => {
   if(menu && !menu.hidden && !e.target.closest('#comboMenu')) closeComboMenu();
 });
 window.addEventListener('resize', () => closeComboMenu());
+
+/* ================= pintu masuk "Mulai dari mana?" ================= */
+const INTENT_KEY = 'alkalam:intentShown';
+const HIMBAUAN_KEY = 'alkalam:himbauan:off';
+
+function maybeFirstOnboard(){
+  try{
+    if(!localStorage.getItem(ONBOARD_KEY) && !new URLSearchParams(location.search).get('nool')){
+      setTimeout(() => openOnboard(0), 600);
+    }
+  }catch{}
+}
+
+function openIntent(){
+  if(!dom.intentSheet) return;
+  dom.intentSheet.hidden = false;
+}
+function closeIntent(intent){
+  if(dom.intentSheet) dom.intentSheet.hidden = true;
+  if(intent === 'murajaah'){
+    state.stageView = 'mushaf'; persist(); applyStageView();
+    toast('Murajaah — pilih halaman, lalu tekan Putar bila ingin didampingi audio.', 4600);
+  }else if(intent === 'menyimak'){
+    state.stageView = 'cover'; persist(); applyStageView();
+    toast('Menyimak — tekan Putar untuk mulai mendengarkan.', 4600);
+  }else if(intent === 'hafalan'){
+    state.stageView = 'mushaf'; persist(); applyStageView();
+    try{ if(localStorage.getItem(ONBOARD_KEY)) openHafalan(); }catch{}
+  }
+  maybeFirstOnboard();
+}
+if(dom.intentSheet){
+  dom.intentSheet.addEventListener('click', e => {
+    const b = e.target.closest('[data-intent]');
+    if(b){ closeIntent(b.dataset.intent); return; }
+  });
+  if(dom.intentClose) dom.intentClose.addEventListener('click', () => closeIntent(null));
+  if(dom.intentSkip) dom.intentSkip.addEventListener('click', () => closeIntent(null));
+}
+
+/* ================= himbauan 3 waktu (di panel Kitab 20x) ================= */
+function hideHimbauan(){
+  if(dom.hafHimbauan) dom.hafHimbauan.hidden = true;
+  try{ localStorage.setItem(HIMBAUAN_KEY, '1'); }catch{}
+}
+if(dom.hafHimbauanHide) dom.hafHimbauanHide.addEventListener('click', hideHimbauan);
+if(dom.hafHimbauan) dom.hafHimbauan.hidden = !!localStorage.getItem(HIMBAUAN_KEY);
 
 const fmtClock = sec => {
   const s = Math.max(0, Math.round(sec));
@@ -741,7 +794,7 @@ async function paintDownload(snap, finished){
 const hafalan = new Hafalan(player, {
   verses: state.verses,
   onUpdate: snap => renderHafalan(snap),
-  onFinish: () => toast('Program hafalan selesai. Alhamdulillah.'),
+  onFinish: () => toast('Sesi selesai. Alangkah baiknya diulang nanti — 3 kali sehari: Subuh, Ashar, Malam.', 6000),
 });
 
 /* ------------------------- util tampilan ------------------------- */
@@ -1032,6 +1085,10 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
 }
 
 function drawQueue(){
+  // unduhan otomatis & label tidak bergantung pada daftar antrean (sudah dihapus)
+  autoDownloadScope();
+  paintDownload(dl.snapshot(), false);
+  dom.unitLabel.textContent = scopeLabel();
   if(!dom.queueList) return;
   renderQueue(dom.queueList, state.verses, {
     modes: state.modes,
@@ -1042,10 +1099,7 @@ function drawQueue(){
   });
   applyTimingDurations();
   watchDurations();
-  autoDownloadScope();
-  paintDownload(dl.snapshot(), false);
   if(dom.queueMeta) dom.queueMeta.textContent = `${state.verses.length} ayat · ${scopeLabel()}`;
-  dom.unitLabel.textContent = scopeLabel();
 }
 
 /* ---------------------- now playing + cover ---------------------- */
@@ -1817,7 +1871,7 @@ dom.unitSelect.addEventListener('change', () => guardedSwitch(() => {
   else if(state.scope === 'juz'){ state.juz = n; loadUnit(); }
   else if(state.scope === 'half'){ state.hizb = n; loadUnit(); }
   else if(state.scope === 'rub'){ state.rub = n; loadUnit(); }
-  else { state.ayah = n; loadUnit({ autoplay: true }); }
+  else { state.ayah = n; loadUnit(); }
   persist();
 }));
 
@@ -1830,7 +1884,7 @@ dom.surahSelect.addEventListener('change', () => guardedSwitch(() => {
   document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === 'range'));
   persist();
   syncUnitControls();
-  loadUnit({ autoplay: true });
+  loadUnit();
 }));
 
 dom.reciterSelect.addEventListener('change', () => {
@@ -2084,6 +2138,8 @@ function readHash(){
 
 /* ------------------------------ init ------------------------------ */
 async function init(){
+  try{ if(agenda.plan) agenda.clear(); }catch{}
+  try{ localStorage.removeItem('alkalam:agenda:v2'); localStorage.removeItem('alkalam:agenda:v3'); }catch{}
   const qp = new URLSearchParams(location.search);
   // ?modes=arab,arti,translit,perkata  (boleh lebih dari satu)
   if(qp.get('modes')){
@@ -2192,7 +2248,17 @@ async function init(){
 
   if(location.hash.includes('lirik')) lyric.show();
   if(qp.get('hafalan')) openHafalan();      // tautan langsung: ?hafalan=1
-  if(!localStorage.getItem(ONBOARD_KEY) && !qp.get('nool')) setTimeout(() => openOnboard(0), 700);
+
+  // Pintu masuk: user menentukan niat dulu — tidak ada audio yang diputar.
+  let intentShown = false;
+  try{
+    if(!qp.get('nointent') && !sessionStorage.getItem(INTENT_KEY)){
+      sessionStorage.setItem(INTENT_KEY, '1');
+      intentShown = true;
+      setTimeout(openIntent, 280);
+    }
+  }catch{}
+  if(!intentShown) maybeFirstOnboard();
 }
 
 init();
@@ -2225,12 +2291,12 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http') && !loca
 const ONBOARD_KEY = 'alkalam:onboard:v1';
 const ONBOARD_STEPS = [
   {
-    icon: '◎ ⏱',
+    icon: '◎ ↻',
     title: 'Pilih cara menghafal',
-    text: 'Ada dua metode yang terpisah. Pilih salah satu — bisa diganti kapan saja.',
+    text: 'Ada dua metode — bisa diganti kapan saja.',
     points: [
       'Kitab 20× — menghafal halaman baru: tiap ayat 20×, lalu digabung (metode kitab).',
-      'Agenda 3 waktu — satu halaman diulang penuh beberapa putaran, dibagi ke 3 sesi. Waktunya saran; bebas dipakai kapan saja.',
+      'Ulangi bebas — seluruh cakupan diulang N kali; pilih 1–25× atau tak hingga.',
     ],
   },
   {
@@ -2247,9 +2313,9 @@ const ONBOARD_STEPS = [
     title: 'Tekan tombol hijau',
     text: 'Tombol di kanan atas mengikuti cakupan, misalnya «Hafal Halaman Ini».',
     points: [
-      'Kitab 20×: atur Kelompok & Ulangan, lalu Mulai hafalan. Agenda: tentukan jatah menit, lalu Buat & mulai.',
-      'Kontrol pindah ke kartu Perulangan / Agenda di kanan. Jeda boleh — posisi ayat dan detiknya tersimpan.',
-      'Audio yang sudah diputar otomatis tersimpan untuk offline. Butuh semua? Pakai panel Audio offline di sidebar.',
+      'Kitab 20×: atur Kelompok & Ulangan, lalu Mulai hafalan. Ulangi bebas: pilih berapa kali, lalu Mulai mengulang.',
+      'Kontrol ada di kartu Perulangan / Ulangi bebas di kanan. Jeda boleh — posisi ayat dan detiknya tersimpan.',
+      'Alangkah baiknya menghafal dibagi paling sedikit 3 waktu sehari: Subuh, Ashar, Malam.',
     ],
   },
 ];
@@ -2303,6 +2369,8 @@ window.__alkalam = {
   media: { audioStats, hasAudio, clearAudio },
   mushaf,
   onboard: { open: openOnboard, close: closeOnboard },
+  intent: { open: openIntent, choose: closeIntent },
+  himbauan: { hide: hideHimbauan },
   download: { dl, scopeAudioUrls, autoDownloadScope },
   agenda: { runner: agenda, buildAgenda, agendaSummary, openSheet: openAgendaSheet },
   ulang: { runner: ulang, choices: ULANG_CHOICES },

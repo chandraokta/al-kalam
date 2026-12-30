@@ -59,14 +59,6 @@
             <small>Hafal halaman baru: 20× tiap ayat, lalu digabung</small>
           </span>
         </button>
-        <button class="method-card" data-method="agenda" aria-pressed="false" title="Agenda 3 waktu: seluruh halaman diulang penuh beberapa putaran, dijadwalkan pada 3 sesi (saran waktu).">
-          <span class="mc-icon" aria-hidden="true">⏱</span>
-          <span class="mc-body">
-            <b>Agenda 3 waktu</b>
-            <small>Halaman diulang penuh, 3 sesi — waktunya saran</small>
-          </span>
-        </button>
-
         <button class="method-card" data-method="ulang" aria-pressed="false" title="Ulangi bebas: seluruh cakupan diulang N kali — pilih 1–25× atau tak hingga.">
           <span class="mc-icon" aria-hidden="true">↻</span>
           <span class="mc-body">
@@ -362,6 +354,14 @@
       <div class="haf-params" id="hafParams"></div>
     </div>
 
+    <div class="himbauan" id="hafHimbauan">
+      <div class="himbauan-head"><span aria-hidden="true">💡</span> <b>Himbauan</b></div>
+      <p class="himbauan-text">Alangkah baiknya kalau menghafal dibagi paling sedikit <b>3 waktu sehari</b>:<br>
+        <span class="himbauan-times">04.30 Subuh · 16.00 Ashar · 20.30 Malam</span><br>
+        Cukup satu halaman yang sama — ikuti saja.</p>
+      <button type="button" class="himbauan-hide" id="hafHimbauanHide">Jangan tampilkan lagi</button>
+    </div>
+
     <div class="haf-settings" id="hafSettings">
       <label class="haf-field">Kelompok
         <select id="hafGroup" class="select"></select>
@@ -386,53 +386,35 @@
   </div>
 </div>
 
-<div class="sheet" id="agendaSheet" hidden>
-  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="agTitle">
+<div class="sheet intent" id="intentSheet" hidden>
+  <div class="sheet-card intent-card" role="dialog" aria-modal="true" aria-labelledby="intentTitle">
     <header class="sheet-head">
       <div>
-        <div class="sheet-kicker">Metode menghafal</div>
-        <h2 id="agTitle">Agenda 3 waktu</h2>
+        <div class="sheet-kicker">Al-Kalam</div>
+        <h2 id="intentTitle">Mulai dari mana?</h2>
       </div>
-      <button class="ghost" id="agClose" title="Tutup" aria-label="Tutup">✕</button>
+      <button class="ghost" id="intentClose" title="Tutup" aria-label="Tutup">✕</button>
     </header>
 
-    <div class="haf-target" id="agTarget">—</div>
-    <div class="haf-modes" id="agModes" role="group" aria-label="Cakupan Agenda 3 waktu">
-      <button class="haf-mode" data-hscope="page">Per halaman</button>
-      <button class="haf-mode" data-hscope="range">Pilih ayat &amp; surat</button>
+    <p class="intent-note">Tidak ada yang diputar sampai Anda menekan Putar.</p>
+
+    <div class="intent-grid">
+      <button type="button" class="intent-card-btn" data-intent="murajaah">
+        <span class="intent-ico" aria-hidden="true">◉</span>
+        <span class="intent-body"><b>Murajaah</b><small>Baca sendiri dengan mushaf. Tanpa program, tanpa target.</small></span>
+      </button>
+      <button type="button" class="intent-card-btn" data-intent="menyimak">
+        <span class="intent-ico" aria-hidden="true">♪</span>
+        <span class="intent-body"><b>Menyimak</b><small>Dengarkan murattal sambil mengikuti lirik. Tanpa target.</small></span>
+      </button>
+      <button type="button" class="intent-card-btn" data-intent="hafalan">
+        <span class="intent-ico" aria-hidden="true">◎</span>
+        <span class="intent-body"><b>Program hafalan</b><small>Kitab 20× atau Ulangi bebas — tambah atau kuatkan hafalan.</small></span>
+      </button>
     </div>
-    <div class="haf-params" id="agParams"></div>
-
-<div class="q-haf q-agenda" id="qAgenda" hidden>
-            <div class="qh-head">
-              <span class="qh-kicker">Agenda 3 waktu</span>
-              <span class="qh-status" id="agStatus">—</span>
-            </div>
-            <div class="qh-plan" id="agPlan">—</div>
-            <div class="qh-meta" id="agMeta">—</div>
-            <div class="ag-bar"><div id="agFill"></div></div>
-            <div class="qh-actions" id="agActions">
-              <button class="qh-btn" id="agRun">Mulai sesi</button>
-              <button class="qh-btn" id="agFinish">Selesai sesi</button>
-            </div>
-          </div>
-
-    <p class="haf-note">Cukup ikuti — tiga kali sehari, masing-masing <b>sekali dengar</b>. Tanpa ujian, tanpa nilai.</p>
-
-    <div class="ag-times" id="agTimes" aria-label="Tiga waktu saran"></div>
-
-    <div class="haf-preview">
-      <div class="haf-steps-head">
-        <span id="agSummary">—</span>
-      </div>
-      <ol class="ag-list" id="agSessions"></ol>
-    </div>
-
-    <p class="haf-note ag-note-quiet" id="agNote">Porsi harian diambil dari <b>Pilihan Menghafal</b>: <b>Per halaman</b> atau <b>Pilih ayat &amp; surat</b>. Satu halaman maju otomatis ke halaman berikutnya tiap hari yang terpakai.</p>
 
     <footer class="sheet-foot">
-      <button class="haf-btn haf-btn-quiet" id="agMake">Aktifkan saja</button>
-      <button class="btn-primary" id="agMakeStart">Aktifkan &amp; mulai</button>
+      <button class="haf-btn haf-btn-quiet" id="intentSkip">Nanti saja</button>
     </footer>
   </div>
 </div>
