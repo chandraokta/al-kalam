@@ -2059,3 +2059,25 @@ body.agenda-on #qUlang{display:none !important}
 
 /* chip cakupan di sheet selain hafalan (Agenda / Ulangi bebas) */
 .sheet-card > .haf-modes{margin:10px 0 8px}
+
+
+/* ================= input angka yang bisa diketik ================= */
+.num-typed{display:flex;align-items:center;gap:8px;min-width:0}
+.num-input{
+  width:92px;flex:0 0 auto;text-align:center;font-weight:700;
+  font-variant-numeric:tabular-nums;cursor:text;
+}
+.num-hint{font-size:10px;color:var(--muted2);white-space:nowrap}
+input.num-input,input.unit-select{
+  background-image:none !important;
+  appearance:textfield;-moz-appearance:textfield;
+  padding-right:8px;cursor:text;text-align:center;font-weight:700;
+}
+input.num-input::-webkit-outer-spin-button,input.num-input::-webkit-inner-spin-button,
+input.unit-select::-webkit-outer-spin-button,input.unit-select::-webkit-inner-spin-button{
+  -webkit-appearance:none;margin:0;
+}
+@media (max-width: 760px){
+  .num-hint{display:none}
+  .num-input{width:80px}
+}

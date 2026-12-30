@@ -127,9 +127,9 @@
         <span class="sep">/</span>
         <div class="unit-picker">
           <span class="unit-kind" id="unitKind">Halaman</span>
-          <select id="unitSelect" class="select select-flat unit-select" aria-label="Pilih nomor"></select>
+          <input id="unitSelect" class="select select-flat unit-select" type="number" min="1" step="1" inputmode="numeric" autocomplete="off" aria-label="Pilih nomor">
           <span class="unit-sep" id="unitSep" hidden>sampai</span>
-          <select id="unitSelect2" class="select select-flat unit-select" aria-label="Sampai ayat" hidden></select>
+          <input id="unitSelect2" class="select select-flat unit-select" type="number" min="1" step="1" inputmode="numeric" autocomplete="off" aria-label="Sampai ayat" hidden>
           <span class="unit-total" id="unitTotal">dari 604</span>
         </div>
         <span id="unitLabel" class="sr-only">Halaman 1 / 604</span>
@@ -405,6 +405,7 @@
       <button class="haf-mode" data-hscope="page">Per halaman</button>
       <button class="haf-mode" data-hscope="range">Pilih ayat &amp; surat</button>
     </div>
+    <div class="haf-params" id="agParams"></div>
     <p class="haf-note">Cukup ikuti — tiga kali sehari, masing-masing <b>sekali dengar</b>. Tanpa ujian, tanpa nilai.</p>
 
     <div class="ag-times" id="agTimes" aria-label="Tiga waktu saran"></div>
@@ -469,6 +470,7 @@
       <button class="haf-mode" data-hscope="page">Per halaman</button>
       <button class="haf-mode" data-hscope="range">Pilih ayat &amp; surat</button>
     </div>
+    <div class="haf-params" id="ulParams"></div>
     <p class="haf-note">Seluruh cakupan diputar berulang. Pilih berapa kali — berhenti otomatis setelah putaran terakhir.</p>
 
     <div class="field">

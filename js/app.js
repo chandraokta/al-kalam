@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.5.0';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.5.1';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, agendaSummary, suggestedSession } from './agenda.js';
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
@@ -122,6 +122,7 @@ const dom = {
   agendaSheet: $('#agendaSheet'),
   agClose: $('#agClose'),
   agTarget: $('#agTarget'),
+  agParams: $('#agParams'),
   agTimes: $('#agTimes'),
   agMeta: $('#agMeta'),
   agSummary: $('#agSummary'),
@@ -138,6 +139,7 @@ const dom = {
   ulangSheet: $('#ulangSheet'),
   ulClose: $('#ulClose'),
   ulTarget: $('#ulTarget'),
+  ulParams: $('#ulParams'),
   ulChoices: $('#ulChoices'),
   ulSummary: $('#ulSummary'),
   ulEstimate: $('#ulEstimate'),
@@ -441,6 +443,7 @@ function openUlangSheet(){
   dom.ulChoices.querySelectorAll('.ul-choice').forEach(b => b.classList.toggle('is-active', b.dataset.times === cur));
   refreshUlangSheet();
   syncScopeChips();
+  renderHafParams();
   dom.ulangSheet.hidden = false;
   switchMethodUI('ulang');
 }
@@ -570,6 +573,7 @@ function openAgendaSheet(){
   // Agenda 3 waktu hanya memakai porsi kecil: Per halaman atau Pilih ayat & surat.
   switchMethodUI('agenda');
   syncScopeChips();
+  renderHafParams();
   if(state.scope !== 'page' && state.scope !== 'range'){
     state.page = Math.min(TOTAL_PAGES, Math.max(1, (player.current && player.current.page) || state.page || 1));
     const pending = applyScope('page');
@@ -765,29 +769,13 @@ function syncUnitControls(){
     dom.unitSep.hidden = !isRange;
     dom.unitSelect2.hidden = !isRange;
 
-    dom.unitSelect.textContent = '';
-    for(let i = 1; i <= total; i++){
-      const o = document.createElement('option');
-      o.value = String(i);
-      o.textContent = String(i);
-      if(state.scope === 'half'){
-        o.textContent = halfName(i);
-        o.title = `Juz ${halfJuzOf(i)} · ${halfPartText(i)}`;
-      }
-      if(state.scope === 'rub'){
-        o.textContent = `Juz ${rubJuzOf(i)} · ${rubPartOf(i)}/8`;
-        o.title = `Juz ${rubJuzOf(i)} · Rubu' ${rubPartOf(i)}/8`;
-      }
-      dom.unitSelect.append(o);
-    }
-
-    dom.unitSelect2.textContent = '';
-    for(let i = 1; i <= total; i++){
-      const o = document.createElement('option');
-      o.value = String(i);
-      o.textContent = state.scope === 'half' ? halfName(i) : String(i);
-      dom.unitSelect2.append(o);
-    }
+    dom.unitSelect.min = '1';
+    dom.unitSelect.max = String(total);
+    dom.unitSelect.setAttribute('aria-label', isRange ? 'Dari ayat — ketik nomor' : text.kind + ' — ketik nomor');
+    dom.unitSelect.title = (isRange ? 'Dari ayat' : text.kind) + ' — ketik nomor (1–' + total + ')';
+    dom.unitSelect2.min = '1';
+    dom.unitSelect2.max = String(total);
+    dom.unitSelect2.title = 'Sampai ayat — ketik nomor (1–' + total + ')';
   }
 
   dom.unitSelect.value = String(value);
@@ -960,8 +948,8 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
     // lirik kini tampil permanen di panel kanan; dock melayang hanya atas permintaan
     if(!dom.hafSheet.hidden){ renderHafParams(); hafRefreshPreview(); hafCheckResume(); }
     writeHash();
-    if(dom.agendaSheet && !dom.agendaSheet.hidden) paintAgendaPreview();
-    if(dom.ulangSheet && !dom.ulangSheet.hidden) refreshUlangSheet();
+    if(dom.agendaSheet && !dom.agendaSheet.hidden){ renderScopeFields(dom.agParams); paintAgendaPreview(); }
+    if(dom.ulangSheet && !dom.ulangSheet.hidden){ renderScopeFields(dom.ulParams); refreshUlangSheet(); }
   }catch(err){
     if(token !== loadToken) return;
     if(!(err && err.name === 'AbortError')) console.error(err);
@@ -1085,10 +1073,8 @@ function syncScopeChips(){
     b.classList.toggle('is-active', b.dataset.hscope === state.scope));
 }
 
-function renderHafParams(){
-  syncScopeChips();
-
-  const box = dom.hafParams;
+function renderScopeFields(box){
+  if(!box) return;
   box.textContent = '';
 
   const mkField = (label, node) => {
@@ -1099,18 +1085,38 @@ function renderHafParams(){
     return w;
   };
   const mkNum = (max, value, onPick) => {
-    const s = document.createElement('select');
-    s.className = 'select';
-    for(let i = 1; i <= max; i++){
-      const o = document.createElement('option');
-      o.value = String(i);
-      o.textContent = (max === TOTAL_HIZB) ? halfName(i) : (max === TOTAL_RUB ? `Juz ${rubJuzOf(i)} · ${rubPartOf(i)}/8` : String(i));
-      if(max === TOTAL_RUB) o.title = `Juz ${rubJuzOf(i)} · Rubu' ${rubPartOf(i)}/8`;
-      s.append(o);
-    }
-    s.value = String(Math.min(max, Math.max(1, value)));
-    s.addEventListener('change', () => onPick(Number(s.value)));
-    return s;
+    const wrap = document.createElement('span');
+    wrap.className = 'num-typed';
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.className = 'select num-input';
+    inp.min = '1';
+    inp.max = String(max);
+    inp.step = '1';
+    inp.inputMode = 'numeric';
+    inp.autocomplete = 'off';
+    inp.value = String(Math.min(max, Math.max(1, Number(value) || 1)));
+    inp.setAttribute('aria-label', 'Nomor 1 sampai ' + max + ' — bisa diketik');
+    inp.title = 'Ketik nomor (1–' + max + ') atau pakai panah ↑↓';
+    const commit = () => {
+      const raw = Number(inp.value);
+      if(!Number.isFinite(raw) || raw < 1){
+        inp.value = String(Math.min(max, Math.max(1, Number(value) || 1)));
+        return;
+      }
+      const v = Math.min(max, Math.max(1, Math.floor(raw)));
+      inp.value = String(v);
+      if(v !== Number(value)) onPick(v);
+    };
+    inp.addEventListener('change', commit);
+    inp.addEventListener('keydown', e => {
+      if(e.key === 'Enter'){ e.preventDefault(); commit(); inp.blur(); }
+    });
+    const hint = document.createElement('small');
+    hint.className = 'num-hint';
+    hint.textContent = '1–' + max + ' · bisa diketik';
+    wrap.append(inp, hint);
+    return wrap;
   };
   const mkSurah = (value, onPick) => {
     const s = document.createElement('select');
@@ -1161,6 +1167,14 @@ function renderHafParams(){
   }else if(state.scope === 'rub'){
     box.append(mkField("Rubu'", mkNum(TOTAL_RUB, state.rub, v => { state.rub = v; apply(); })));
   }
+}
+
+/* semua kotak field cakupan (Kitab 20x, Agenda 3 waktu, Ulangi bebas) memakai isian yang sama */
+function renderHafParams(){
+  syncScopeChips();
+  renderScopeFields(dom.hafParams);
+  renderScopeFields(dom.agParams);
+  renderScopeFields(dom.ulParams);
 }
 
 function hafRefreshPreview(){
@@ -1700,18 +1714,24 @@ dom.btnNextUnit.addEventListener('click', () => guardedSwitch(() => {
 }));
 
 dom.unitSelect2.addEventListener('change', () => guardedSwitch(() => {
-  state.ayahTo = Math.max(Number(dom.unitSelect2.value) || 1, state.ayah);
+  if(state.scope !== 'range'){ syncUnitControls(); return; }
+  const total = Math.max(1, unitTotal());
+  let n = Math.floor(Number(dom.unitSelect2.value));
+  if(!Number.isFinite(n) || n < state.ayah) n = state.ayah;
+  n = Math.min(total, n);
+  dom.unitSelect2.value = String(n);
+  state.ayahTo = n;
   persist();
-  if(state.scope === 'range'){ loadUnit(); }
-  else syncUnitControls();
+  loadUnit();
 }));
 
 dom.unitSelect.addEventListener('change', () => guardedSwitch(() => {
-  const n = Number(dom.unitSelect.value) || 1;
+  const total = Math.max(1, unitTotal());
+  let n = Math.floor(Number(dom.unitSelect.value));
+  if(!Number.isFinite(n) || n < 1) n = Math.min(total, Math.max(1, Number(unitValue()) || 1));
+  n = Math.min(total, Math.max(1, n));
+  dom.unitSelect.value = String(n);
   if(state.scope === 'page'){ state.page = n; loadUnit(); }
-  else if(state.scope === 'juz'){ state.juz = n; loadUnit(); }
-  else if(state.scope === 'half'){ state.hizb = n; loadUnit(); }
-  else if(state.scope === 'rub'){ state.rub = n; loadUnit(); }
   else { state.ayah = n; loadUnit({ autoplay: true }); }
   persist();
 }));

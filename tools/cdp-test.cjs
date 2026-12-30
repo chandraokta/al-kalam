@@ -277,11 +277,11 @@ async function main() {
     const pageUI = await cdp.eval(`(() => ({
       prev: document.getElementById('prevLabel').textContent,
       next: document.getElementById('nextLabel').textContent,
-      options: document.getElementById('unitSelect').options.length,
+      max: Number(document.getElementById('unitSelect').max),
       kind: document.getElementById('unitKind').textContent,
     }))()`);
     check('label tombol & pemilih halaman', pageUI && /Halaman sebelumnya/.test(pageUI.prev)
-      && /Halaman berikutnya/.test(pageUI.next) && pageUI.options === 604, JSON.stringify(pageUI));
+      && /Halaman berikutnya/.test(pageUI.next) && pageUI.max === 604, JSON.stringify(pageUI));
 
     // audio src sesuai qari + koordinat surah:ayat (bisa berupa blob dari cache)
     let src = '';
@@ -1448,6 +1448,53 @@ async function main() {
     check('metode ketiga: berhenti setelah N putaran', ulRun
       && ulRun.s1.hasPlan && ulRun.s1.times === 3 && ulRun.s1.count === (await cdp.eval('window.__alkalam.state.verses.length'))
       && ulRun.s2.passes === 3 && ulRun.s2.finished === true && ulRun.card.shown && ulRun.card.hafHidden, JSON.stringify(ulRun));
+
+    const typedPage = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      a.setScope('page'); await sleep(1200);
+      document.querySelector('[data-method="agenda"]').click(); await sleep(600);
+      const inp = document.querySelector('#agParams input[type="number"]');
+      const before = { value: inp && inp.value, page: a.state.page, max: inp && inp.max, tag: inp && inp.tagName, type: inp && inp.type };
+      inp.value = '12';
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+      await sleep(1600);
+      const after = { page: a.state.page, target: document.getElementById('agTarget').textContent, top: document.getElementById('unitSelect').value };
+      const inp2 = document.querySelector('#agParams input[type="number"]');
+      inp2.value = String(before.page);
+      inp2.dispatchEvent(new Event('change', { bubbles: true }));
+      await sleep(1500);
+      document.getElementById('agClose').click(); await sleep(250);
+      return { before, after, back: a.state.page };
+    })()`);
+    check('ketik nomor halaman di panel → target & topbar ikut', typedPage
+      && typedPage.before.tag === 'INPUT' && typedPage.before.type === 'number' && typedPage.before.max === '604'
+      && typedPage.after.page === 12 && /Halaman 12/.test(typedPage.after.target) && typedPage.after.top === '12'
+      && typedPage.back === typedPage.before.page, JSON.stringify(typedPage));
+    const typedRange = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      a.setScope('range'); await sleep(1400);
+      document.querySelector('[data-method="agenda"]').click(); await sleep(700);
+      const inputs = [...document.querySelectorAll('#agParams input[type="number"]')];
+      const surah = document.querySelector('#agParams select');
+      const fields = { n: inputs.length, surah: !!surah, total: inputs.map(i => i.max).join('|'), values: inputs.map(i => i.value).join('|') };
+      // ketik "Sampai ayat" (input kedua)
+      const tot = Number(inputs[1].max);
+      const want = Math.min(tot, Number(a.state.ayah) + 1);
+      inputs[1].value = String(want);
+      inputs[1].dispatchEvent(new Event('change', { bubbles: true }));
+      await sleep(1500);
+      const after = { ayah: a.state.ayah, ayahTo: a.state.ayahTo, want, target: document.getElementById('agTarget').textContent, count: a.state.verses.length };
+      document.getElementById('agClose').click(); await sleep(250);
+      a.setScope('page'); await sleep(1200);
+      return { fields, after, topInputs: document.getElementById('unitSelect2').tagName };
+    })()`);
+    check('ketik nomor ayat di Pilih ayat & surat → rentang ikut', typedRange
+      && typedRange.fields.n === 2 && typedRange.fields.surah === true && typedRange.topInputs === 'INPUT'
+      && typedRange.after.ayahTo === typedRange.after.want && typedRange.after.count > 0
+      && (typedRange.after.target.includes('ayat ' + typedRange.after.ayah + '–' + typedRange.after.ayahTo)
+          || typedRange.after.target.includes('ayat ' + typedRange.after.ayahTo)), JSON.stringify(typedRange));
 
     // ---------- header: lirik layar penuh & setelan ----------
     const headUI = await cdp.eval(`(async () => {
