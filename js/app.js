@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.4.9';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.5.0';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, agendaSummary, suggestedSession } from './agenda.js';
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
@@ -265,7 +265,7 @@ const saved = (() => {
 })();
 
 const state = {
-  scope: saved.scope === 'ayah' ? 'range' : (saved.scope || 'page'),
+  scope: (saved.scope === 'range' || saved.scope === 'ayah') ? 'range' : 'page',
   modes: {
     arab: saved.modes ? saved.modes.arab !== false : true,
     arti: !!(saved.modes && saved.modes.arti),
@@ -439,10 +439,16 @@ function openUlangSheet(){
   fillUlangChoices();
   const cur = ulang.hasPlan ? (ulang.times === Infinity ? 'inf' : String(ulang.times)) : '5';
   dom.ulChoices.querySelectorAll('.ul-choice').forEach(b => b.classList.toggle('is-active', b.dataset.times === cur));
-  dom.ulTarget.textContent = scopeLabel() + ' · ' + (state.verses || []).length + ' ayat';
-  paintUlangPreview();
+  refreshUlangSheet();
+  syncScopeChips();
   dom.ulangSheet.hidden = false;
   switchMethodUI('ulang');
+}
+
+function refreshUlangSheet(){
+  if(!dom.ulChoices) return;
+  dom.ulTarget.textContent = scopeLabel() + ' · ' + (state.verses || []).length + ' ayat';
+  paintUlangPreview();
 }
 
 function closeUlangSheet(){ dom.ulangSheet.hidden = true; }
@@ -563,6 +569,7 @@ function openAgendaSheet(){
 
   // Agenda 3 waktu hanya memakai porsi kecil: Per halaman atau Pilih ayat & surat.
   switchMethodUI('agenda');
+  syncScopeChips();
   if(state.scope !== 'page' && state.scope !== 'range'){
     state.page = Math.min(TOTAL_PAGES, Math.max(1, (player.current && player.current.page) || state.page || 1));
     const pending = applyScope('page');
@@ -619,7 +626,7 @@ function scopeAudioUrls(){
 
 /* cakupan kecil diunduh seluruhnya; juz & per ayat mengandalkan streaming */
 function autoDownloadScope(){
-  const auto = ['page', 'half', 'rub', 'range'];
+  const auto = ['page', 'range'];
   if(!auto.includes(state.scope)) return;
   const urls = scopeAudioUrls();
   if(urls.length) dl.enqueue(urls, { label: scopeLabel() });
@@ -953,6 +960,8 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
     // lirik kini tampil permanen di panel kanan; dock melayang hanya atas permintaan
     if(!dom.hafSheet.hidden){ renderHafParams(); hafRefreshPreview(); hafCheckResume(); }
     writeHash();
+    if(dom.agendaSheet && !dom.agendaSheet.hidden) paintAgendaPreview();
+    if(dom.ulangSheet && !dom.ulangSheet.hidden) refreshUlangSheet();
   }catch(err){
     if(token !== loadToken) return;
     if(!(err && err.name === 'AbortError')) console.error(err);
@@ -1071,9 +1080,13 @@ function hafDescribe(){
 }
 
 /* Kontrol target di panel = kontrol yang sama dengan beranda (bound ke state). */
-function renderHafParams(){
-  dom.hafModes.querySelectorAll('[data-hscope]').forEach(b =>
+function syncScopeChips(){
+  document.querySelectorAll('[data-hscope]').forEach(b =>
     b.classList.toggle('is-active', b.dataset.hscope === state.scope));
+}
+
+function renderHafParams(){
+  syncScopeChips();
 
   const box = dom.hafParams;
   box.textContent = '';
@@ -1909,11 +1922,11 @@ dom.hafStart.addEventListener('click', startHafalan);
 dom.hafResume.addEventListener('click', resumeHafalan);
 dom.hafGroup.addEventListener('change', hafRefreshPreview);
 dom.hafRepeat.addEventListener('change', hafRefreshPreview);
-dom.hafModes.addEventListener('click', e => {
+document.addEventListener('click', e => {
   const btn = e.target.closest('[data-hscope]');
   if(!btn || hafalan.active) return;
-  setScope(btn.dataset.hscope);          // cakupan beranda ikut berubah
-  renderHafParams();
+  setScope(btn.dataset.hscope);          // cakupan beranda ikut berubah (semua panel)
+  renderHafParams();                     // juga sync chip di panel lain
 });
 
 /* keyboard */
@@ -1957,9 +1970,6 @@ function readHash(){
   if(!m) return;
   const [, k, val] = m;
   if(k === 'p'){ state.scope = 'page'; state.page = Math.min(TOTAL_PAGES, Math.max(1, Number(val) || 1)); }
-  if(k === 'j'){ state.scope = 'juz';  state.juz  = Math.min(TOTAL_JUZ, Math.max(1, Number(val) || 1)); }
-  if(k === 'h'){ state.scope = 'half'; state.hizb = Math.min(TOTAL_HIZB, Math.max(1, Number(val) || 1)); }
-  if(k === 'u'){ state.scope = 'rub';  state.rub  = Math.min(TOTAL_RUB, Math.max(1, Number(val) || 1)); }
   if(k === 'a'){ const [s, a] = String(val).split(':').map(Number); state.scope = 'range'; state.surah = s || 1; state.ayah = a || 1; state.ayahTo = state.ayah; }
   if(k === 'r'){
     const m2 = String(val).match(/^(\d+):(\d+)-(\d+)$/);
@@ -1979,8 +1989,8 @@ async function init(){
     state.modes = { arab: true, arti: m === 'arti', translit: m === 'translit', perkata: m === 'perkata' };
   }
   const qs = qp.get('scope');
-  if(qs === 'ayah') state.scope = 'range';
-  else if(['page', 'juz', 'half', 'rub', 'range'].includes(qs)) state.scope = qs;
+  if(qs === 'range' || qs === 'ayah') state.scope = 'range';
+  else if(qs === 'page') state.scope = 'page';
   if(state.scope === 'range') state.ayahTo = Math.max(state.ayahTo || 1, state.ayah);
   if(qp.get('page')) state.page = Math.min(TOTAL_PAGES, Math.max(1, Number(qp.get('page')) || 1));
   if(qp.get('juz'))  state.juz  = Math.min(TOTAL_JUZ, Math.max(1, Number(qp.get('juz')) || 1));

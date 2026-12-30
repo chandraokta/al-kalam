@@ -136,9 +136,9 @@ async function main() {
       };
     })()`);
     check('judul Pilihan Menghafal & Pilih ayat di paling atas', libInfo
-      && /Pilihan Menghafal/i.test(libInfo.title) && libInfo.n === 5
+      && /Pilihan Menghafal/i.test(libInfo.title) && libInfo.n === 2
       && libInfo.scope === 'range' && libInfo.type === '1' && libInfo.styled === true
-      && /^range,page,juz,half,rub$/.test(libInfo.order),
+      && /^range,page$/.test(libInfo.order),
       JSON.stringify(libInfo));
 
     check('ayat termuat', verseCount > 0, `${verseCount} ayat`);
@@ -522,72 +522,9 @@ async function main() {
     const closed = await cdp.eval(`document.getElementById('lyricOverlay').hidden`);
     check('lirik bisa ditutup', closed === true, String(closed));
 
-    // scope: juz
-    await cdp.eval(`document.querySelector('[data-scope="juz"]').click()`);
-    await waitTracks();
-    const juzInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length })`);
-    check('cakupan per juz', juzInfo && juzInfo.verses > 0 && /Juz/.test(juzInfo.label), JSON.stringify(juzInfo));
-    const juzNav = await cdp.eval(`({ prev: document.getElementById('prevLabel').textContent, options: document.getElementById('unitSelect').options.length })`);
-    check('label & pemilih juz', /Juz sebelumnya/.test(juzNav.prev) && juzNav.options === 30, JSON.stringify(juzNav));
-
-    // scope: setengah juz (hizb)
-    await cdp.eval(`document.querySelector('[data-scope="half"]').click()`);
-    await waitTracks();
-    const halfInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length })`);
-    // paruh kedua tiap juz juga harus bisa dipilih (hizb 2 = 2:75-2:141)
-    const half2 = await cdp.eval(`(async () => {
-      const sel = document.getElementById('unitSelect');
-      const opts = sel.options.length;
-      sel.value = '2';
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-      await new Promise(r => setTimeout(r, 4500));
-      const a = window.__alkalam;
-      return {
-        opts,
-        hizb: a.state.hizb,
-        label: document.getElementById('unitLabel').textContent,
-        count: a.state.verses.length,
-        first: a.state.verses[0] && a.state.verses[0].key,
-      };
-    })()`);
-    check('paruh kedua setengah juz bisa dipilih', half2
-      && half2.opts === 60 && half2.hizb === 2 && half2.count > 0
-      && half2.first === '2:75', JSON.stringify(half2));
-
-    // penomoran setengah juz: 1A, 1B, 2A, 2B, ...
-    const halfNames = await cdp.eval(`(() => {
-      const sel = document.getElementById('unitSelect');
-      const names = [...sel.options].slice(0, 6).map(o => o.textContent);
-      const a = window.__alkalam;
-      a.state.hizb = 3;
-      return { names, label: (a.state.scope === 'half') ? true : false };
-    })()`);
-    check('penomoran setengah juz 1A/1B', halfNames
-      && JSON.stringify(halfNames.names) === JSON.stringify(['1A', '1B', '2A', '2B', '3A', '3B']),
-      JSON.stringify(halfNames));
-
-    // kembalikan ke cakupan halaman agar uji berikutnya tidak terpengaruh
-    await cdp.eval(`document.querySelector('[data-scope="page"]').click()`);
-    await waitTracks();
-
-    check('cakupan setengah juz', halfInfo && halfInfo.verses > 0 && /paruh (pertama|kedua)/i.test(halfInfo.label), JSON.stringify(halfInfo));
-
-    // scope: per rubu' (240 rub')
-    await cdp.eval(`document.querySelector('[data-scope="rub"]').click()`);
-    await waitTracks();
-    const rubInfo = await cdp.eval(`({
-      label: document.getElementById('unitLabel').textContent,
-      options: document.getElementById('unitSelect').options.length,
-      prev: document.getElementById('prevLabel').textContent,
-      tracks: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length,
-    })`);
-    check('cakupan per rubu\'', rubInfo && rubInfo.tracks > 0 && /Rubu'/i.test(rubInfo.label)
-      && rubInfo.options === 240 && /Rubu' sebelumnya/.test(rubInfo.prev), JSON.stringify(rubInfo));
-
-    // "Per ayat" sudah dihapus: sudah dicakup "Pilih ayat & surat"
-    const ayahGone = await cdp.eval(`({ item: !!document.querySelector('[data-scope="ayah"]'), chip: !!document.querySelector('[data-hscope="ayah"]'), list: [...document.querySelectorAll('[data-scope]')].map(b => b.dataset.scope).join(',') })`);
-    check('pilihan Per ayat dihapus (sidebar & panel hafalan)', ayahGone && !ayahGone.item && !ayahGone.chip
-      && ayahGone.list === 'range,page,juz,half,rub', JSON.stringify(ayahGone));
+    // cakupan besar (juz/setengah juz/rubu') dihapus — hanya Per halaman & Pilih ayat & surat
+    const scopeGone = await cdp.eval(`({ list: [...document.querySelectorAll('.lib-item[data-scope]')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.dataset.scope).join(',') })`);
+    check('hanya Per halaman & Pilih ayat & surat yang tersedia', scopeGone && scopeGone.list === 'range,page', JSON.stringify(scopeGone));
 
     // cakupan "pilih ayat & surat" (range) di beranda
     await cdp.eval(`document.querySelector('[data-scope="range"]').click()`);
@@ -629,25 +566,16 @@ async function main() {
     })()`);
     check('panel hafalan menampilkan langkah + estimasi', panel && panel.open && panel.steps > 0 && /≈/.test(panel.estimate), JSON.stringify(panel));
 
-    // target hafalan bisa diganti: per juz, lalu per rubu'
-    await cdp.eval(`document.querySelector('[data-hscope="juz"]').click()`);
-    await sleep(4500);
-    const hafJuz = await cdp.eval(`({
-      target: document.getElementById('hafTarget').textContent,
-      steps: document.querySelectorAll('#hafSteps li').length,
-      mode: document.querySelector('.haf-mode.is-active')?.dataset.hscope,
-      homeLabel: document.getElementById('unitLabel').textContent,
-    })`);
-    check('panel hafalan mengubah cakupan beranda (juz)', hafJuz && /Juz/i.test(hafJuz.target) && hafJuz.steps > 0 && hafJuz.mode === 'juz' && /Juz/i.test(hafJuz.homeLabel), JSON.stringify(hafJuz));
-
-    await cdp.eval(`document.querySelector('[data-hscope="rub"]').click()`);
-    await sleep(4500);
-    const hafRub = await cdp.eval(`({
-      target: document.getElementById('hafTarget').textContent,
-      steps: document.querySelectorAll('#hafSteps li').length,
-      mode: document.querySelector('.haf-mode.is-active')?.dataset.hscope,
-    })`);
-    check('target hafalan per rubu\'', hafRub && /Rubu'/i.test(hafRub.target) && hafRub.steps > 0 && hafRub.mode === 'rub', JSON.stringify(hafRub));
+    // chip cakupan panel hafalan: hanya Per halaman & Pilih ayat & surat
+    const hafChips = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const chips = [...document.querySelectorAll('#hafalanSheet [data-hscope]')].map(b => b.dataset.hscope).join(',');
+      document.querySelector('#hafalanSheet [data-hscope="page"]').click();
+      await sleep(1500);
+      return { chips, scope: window.__alkalam.state.scope, mode: document.querySelector('#hafalanSheet .haf-mode.is-active')?.dataset.hscope, target: document.getElementById('hafTarget').textContent };
+    })()`);
+    check('panel hafalan: chip Per halaman / Pilih ayat & surat saja', hafChips && hafChips.chips === 'page,range'
+      && hafChips.scope === 'page' && hafChips.mode === 'page' && /Halaman/.test(hafChips.target), JSON.stringify(hafChips));
 
     // target pilih ayat & surat
     await cdp.eval(`document.querySelector('[data-hscope="range"]').click()`);
@@ -718,7 +646,7 @@ async function main() {
     check('sesi hafalan aktif untuk uji konfirmasi', guard && guard.active === true, JSON.stringify(guard));
 
     const scopeBefore = await cdp.eval(`document.getElementById('unitLabel').textContent`);
-    await cdp.eval(`document.querySelector('[data-scope="juz"]').click()`);
+    await cdp.eval(`document.querySelector('[data-scope="range"]').click()`);
     await sleep(600);
     const asked = await cdp.eval(`({
       sheet: !document.getElementById('exitSheet').hidden,
@@ -740,7 +668,7 @@ async function main() {
       && stayed.active === true && stayed.label === scopeBefore, JSON.stringify(stayed));
 
     // coba lagi lalu pilih "Ya, keluar" → cakupan pindah, hafalan berhenti
-    await cdp.eval(`document.querySelector('[data-scope="juz"]').click()`);
+    await cdp.eval(`document.querySelector('[data-scope="range"]').click()`);
     await sleep(500);
     await cdp.eval(`document.getElementById('exitLeave').click()`);
     await sleep(4500);
@@ -750,7 +678,7 @@ async function main() {
       active: window.__alkalam.hafalan.active,
     })`);
     check('setuju keluar: cakupan berganti & hafalan berhenti', left && left.sheet === false
-      && left.active === false && /Juz/.test(left.label), JSON.stringify(left));
+      && left.active === false && /Ayat/.test(left.label), JSON.stringify(left));
     // satu ayat lewat "Pilih ayat & surat" (Per ayat sudah dihapus)
     await cdp.eval(`window.__alkalam.setScope('range')`);
     await sleep(900);
@@ -779,7 +707,7 @@ async function main() {
     // label tombol Menghafal mengikuti cakupan aktif
     const hafLabels = await cdp.eval(`(async () => {
       const out = {};
-      for (const s of ['juz', 'half', 'rub', 'range', 'page']) {
+      for (const s of ['range', 'page']) {
         const btn = document.querySelector('[data-scope="' + s + '"]');
         if (btn) btn.click();
         await new Promise(r => setTimeout(r, 2200));
@@ -788,9 +716,8 @@ async function main() {
       return out;
     })()`);
     check('label Menghafal mengikuti cakupan', hafLabels
-      && !hafLabels.ayah && /Halaman/.test(hafLabels.page)
-      && /Juz/.test(hafLabels.juz) && /Setengah Juz/.test(hafLabels.half)
-      && /Rubu/.test(hafLabels.rub) && /Rentang/.test(hafLabels.range),
+      && /Halaman/.test(hafLabels.page) && /Rentang/.test(hafLabels.range)
+      && !hafLabels.juz && !hafLabels.half && !hafLabels.rub,
       JSON.stringify(hafLabels));
 
     // ---------- panel lirik: lebar dinamis + kata aktif selalu terlihat ----------
@@ -1021,18 +948,11 @@ async function main() {
     check('statistik cache masuk akal', stats
       && typeof stats.count === 'number' && stats.count >= 0 && stats.bytes >= 0, JSON.stringify(stats));
 
-    // rubu' jauh: 121-240 dulu gagal karena pemetaan juz
-    const rub = {};
-    for (const n of [240, 121]) {
-      await cdp.send('Page.navigate', { url: URL_.replace(/\?.*$/, '') + '?scope=rub&rub=' + n });
-      await waitTracks();
-      rub[n] = await cdp.eval(`(() => {
-        const a = window.__alkalam;
-        return { tracks: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length, first: a.state.verses[0] && a.state.verses[0].key };
-      })()`);
-    }
-    check('rubu 240 & 121 termuat', rub[240].tracks > 0 && rub[121].tracks > 0,
-      JSON.stringify(rub));
+    // parameter cakupan lama (rubu'/juz) tidak lagi mengaktifkan cakupan itu
+    await cdp.send('Page.navigate', { url: URL_.replace(/\?.*$/, '') + '?scope=rub&rub=240' });
+    await waitTracks();
+    const oldScope = await cdp.eval(`(() => { const a = window.__alkalam; return { scope: a.state.scope, verses: a.state.verses.length }; })()`);
+    check('parameter rubu lama diabaikan (hanya halaman/rentang)', oldScope && oldScope.scope !== 'rub' && oldScope.scope !== 'juz' && oldScope.verses > 0, JSON.stringify(oldScope));
 
     // parameter tautan: surah/ayah/to
     await cdp.send('Page.navigate', { url: URL_.replace(/\?.*$/, '') + '?scope=range&surah=114&ayah=1&to=6' });
@@ -1070,19 +990,22 @@ async function main() {
       && /1 putaran tiap sesi/.test(agSheet.summary) && /Halaman 3/.test(agSheet.target)
       && agSheet.scopes === 'range,page', JSON.stringify(agSheet));
 
-    // cakupan besar (juz) tidak dipakai agenda -> dialihkan ke per halaman
-    const agCoerce = await cdp.eval(`(async () => {
+    // chip cakupan di panel Agenda: sama — Per halaman / Pilih ayat & surat
+    const agChips = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const a = window.__alkalam;
-      document.getElementById('agClose').click(); await sleep(250);
-      const afterClose = [...document.querySelectorAll('.lib-item[data-scope]')].filter(b => getComputedStyle(b).display !== 'none').length;
-      document.querySelector('[data-scope="juz"]').click(); await sleep(2200);
-      const juzScope = a.state.scope;
-      document.querySelector('[data-method="agenda"]').click(); await sleep(1800);
-      return { afterClose, juzScope, scope: a.state.scope, page: a.state.page, target: document.getElementById('agTarget').textContent, open: !document.getElementById('agendaSheet').hidden };
+      const chips = [...document.querySelectorAll('#agendaSheet [data-hscope]')].map(b => b.dataset.hscope).join(',');
+      document.querySelector('#agendaSheet [data-hscope="range"]').click();
+      await sleep(2200);
+      const r1 = { scope: a.state.scope, target: document.getElementById('agTarget').textContent, active: document.querySelector('#agendaSheet .haf-mode.is-active')?.dataset.hscope };
+      document.querySelector('#agendaSheet [data-hscope="page"]').click();
+      await sleep(2200);
+      const r2 = { scope: a.state.scope, target: document.getElementById('agTarget').textContent };
+      return { chips, r1, r2 };
     })()`);
-    check('agenda: cakupan juz dialihkan ke per halaman', agCoerce && agCoerce.afterClose === 5 && agCoerce.juzScope === 'juz'
-      && agCoerce.scope === 'page' && agCoerce.open && /Halaman/.test(agCoerce.target), JSON.stringify(agCoerce));
+    check('agenda: chip Per halaman / Pilih ayat & surat di panel', agChips && agChips.chips === 'page,range'
+      && agChips.r1.scope === 'range' && /ayat/i.test(agChips.r1.target) && agChips.r1.active === 'range'
+      && agChips.r2.scope === 'page' && /Halaman/.test(agChips.r2.target), JSON.stringify(agChips));
 
     const agPlan = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1495,17 +1418,18 @@ async function main() {
       document.querySelector('[data-method="ulang"]').click();
       await sleep(350);
       const choices = [...document.querySelectorAll('.ul-choice')].map(b => b.dataset.times);
+      const chips = [...document.querySelectorAll('#ulangSheet [data-hscope]')].map(b => b.dataset.hscope).join(',');
       document.querySelector('.ul-choice[data-times="inf"]').click();
       await sleep(150);
       const inf = document.getElementById('ulSummary').textContent + ' | ' + document.getElementById('ulEstimate').textContent;
       document.querySelector('.ul-choice[data-times="25"]').click();
       await sleep(150);
       const s25 = document.getElementById('ulSummary').textContent;
-      return { open: !document.getElementById('ulangSheet').hidden, choices, inf, s25 };
+      return { open: !document.getElementById('ulangSheet').hidden, choices, chips, inf, s25 };
     })()`);
     check('metode ketiga: pilihan ulangan 1–25 & tak hingga', ulSheet
       && ulSheet.open && ['1','2','3','4','5','10','15','20','25','inf'].every(v => ulSheet.choices.includes(v))
-      && /tak hingga/.test(ulSheet.inf) && /25×/.test(ulSheet.s25), JSON.stringify(ulSheet));
+      && ulSheet.chips === 'page,range' && /tak hingga/.test(ulSheet.inf) && /25×/.test(ulSheet.s25), JSON.stringify(ulSheet));
 
     const ulRun = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));

@@ -2055,3 +2055,7 @@ body.agenda-on #qUlang{display:none !important}
 /* item sidebar yang disembunyikan oleh filter metode harus benar-benar hilang */
 .lib-item[hidden]{display:none !important}
 
+
+
+/* chip cakupan di sheet selain hafalan (Agenda / Ulangi bebas) */
+.sheet-card > .haf-modes{margin:10px 0 8px}

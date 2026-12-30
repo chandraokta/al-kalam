@@ -39,15 +39,6 @@
         <button class="lib-item" data-scope="page">
           <span class="li-ico">▤</span><span>Per halaman</span>
         </button>
-        <button class="lib-item" data-scope="juz">
-          <span class="li-ico">▦</span><span>Per juz</span>
-        </button>
-        <button class="lib-item" data-scope="half">
-          <span class="li-ico">◫</span><span>Setengah juz</span>
-        </button>
-        <button class="lib-item" data-scope="rub">
-          <span class="li-ico">◩</span><span>Per rubu'</span>
-        </button>
 
       <div class="lib-title method-title">Metode menghafal</div>
 <div class="method-hub" id="methodSwitch" role="group" aria-label="Metode hafalan">
@@ -370,9 +361,6 @@
     <div class="haf-target-box">
       <div class="haf-modes" id="hafModes">
         <button class="haf-mode" data-hscope="page">Per halaman</button>
-        <button class="haf-mode" data-hscope="juz">Per juz</button>
-        <button class="haf-mode" data-hscope="half">Setengah juz</button>
-        <button class="haf-mode" data-hscope="rub">Per rubu'</button>
         <button class="haf-mode" data-hscope="range">Pilih ayat &amp; surat</button>
       </div>
       <div class="haf-params" id="hafParams"></div>
@@ -413,6 +401,10 @@
     </header>
 
     <div class="haf-target" id="agTarget">—</div>
+    <div class="haf-modes" id="agModes" role="group" aria-label="Cakupan Agenda 3 waktu">
+      <button class="haf-mode" data-hscope="page">Per halaman</button>
+      <button class="haf-mode" data-hscope="range">Pilih ayat &amp; surat</button>
+    </div>
     <p class="haf-note">Cukup ikuti — tiga kali sehari, masing-masing <b>sekali dengar</b>. Tanpa ujian, tanpa nilai.</p>
 
     <div class="ag-times" id="agTimes" aria-label="Tiga waktu saran"></div>
@@ -473,6 +465,10 @@
     </header>
 
     <div class="haf-target" id="ulTarget">—</div>
+    <div class="haf-modes" id="ulModes" role="group" aria-label="Cakupan Ulangi bebas">
+      <button class="haf-mode" data-hscope="page">Per halaman</button>
+      <button class="haf-mode" data-hscope="range">Pilih ayat &amp; surat</button>
+    </div>
     <p class="haf-note">Seluruh cakupan diputar berulang. Pilih berapa kali — berhenti otomatis setelah putaran terakhir.</p>
 
     <div class="field">
