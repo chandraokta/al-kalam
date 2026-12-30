@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.4.3';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.4.4';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, agendaSummary } from './agenda.js';
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
@@ -71,6 +71,7 @@ const dom = {
   btnNext: $('#btnNext'),
   btnRepeat: $('#btnRepeat'),
   repeatLabel: $('#repeatLabel'),
+  repeatMenu: $('#repeatMenu'),
   btnSpeed: $('#btnSpeed'),
   btnAb: $('#btnAb'),
 
@@ -1359,12 +1360,48 @@ function cycleModes(){
   toast(`Tampilan: ${labelOf(state.modes)}`);
 }
 
-function cycleRepeat(){
-  const order = [1, 2, 3, Infinity];
-  const i = order.indexOf(player.repeat);
-  player.setRepeat(order[(i + 1) % order.length]);
-  dom.repeatLabel.textContent = player.repeat === Infinity ? '∞' : `${player.repeat}×`;
+function repeatText(n){ return n === Infinity ? '∞' : n + '×'; }
+
+function buildRepeatMenu(){
+  if(!dom.repeatMenu || dom.repeatMenu.children.length) return;
+  ULANG_CHOICES.forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'rm-opt';
+    b.setAttribute('role', 'menuitemradio');
+    b.dataset.repeat = n === Infinity ? 'inf' : String(n);
+    b.textContent = repeatText(n);
+    b.title = n === Infinity ? 'Ulang ayat ini terus-menerus' : 'Ulang tiap ayat ' + n + ' kali';
+    dom.repeatMenu.append(b);
+  });
+  paintRepeat();
+}
+
+function paintRepeat(){
+  if(!dom.repeatLabel) return;
+  dom.repeatLabel.textContent = repeatText(player.repeat);
   dom.btnRepeat.classList.toggle('is-on', player.repeat > 1);
+  if(dom.repeatMenu) dom.repeatMenu.querySelectorAll('.rm-opt').forEach(b => {
+    const v = b.dataset.repeat === 'inf' ? Infinity : Number(b.dataset.repeat);
+    const on = v === player.repeat;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+}
+
+function closeRepeatMenu(){
+  if(!dom.repeatMenu) return;
+  dom.repeatMenu.hidden = true;
+  dom.btnRepeat.setAttribute('aria-expanded', 'false');
+}
+
+function toggleRepeatMenu(){
+  if(!dom.repeatMenu) return;
+  buildRepeatMenu();
+  const open = dom.repeatMenu.hidden;
+  dom.repeatMenu.hidden = !open;
+  dom.btnRepeat.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if(open) paintRepeat();
 }
 function cycleSpeed(){
   const order = [0.75, 1, 1.25, 1.5];
@@ -1458,7 +1495,25 @@ dom.modeToggles.addEventListener('click', e => {
 dom.btnPlay.addEventListener('click', () => player.toggle());
 dom.btnPrev.addEventListener('click', () => player.prev());
 dom.btnNext.addEventListener('click', () => player.next());
-dom.btnRepeat.addEventListener('click', cycleRepeat);
+dom.btnRepeat.addEventListener('click', toggleRepeatMenu);
+buildRepeatMenu();
+if(dom.repeatMenu){
+  dom.repeatMenu.addEventListener('click', e => {
+    const b = e.target.closest('.rm-opt');
+    if(!b) return;
+    const n = b.dataset.repeat === 'inf' ? Infinity : Number(b.dataset.repeat);
+    player.setRepeat(n);
+    closeRepeatMenu();
+    toast('Ulang tiap ayat: ' + repeatText(n) + '.');
+  });
+  document.addEventListener('click', e => {
+    if(dom.repeatMenu.hidden) return;
+    if(e.target.closest('#repeatMenu') || e.target.closest('#btnRepeat')) return;
+    closeRepeatMenu();
+  });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeRepeatMenu(); });
+}
+player.on('repeat', () => paintRepeat());
 dom.btnSpeed.addEventListener('click', cycleSpeed);
 dom.btnAb.addEventListener('click', () => player.markAb());
 dom.seek.addEventListener('input', e => player.seekRatio(Number(e.target.value) / 1000));

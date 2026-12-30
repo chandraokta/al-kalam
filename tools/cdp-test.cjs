@@ -1393,6 +1393,36 @@ async function main() {
       && !latinBar.hidden && latinBar.len > 5 && latinBar.inside && latinBar.inView
       && latinBar.changed, JSON.stringify(latinBar));
 
+    // ---------- menu pengulangan di transport ----------
+    const repMenu = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      const btn = document.getElementById('btnRepeat');
+      btn.click();
+      await sleep(250);
+      const menu = document.getElementById('repeatMenu');
+      const opts = [...menu.querySelectorAll('.rm-opt')].map(b => b.dataset.repeat);
+      const open = !menu.hidden;
+      const tr = document.querySelector('.transport').getBoundingClientRect();
+      const r = menu.getBoundingClientRect();
+      menu.querySelector('.rm-opt[data-repeat="15"]').click();
+      await sleep(200);
+      const s15 = { repeat: a.player.repeat, label: document.getElementById('repeatLabel').textContent, hidden: menu.hidden };
+      btn.click(); await sleep(150);
+      menu.querySelector('.rm-opt[data-repeat="inf"]').click();
+      await sleep(200);
+      const sinf = { infinite: a.player.repeat === Infinity, label: document.getElementById('repeatLabel').textContent };
+      btn.click(); await sleep(150);
+      menu.querySelector('.rm-opt[data-repeat="1"]').click();
+      await sleep(150);
+      return { inTransport: !!btn.closest('.transport').querySelector('#repeatMenu'), open, opts, above: r.bottom <= tr.top + 1, s15, sinf, reset: a.player.repeat };
+    })()`);
+    check('transport: semua opsi ulangan 1–25 & ∞', repMenu
+      && repMenu.inTransport && repMenu.open
+      && ['1','2','3','4','5','10','15','20','25','inf'].every(v => repMenu.opts.includes(v))
+      && repMenu.above && repMenu.s15.repeat === 15 && repMenu.s15.label === '15×' && repMenu.s15.hidden
+      && repMenu.sinf.infinite && repMenu.sinf.label === '∞' && repMenu.reset === 1, JSON.stringify(repMenu));
+
     // ---------- metode ketiga: Ulangi bebas ----------
     const ulSheet = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
