@@ -1981,3 +1981,58 @@ body.agenda-on #qUlang{display:none !important}
 /* Pilihan Menghafal jadi blok paling atas; metode menyusul di bawahnya */
 .lib-title.method-title{margin-top:16px}
 .lib + .lib-title{margin-top:10px}
+
+
+/* ================= Setelan (pengganti blok bawah sidebar) ================= */
+.settings-card{max-width:480px}
+.set-section{padding:12px 20px;border-top:1px solid var(--line)}
+.set-section:first-of-type{border-top:0;padding-top:4px}
+.set-label{font-size:9.5px;letter-spacing:.15em;text-transform:uppercase;color:var(--muted2);font-weight:800;margin-bottom:8px}
+.set-row{
+  display:flex;align-items:center;gap:11px;width:100%;text-align:left;cursor:pointer;
+  background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+  color:var(--ink);
+}
+.set-row:hover{background:var(--panel-2);border-color:rgba(79,180,119,.4)}
+.set-mark{
+  flex:0 0 28px;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;
+  font-weight:800;color:var(--gold);background:rgba(240,212,138,.1);border:1px solid rgba(240,212,138,.25);
+}
+.set-body{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.set-body b{font-size:13px}
+.set-body small{font-size:11px;line-height:1.45;color:var(--muted)}
+.set-arrow{color:var(--muted2);font-size:18px}
+.set-hint{font-size:12px;color:var(--muted)}
+.set-about{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted)}
+.settings-card .build-tag{margin:0}
+
+/* tombol lirik & setelan di header */
+#btnLyric .nav-ico,#btnSettings .nav-ico{font-size:14px;line-height:1;display:inline-block;margin-right:5px}
+#btnLyric.nav-btn,#btnSettings.nav-btn{white-space:nowrap}
+@media (max-width: 1080px){
+  #btnLyric .nav-text,#btnSettings .nav-text{display:none}
+  #btnLyric .nav-ico,#btnSettings .nav-ico{margin-right:0}
+}
+
+/* tombol ⟲ transport: teks "Ulangi per …" + angka bila >1 */
+#btnRepeat{white-space:nowrap;font-size:12.5px}
+#btnRepeat .nav-ico{font-size:13px}
+#btnRepeat .rep-n{
+  font-weight:800;font-variant-numeric:tabular-nums;
+  padding:1px 6px;border-radius:999px;background:rgba(79,180,119,.16);color:var(--ink);
+}
+#btnRepeat.is-on .rep-n{background:rgba(6,33,15,.22);color:#06210F}
+
+@media (max-width: 760px){
+  .playerbar #btnRepeat{
+    width:auto !important;height:34px !important;border-radius:999px !important;
+    padding:0 9px !important;font-size:10.5px !important;gap:3px;white-space:nowrap;
+    flex:0 1 auto;min-width:0;
+  }
+  .playerbar #btnRepeat .nav-ico{font-size:11px}
+  .playerbar .transport{gap:6px !important}
+  .playerbar .transport-right{gap:4px}
+}
+
+.set-hint{text-align:left}
+

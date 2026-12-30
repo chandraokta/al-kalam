@@ -1391,11 +1391,11 @@ async function main() {
       const r = menu.getBoundingClientRect();
       menu.querySelector('.rm-opt[data-repeat="15"]').click();
       await sleep(200);
-      const s15 = { count: a.state.repeatCount, label: document.getElementById('repeatLabel').textContent, hidden: menu.hidden, playerRepeat: a.player.repeat };
+      const s15 = { count: a.state.repeatCount, label: document.getElementById('repeatLabel').textContent, n: document.getElementById('repeatCount').textContent, hidden: menu.hidden, playerRepeat: a.player.repeat };
       btn.click(); await sleep(150);
       menu.querySelector('.rm-opt[data-repeat="inf"]').click();
       await sleep(200);
-      const sinf = { inf: a.state.repeatCount === 'inf', label: document.getElementById('repeatLabel').textContent };
+      const sinf = { inf: a.state.repeatCount === 'inf', label: document.getElementById('repeatLabel').textContent, n: document.getElementById('repeatCount').textContent };
       btn.click(); await sleep(150);
       menu.querySelector('.rm-opt[data-repeat="1"]').click();
       await sleep(150);
@@ -1404,8 +1404,8 @@ async function main() {
     check('transport: semua opsi ulangan 1–25 & ∞', repMenu
       && repMenu.inTransport && repMenu.open
       && ['1','2','3','4','5','10','15','20','25','inf'].every(v => repMenu.opts.includes(v))
-      && repMenu.above && repMenu.s15.count === 15 && repMenu.s15.label === '15×' && repMenu.s15.hidden
-      && repMenu.sinf.inf && repMenu.sinf.label === '∞' && repMenu.reset === 1, JSON.stringify(repMenu));
+      && repMenu.above && repMenu.s15.count === 15 && repMenu.s15.label === 'Ulangi per halaman' && repMenu.s15.n === '15×' && repMenu.s15.hidden
+      && repMenu.sinf.inf && repMenu.sinf.label === 'Ulangi per halaman' && repMenu.sinf.n === '∞' && repMenu.reset === 1, JSON.stringify(repMenu));
 
     // per halaman -> seluruh halaman diulang 3x; rentang terpilih juga satu unit
     const scopeRep = await cdp.eval(`(async () => {
@@ -1479,10 +1479,43 @@ async function main() {
       && ulRun.s1.hasPlan && ulRun.s1.times === 3 && ulRun.s1.count === (await cdp.eval('window.__alkalam.state.verses.length'))
       && ulRun.s2.passes === 3 && ulRun.s2.finished === true && ulRun.card.shown && ulRun.card.hafHidden, JSON.stringify(ulRun));
 
+    // ---------- header: lirik layar penuh & setelan ----------
+    const headUI = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const ly = document.getElementById('btnLyric');
+      const st = document.getElementById('btnSettings');
+      const out = {
+        lyricInTopbar: !!ly && !!ly.closest('.topbar'),
+        lyricInSidebar: !!document.querySelector('.sidebar #btnLyric'),
+        settingsInTopbar: !!st && !!st.closest('.topbar'),
+        sidebarFoot: !!document.querySelector('.sidebar-foot'),
+        sidebarHelp: !!document.querySelector('.sidebar #btnHelpSide'),
+      };
+      st.click(); await sleep(250);
+      const sh = document.getElementById('settingsSheet');
+      out.settingsOpen = !sh.hidden;
+      out.settingsHasHelp = !!sh.querySelector('#btnHelpSide');
+      out.settingsHasVersion = /^v[0-9]+[.][0-9]+[.][0-9]+$/.test(((sh.querySelector('#buildTag') || {}).textContent || '').trim());
+      document.getElementById('setClose').click(); await sleep(150);
+      out.closed = sh.hidden;
+      st.click(); await sleep(150);
+      sh.querySelector('#btnHelpSide').click(); await sleep(300);
+      out.settingsClosedByHelp = sh.hidden;
+      out.tourOpened = !document.getElementById('onboardSheet').hidden;
+      if(out.tourOpened) document.getElementById('obSkip').click();
+      await sleep(150);
+      return out;
+    })()`);
+    check('lirik layar penuh & setelan di header; blok bawah sidebar pindah ke Setelan', headUI
+      && headUI.lyricInTopbar && !headUI.lyricInSidebar && headUI.settingsInTopbar && !headUI.sidebarFoot
+      && !headUI.sidebarHelp && headUI.settingsOpen && headUI.settingsHasHelp && headUI.settingsHasVersion
+      && headUI.closed && headUI.settingsClosedByHelp && headUI.tourOpened, JSON.stringify(headUI));
+
     // ---------- tur cara memakai ----------
     const obTour = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
-      document.getElementById('btnHelp').click();
+      document.getElementById('btnSettings').click(); await sleep(200);
+      document.getElementById('btnHelpSide').click();
       await sleep(250);
       const s1 = { open: !document.getElementById('onboardSheet').hidden, step: document.getElementById('obStep').textContent, title: document.getElementById('obTitle').textContent };
       document.getElementById('obNext').click();

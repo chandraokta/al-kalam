@@ -124,12 +124,6 @@
       </div>
     </div>
 
-    <div class="sidebar-foot">
-      <button class="btn-lyric" id="btnLyric">⛶ Lirik layar penuh</button>
-      <button class="btn-lyric btn-help-side" id="btnHelpSide">? Cara memakai</button>
-      <div class="hint-mini"><kbd>F</kbd> lirik · <kbd>Spasi</kbd> putar</div>
-      <div class="build-tag" id="buildTag">v—</div>
-    </div>
   </aside>
 
   <!-- ================= UTAMA ================= -->
@@ -160,7 +154,8 @@
         <button class="nav-btn" id="btnNextUnit">
           <span class="nav-text" id="nextLabel">Berikutnya</span><span class="nav-arrow">›</span>
         </button>
-        <button class="nav-btn help-btn" id="btnHelp" title="Cara memakai (3 langkah)" aria-label="Cara memakai">?</button>
+        <button class="nav-btn lyric-head-btn" id="btnLyric" title="Lirik layar penuh (F)" aria-label="Lirik layar penuh"><span class="nav-ico" aria-hidden="true">⛶</span><span class="nav-text">Lirik</span></button>
+        <button class="nav-btn settings-btn" id="btnSettings" title="Setelan" aria-label="Setelan"><span class="nav-ico" aria-hidden="true">⚙</span></button>
       </div>
     </header>
 
@@ -282,7 +277,7 @@
 
   <div class="pb-mid">
     <div class="transport">
-      <button class="tbtn" id="btnRepeat" title="Ulangi unit cakupan aktif (per ayat/halaman/juz/…) — pilih 1–25× atau tak hingga" aria-haspopup="true" aria-expanded="false">⟲ <b id="repeatLabel">1×</b></button>
+      <button class="tbtn" id="btnRepeat" title="Ulangi per halaman — pilih 1–25× atau tak hingga" aria-haspopup="true" aria-expanded="false" aria-label="Ulangi per halaman"><span class="nav-ico" aria-hidden="true">⟲</span> <b id="repeatLabel">Ulangi per halaman</b> <span class="rep-n" id="repeatCount" hidden></span></button>
       <div class="repeat-menu" id="repeatMenu" hidden role="menu" aria-label="Ulangi unit cakupan"></div>
       <div class="transport-main">
         <button class="tbtn" id="btnPrev" title="Ayat sebelumnya">⏮</button>
@@ -508,6 +503,43 @@
     <footer class="sheet-foot">
       <button class="btn-primary" id="ulMakeStart">Mulai mengulang</button>
     </footer>
+  </div>
+</div>
+
+<div class="sheet" id="settingsSheet" hidden>
+  <div class="sheet-card settings-card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <header class="sheet-head">
+      <div>
+        <div class="sheet-kicker">Al-Kalam</div>
+        <h2 id="setTitle">Setelan</h2>
+      </div>
+      <button class="ghost" id="setClose" title="Tutup" aria-label="Tutup">✕</button>
+    </header>
+
+    <section class="set-section">
+      <div class="set-label">Bantuan</div>
+      <button class="set-row" id="btnHelpSide">
+        <span class="set-mark" aria-hidden="true">?</span>
+        <span class="set-body">
+          <b>Cara memakai</b>
+          <small>Tur 3 langkah: pilih metode → pilih cakupan → tekan tombol hijau.</small>
+        </span>
+        <span class="set-arrow" aria-hidden="true">›</span>
+      </button>
+    </section>
+
+    <section class="set-section">
+      <div class="set-label">Pintasan papan tombol</div>
+      <div class="hint-mini set-hint"><kbd>F</kbd> lirik · <kbd>Spasi</kbd> putar</div>
+    </section>
+
+    <section class="set-section">
+      <div class="set-label">Tentang</div>
+      <div class="set-about">
+        <span>Al-Kalam — Ikuti · lalu hafal</span>
+        <span class="build-tag" id="buildTag">v—</span>
+      </div>
+    </section>
   </div>
 </div>
 

@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.4.7';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.4.8';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, agendaSummary } from './agenda.js';
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
@@ -72,6 +72,10 @@ const dom = {
   btnRepeat: $('#btnRepeat'),
   repeatLabel: $('#repeatLabel'),
   repeatMenu: $('#repeatMenu'),
+  repeatCount: $('#repeatCount'),
+  btnSettings: $('#btnSettings'),
+  settingsSheet: $('#settingsSheet'),
+  setClose: $('#setClose'),
   btnSpeed: $('#btnSpeed'),
   btnAb: $('#btnAb'),
 
@@ -1425,9 +1429,17 @@ function scopeLoopEnabled(){
 function paintRepeat(){
   if(!dom.repeatLabel) return;
   const n = repeatCountValue();
-  dom.repeatLabel.textContent = repeatText(n);
+  const ulangTxt = 'Ulangi ' + scopeUnitName();
+  dom.repeatLabel.textContent = ulangTxt;
+  if(dom.repeatCount){
+    dom.repeatCount.hidden = !(n > 1);
+    dom.repeatCount.textContent = n > 1 ? repeatText(n) : '';
+  }
   dom.btnRepeat.classList.toggle('is-on', n > 1);
-  if(dom.btnRepeat) dom.btnRepeat.title = 'Ulangi ' + scopeUnitName() + ' — pilih 1–25× atau tak hingga';
+  if(dom.btnRepeat){
+    dom.btnRepeat.title = ulangTxt + ' — pilih 1–25× atau tak hingga';
+    dom.btnRepeat.setAttribute('aria-label', ulangTxt);
+  }
   if(dom.repeatMenu) dom.repeatMenu.querySelectorAll('.rm-opt').forEach(b => {
     const v = b.dataset.repeat === 'inf' ? Infinity : Number(b.dataset.repeat);
     const on = v === n;
@@ -1565,6 +1577,12 @@ dom.modeToggles.addEventListener('click', e => {
 dom.btnPlay.addEventListener('click', () => player.toggle());
 dom.btnPrev.addEventListener('click', () => player.prev());
 dom.btnNext.addEventListener('click', () => player.next());
+function openSettings(){ if(dom.settingsSheet) dom.settingsSheet.hidden = false; }
+function closeSettings(){ if(dom.settingsSheet) dom.settingsSheet.hidden = true; }
+if(dom.btnSettings) dom.btnSettings.addEventListener('click', openSettings);
+if(dom.setClose) dom.setClose.addEventListener('click', closeSettings);
+if(dom.settingsSheet) dom.settingsSheet.addEventListener('click', e => { if(e.target === dom.settingsSheet) closeSettings(); });
+
 dom.btnRepeat.addEventListener('click', toggleRepeatMenu);
 buildRepeatMenu();
 if(dom.repeatMenu){
@@ -1893,6 +1911,7 @@ document.addEventListener('keydown', e => {
     cycleModes();
   }
   if(e.key === 'Escape'){
+    if(dom.settingsSheet && !dom.settingsSheet.hidden){ closeSettings(); return; }
     if(!dom.hafSheet.hidden){ closeHafalan(); return; }
     if(lyric.isOpen) lyric.hide();
   }
@@ -2130,7 +2149,7 @@ dom.obBack.addEventListener('click', () => { if(onboardStep > 0){ onboardStep -=
 dom.obSkip.addEventListener('click', () => closeOnboard(true));
 dom.obClose.addEventListener('click', () => closeOnboard(true));
 if(dom.btnHelp) dom.btnHelp.addEventListener('click', () => openOnboard(0));
-if(dom.btnHelpSide) dom.btnHelpSide.addEventListener('click', () => openOnboard(0));
+if(dom.btnHelpSide) dom.btnHelpSide.addEventListener('click', () => { closeSettings(); openOnboard(0); });
 
 /* handle diagnosa/uji */
 window.__alkalam = {
