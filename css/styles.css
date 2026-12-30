@@ -1977,3 +1977,7 @@ body.agenda-on #qUlang{display:none !important}
   .repeat-menu{bottom:calc(100% + 6px);padding:8px;gap:5px;max-width:86vw}
   .repeat-menu .rm-opt{padding:7px 8px;min-width:38px;font-size:12px}
 }
+
+/* Pilihan Menghafal jadi blok paling atas; metode menyusul di bawahnya */
+.lib-title.method-title{margin-top:16px}
+.lib + .lib-title{margin-top:10px}
