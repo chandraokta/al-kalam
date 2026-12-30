@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.5.3';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.5.4';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, agendaSummary, suggestedSession } from './agenda.js';
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
@@ -483,7 +483,7 @@ function openComboMenu(input, btn){
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'combo-opt' + (i === cur ? ' is-active' : '');
-    b.textContent = String(i);
+    b.textContent = input._comboLabel ? input._comboLabel(i) : String(i);
     b.addEventListener('click', () => {
       input.value = String(i);
       input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -833,6 +833,9 @@ function syncUnitControls(){
     dom.unitSelect2.min = '1';
     dom.unitSelect2.max = String(total);
     dom.unitSelect2.title = 'Sampai ayat — ketik nomor (1–' + total + ')';
+    dom.unitSelect._comboLabel = (state.scope === 'rub')
+      ? (i => 'Juz ' + rubJuzOf(i) + " · Rubu' " + rubPartOf(i) + '/8')
+      : null;
   }
 
   dom.unitSelect.value = String(value);
@@ -841,7 +844,9 @@ function syncUnitControls(){
     dom.unitSelect2.value = String(to);
     dom.unitTotal.textContent = '';
   }else{
-    dom.unitTotal.textContent = `dari ${total}`;
+    dom.unitTotal.textContent = (state.scope === 'rub')
+      ? `Juz ${rubJuzOf(value)} · Rubu' ${rubPartOf(value)}/8 — dari ${total}`
+      : `dari ${total}`;
   }
 
   // tombol sebelumnya/berikutnya hanya untuk cakupan bernomor tunggal
@@ -1155,6 +1160,10 @@ function renderScopeFields(box){
     inp.value = String(Math.min(max, Math.max(1, Number(value) || 1)));
     inp.setAttribute('aria-label', 'Nomor 1 sampai ' + max + ' — bisa diketik');
     inp.title = 'Ketik nomor (1–' + max + ') atau pakai panah ↑↓';
+    if(state.scope === 'rub'){
+      inp._comboLabel = i => 'Juz ' + rubJuzOf(i) + " · Rubu' " + rubPartOf(i) + '/8';
+      inp.title = 'Ketik nomor rubu\' 1–' + max + ' (Juz.Rubu) atau pilih dari daftar';
+    }
     const commit = () => {
       const raw = Number(inp.value);
       if(!Number.isFinite(raw) || raw < 1){
@@ -1796,6 +1805,9 @@ dom.unitSelect.addEventListener('change', () => guardedSwitch(() => {
   n = Math.min(total, Math.max(1, n));
   dom.unitSelect.value = String(n);
   if(state.scope === 'page'){ state.page = n; loadUnit(); }
+  else if(state.scope === 'juz'){ state.juz = n; loadUnit(); }
+  else if(state.scope === 'half'){ state.hizb = n; loadUnit(); }
+  else if(state.scope === 'rub'){ state.rub = n; loadUnit(); }
   else { state.ayah = n; loadUnit({ autoplay: true }); }
   persist();
 }));
@@ -1962,11 +1974,7 @@ if(dom.agendaSheet){
     if(!wasDone) toast(agenda.finished ? 'Agenda hari ini selesai. Alhamdulillah.' : 'Sesi ditandai selesai.');
   });
 
-  dom.agClear.addEventListener('click', () => {
-    agenda.clear();
-    switchMethodUI('kitab');
-    toast('Agenda ditutup.');
-  });
+  // (tombol "Tutup" dihapus dari kartu Agenda agar lapang.)
 }
 
 if(dom.ulangSheet){

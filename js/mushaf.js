@@ -15,6 +15,10 @@ const BASMALAH = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلر�
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const toArabic = n => String(n).replace(/\d/g, d => AR_DIGITS[+d]);
 
+/* awal tiap juz pada mushaf Madani 604 halaman (sama dgn QUL) */
+const JUZ_START_PAGES = [1,22,42,62,82,102,122,142,162,182,202,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
+const juzOfPage = page => { let j = 1; for(let i = 0; i < JUZ_START_PAGES.length; i++){ if(page >= JUZ_START_PAGES[i]) j = i + 1; } return j; };
+
 export class MushafStage {
   constructor({ container, sheet, label, getVerses }){
     this.container = container;
@@ -157,6 +161,7 @@ export class MushafStage {
         box.append(p);
       }
       sheet.textContent = '';
+      sheet.append(this._pageHead(page));
       sheet.append(box);
       return;
     }
@@ -260,7 +265,41 @@ export class MushafStage {
     });
 
     sheet.textContent = '';
+    sheet.append(this._pageHead(page));
     sheet.append(box);
+  }
+
+  /* Penanda halaman ala QUL (.page-head): surah di kiri, NOMOR HALAMAN di
+     tengah dalam pil, juz di kanan. Angka halaman memakai digit Arab. */
+  _pageHead(page){
+    const head = document.createElement('div');
+    head.className = 'mushaf-pagehead';
+    head.setAttribute('aria-hidden', 'true');
+    let surahNo = null;
+    const pd = this.layout && this.layout.pages ? this.layout.pages[String(page)] : null;
+    if(pd && pd.lines){
+      outer: for(const line of pd.lines){
+        if(!line) continue;
+        for(const w of line){
+          const vk = w && w[0];
+          if(typeof vk === 'string' && /^\d+:\d+$/.test(vk)){ surahNo = Number(vk.split(':')[0]); break outer; }
+        }
+      }
+    }
+    const surahs = (this.layout && this.layout.surahs) || {};
+    const meta = surahNo ? surahs[String(surahNo)] : null;
+    const s = document.createElement('span');
+    s.className = 'mph-surah';
+    s.textContent = surahNo ? surahNo + '. ' + (meta && meta.name_simple ? meta.name_simple : '') : '';
+    const p = document.createElement('span');
+    p.className = 'mph-page';
+    p.textContent = toArabic(page);
+    const j = document.createElement('span');
+    j.className = 'mph-juz';
+    j.textContent = 'Juz ' + juzOfPage(page);
+    head.append(s, p, j);
+    head.title = 'Halaman ' + page + ' · Juz ' + juzOfPage(page) + (meta ? ' · ' + (meta.name_simple || '') : '');
+    return head;
   }
 
   /* Ukuran acuan QUL (sama dengan repo AL KALAM):

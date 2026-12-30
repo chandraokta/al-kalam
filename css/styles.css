@@ -2105,3 +2105,24 @@ input.unit-select::-webkit-outer-spin-button,input.unit-select::-webkit-inner-sp
 }
 .combo-opt:hover{background:rgba(255,255,255,.07)}
 .combo-opt.is-active{background:rgba(79,180,119,.22);color:#DFF6E7;font-weight:800}
+
+
+/* ================= penanda halaman mushaf ala QUL ================= */
+.mushaf-pagehead{
+  position:absolute;
+  left:calc(var(--ms, 32.55px) * 0.55);
+  right:calc(var(--ms, 32.55px) * 0.55);
+  top:calc(var(--ms, 32.55px) * 0.12);
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;
+  gap:calc(var(--ms, 32.55px) * 0.2);
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:calc(var(--ms, 32.55px) * 0.33);
+  line-height:1;color:#55705f;direction:ltr;pointer-events:none;z-index:4;
+}
+.mph-surah{justify-self:start;font-weight:600;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mph-juz{justify-self:end;font-weight:600;white-space:nowrap}
+.mph-page{
+  justify-self:center;min-width:2.6em;text-align:center;padding:.16em .5em;
+  border:1px solid #9bbf6a;border-radius:999px;background:#fffdf6;color:#3f5a4a;
+  font-variant-numeric:tabular-nums;font-weight:700;
+}

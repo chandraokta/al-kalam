@@ -549,6 +549,23 @@ async function main() {
       && bigScopes.half.scope === 'half' && bigScopes.half.verses > 0 && bigScopes.half.max === '60' && bigScopes.half.repeat === 'Ulangi setengah juz'
       && bigScopes.rub.scope === 'rub' && bigScopes.rub.verses > 0 && /Rubu'/.test(bigScopes.rub.label) && bigScopes.rub.max === '240' && bigScopes.rub.repeat === "Ulangi per rubu'", JSON.stringify(bigScopes));
 
+    const rubCombo = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      document.getElementById('unitSelectBtn').click(); await sleep(300);
+      const menu = document.getElementById('comboMenu');
+      const opts = [...menu.querySelectorAll('.combo-opt')];
+      const out = { n: opts.length, first: opts[0].textContent, ninth: opts[8].textContent, total: document.getElementById('unitTotal').textContent };
+      opts.find(b => b.textContent.includes("Juz 2 · Rubu' 3/8")).click();
+      await sleep(1300);
+      out.after = { rub: a.state.rub, label: document.getElementById('unitLabel').textContent };
+      return out;
+    })()`);
+    check('dropdown rubu\' berlabel per juz & memilih dengan benar', rubCombo && rubCombo.n === 240
+      && rubCombo.first === "Juz 1 · Rubu' 1/8" && rubCombo.ninth === "Juz 2 · Rubu' 1/8"
+      && rubCombo.total.includes("Juz 1 · Rubu' 1/8")
+      && rubCombo.after.rub === 11 && rubCombo.after.label.includes("Juz 2 · Rubu' 3/8"), JSON.stringify(rubCombo));
+
     // cakupan "pilih ayat & surat" (range) di beranda
     await cdp.eval(`document.querySelector('[data-scope="range"]').click()`);
     await waitTracks();
@@ -1125,7 +1142,7 @@ async function main() {
       r.plan.dayDate = '2020-01-03';
       r.syncDay();
       const same = r.snapshot();
-      r.clear(); document.getElementById('agClear').click(); await sleep(200);
+      r.clear(); await sleep(200);
       return { fin: { done: fin.done.length, finished: fin.finished }, uiFin, pageBefore,
         nx: { page: nx.target.page, dayIndex: nx.target.dayIndex, done: nx.done.length, count: nx.count, streak: nx.streak, finished: nx.finished },
         idxNow, same: { dayIndex: same.target.dayIndex, page: same.target.page } };
@@ -1260,7 +1277,7 @@ async function main() {
       await sleep(400);
       const hafSheet = !document.getElementById('hafalanSheet').hidden;
       a.agenda.runner.pause();
-      document.getElementById('agClear').click();
+      a.agenda.runner.clear();
       await sleep(200);
       return { running, hafSheet };
     })()`);
@@ -1337,6 +1354,30 @@ async function main() {
     check('mushaf: bisa kembali ke sampul & ke mushaf lagi', stageSwitch
       && stageSwitch.cover.mushafHidden && stageSwitch.cover.coverShown
       && stageSwitch.again.mushafShown && stageSwitch.again.words > 40, JSON.stringify(stageSwitch));
+
+    // penanda halaman mushaf ala QUL: surah kiri · nomor halaman (pil) tengah · juz kanan
+    const pageHead = await cdp.eval(`(() => {
+      const sheet = document.getElementById('mushafSheet');
+      const head = sheet.querySelector('.mushaf-pagehead');
+      if(!head) return null;
+      const hr = head.getBoundingClientRect();
+      const sr = sheet.getBoundingClientRect();
+      const firstLine = sheet.querySelector('.mline');
+      const lr = firstLine ? firstLine.getBoundingClientRect() : null;
+      const pr = head.querySelector('.mph-page').getBoundingClientRect();
+      return {
+        surah: head.querySelector('.mph-surah').textContent,
+        page: head.querySelector('.mph-page').textContent,
+        juz: head.querySelector('.mph-juz').textContent,
+        inside: hr.left >= sr.left && hr.right <= sr.right && hr.top >= sr.top,
+        aboveLines: lr ? hr.bottom <= lr.top + 1 : false,
+        centered: Math.abs((pr.left + pr.right) / 2 - (sr.left + sr.right) / 2) < 4,
+        pagePill: getComputedStyle(head.querySelector('.mph-page')).borderRadius,
+      };
+    })()`);
+    check('mushaf: penanda halaman ala QUL — surah kiri, nomor (٣) tengah, juz kanan', pageHead
+      && pageHead.surah === '2. Al-Baqarah' && pageHead.page === '٣' && pageHead.juz === 'Juz 1'
+      && pageHead.inside && pageHead.aboveLines && pageHead.centered && /999px/.test(pageHead.pagePill), JSON.stringify(pageHead));
 
     // ---------- strip latin selalu terlihat ----------
 
