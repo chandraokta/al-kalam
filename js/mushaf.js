@@ -31,9 +31,10 @@ export class MushafStage {
     this._fontFails = new Set();
     this._loadingLayout = null;
     this._chapters = null;
-    if(window.ResizeObserver && this.sheet){
-      try{ new ResizeObserver(() => this._fit()).observe(this.sheet); }catch{}
+    if(window.ResizeObserver && this.container){
+      try{ new ResizeObserver(() => this._fit()).observe(this.container.parentElement || this.container); }catch{}
     }
+    window.addEventListener('resize', () => this._fit());
   }
 
   async _layout(){
@@ -262,10 +263,32 @@ export class MushafStage {
     sheet.append(box);
   }
 
+  /* Ukuran acuan QUL (sama dengan repo AL KALAM):
+     lebar desain 720px, 15 baris, lebar teks 19.1em + padding 3em ->
+     font 720 / (19.1 + 3) = 32.55px, tinggi halaman = 720 * 29.25 / 20.6 = 1022px.
+     Halaman lalu DISKALAKAN SERAGAM agar muat di panggung; tidak diregangkan
+     dan tidak dipaksa mengisi seluruh ruang (boleh ada bagian kosong). */
   _fit(){
     if(!this.sheet) return;
-    const w = this.sheet.clientWidth;
-    if(w > 0) this.sheet.style.setProperty('--ms', (w / 27.6) + 'px');
+    const stage = this.container ? this.container.parentElement : null;
+    let availW = 720, availH = 1022;
+    if(stage){
+      const cs = getComputedStyle(stage);
+      const rect = stage.getBoundingClientRect();
+      availW = Math.max(120, stage.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
+      const bar = document.querySelector('.playerbar');
+      const barH = bar ? bar.getBoundingClientRect().height + 10 : 0;
+      // ruang nyata di layar (bukan tinggi kontainer yang bisa ikut memanjang)
+      availH = Math.max(160, window.innerHeight - rect.top - barH - (parseFloat(cs.paddingTop) || 0) - 34);
+    }
+    const DESIGN_W = 720, DESIGN_H = 1022, BASE_EM = 19.1, PAD_EM = 3.0;
+    const font = DESIGN_W / (BASE_EM + PAD_EM);          // 32.55px, sama dengan repo QUL
+    const scale = Math.max(0.25, Math.min(1, availW / DESIGN_W, availH / DESIGN_H));
+    this.sheet.style.width = (DESIGN_W * scale) + 'px';
+    this.sheet.style.setProperty('--ms', (font * scale) + 'px');
+    this.sheet.style.setProperty('--qul-scale', String(scale));
+    this._scale = scale;
+    this._avail = { w: Math.round(availW), h: Math.round(availH) };
   }
 
   highlight(key, index){

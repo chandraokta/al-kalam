@@ -1879,3 +1879,17 @@ body.stage-mushaf .mushaf-sheet{height:min(66vh, 640px)}
 @media (max-width: 760px){
   body.stage-mushaf .mushaf-sheet{height:min(44vh, 390px)}
 }
+
+
+/* ================= ukuran halaman mengikuti QUL ================= */
+.mushaf-sheet{
+  height:auto !important;
+  width:720px;
+  flex:0 0 auto;
+  aspect-ratio:20.6 / 29.25;
+  padding:calc(var(--ms, 32.55px) * 1.5);      /* 1.5em tiap sisi, seperti repo */
+  container-type:normal;
+}
+.mushaf-stage{align-items:center;justify-content:flex-start}
+.mushaf-lines{font-size:var(--ms, 32.55px)}
+.mline{font-size:1em}                           /* ukuran datang dari .mushaf-lines */

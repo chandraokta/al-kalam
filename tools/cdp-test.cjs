@@ -1322,6 +1322,18 @@ async function main() {
       && mushafInfo.lines >= 7 && mushafInfo.words > 40
       && /Halaman 3/.test(mushafInfo.label) && /qcf-p3/.test(mushafInfo.font), JSON.stringify(mushafInfo));
 
+    const qulSize = await cdp.eval(`(() => {
+      const sheet = document.getElementById('mushafSheet');
+      const r = sheet.getBoundingClientRect();
+      const m = sheet.querySelector('.mline');
+      const fs = parseFloat(getComputedStyle(m).fontSize);
+      return { ratio: +(r.width / r.height).toFixed(3), want: +(20.6 / 29.25).toFixed(3), w: Math.round(r.width), h: Math.round(r.height), fs: +fs.toFixed(1), em: +(r.width / fs).toFixed(1) };
+    })()`);
+    check('mushaf: rasio & ukuran huruf mengikuti QUL', qulSize
+      && Math.abs(qulSize.ratio - qulSize.want) < 0.01
+      && Math.abs(qulSize.em - 22.1) < 0.8
+      && qulSize.h <= 900 && qulSize.w <= 720, JSON.stringify(qulSize));
+
     const mushafHl = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const a = window.__alkalam;
