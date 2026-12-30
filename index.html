@@ -33,18 +33,19 @@
 
       <div class="lib">
         <div class="method-hub" id="methodSwitch" role="group" aria-label="Metode hafalan">
-        <button class="method-card is-active" data-method="kitab" aria-pressed="true">
+        <div class="method-hint">Pilih cara menghafal — bisa diganti kapan saja.</div>
+        <button class="method-card is-active" data-method="kitab" aria-pressed="true" title="Kitab 20×: hafal halaman baru — 20× tiap ayat, lalu digabung, akhirnya seluruh halaman.">
           <span class="mc-icon" aria-hidden="true">◎</span>
           <span class="mc-body">
             <b>Kitab 20×</b>
-            <small>20× per langkah</small>
+            <small>Hafal halaman baru: 20× tiap ayat, lalu digabung</small>
           </span>
         </button>
-        <button class="method-card" data-method="agenda" aria-pressed="false">
+        <button class="method-card" data-method="agenda" aria-pressed="false" title="Agenda 3 waktu: seluruh halaman diulang penuh beberapa putaran, dijadwalkan pada 3 sesi (saran waktu).">
           <span class="mc-icon" aria-hidden="true">⏱</span>
           <span class="mc-body">
             <b>Agenda 3 waktu</b>
-            <small>malam · subuh · ashar</small>
+            <small>Halaman diulang penuh, 3 sesi — waktunya saran</small>
           </span>
         </button>
       </div>
@@ -119,6 +120,7 @@
 
     <div class="sidebar-foot">
       <button class="btn-lyric" id="btnLyric">⛶ Lirik layar penuh</button>
+      <button class="btn-lyric btn-help-side" id="btnHelpSide">? Cara memakai</button>
       <div class="hint-mini"><kbd>F</kbd> lirik · <kbd>Spasi</kbd> putar</div>
       <div class="build-tag" id="buildTag">v—</div>
     </div>
@@ -152,6 +154,7 @@
         <button class="nav-btn" id="btnNextUnit">
           <span class="nav-text" id="nextLabel">Berikutnya</span><span class="nav-arrow">›</span>
         </button>
+        <button class="nav-btn help-btn" id="btnHelp" title="Cara memakai (3 langkah)" aria-label="Cara memakai">?</button>
       </div>
     </header>
 
@@ -433,6 +436,35 @@
     <footer class="sheet-foot">
       <button class="haf-btn haf-btn-quiet" id="agMake">Buat agenda</button>
       <button class="btn-primary" id="agMakeStart">Buat &amp; mulai</button>
+    </footer>
+  </div>
+</div>
+
+<div class="sheet onboard" id="onboardSheet" hidden>
+  <div class="sheet-card onboard-card" role="dialog" aria-modal="true" aria-labelledby="obTitle">
+    <header class="sheet-head">
+      <div>
+        <div class="sheet-kicker">Cara memakai · <span id="obStep">1</span>/3</div>
+        <h2 id="obTitle">Pilih cara menghafal</h2>
+      </div>
+      <button class="ghost" id="obClose" title="Tutup" aria-label="Tutup">✕</button>
+    </header>
+
+    <div class="onboard-body">
+      <div class="ob-ill" id="obArt" aria-hidden="true">◎</div>
+      <div class="ob-col">
+        <p class="ob-text" id="obText"></p>
+        <ul class="ob-points" id="obPoints"></ul>
+      </div>
+    </div>
+
+    <div class="ob-dots" id="obDots" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <footer class="sheet-foot">
+      <button class="haf-btn haf-btn-quiet" id="obSkip">Lewati</button>
+      <span style="flex:1"></span>
+      <button class="haf-btn" id="obBack">Kembali</button>
+      <button class="btn-primary" id="obNext">Lanjut</button>
     </footer>
   </div>
 </div>

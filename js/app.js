@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.4.1';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.4.2';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, agendaSummary } from './agenda.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
@@ -91,6 +91,19 @@ const dom = {
   mushafSheet: $('#mushafSheet'),
   mushafPage: $('#mushafPage'),
   stageSwitch: $('#stageSwitch'),
+  btnHelp: $('#btnHelp'),
+  btnHelpSide: $('#btnHelpSide'),
+  onboardSheet: $('#onboardSheet'),
+  obStep: $('#obStep'),
+  obTitle: $('#obTitle'),
+  obArt: $('#obArt'),
+  obText: $('#obText'),
+  obPoints: $('#obPoints'),
+  obDots: $('#obDots'),
+  obBack: $('#obBack'),
+  obNext: $('#obNext'),
+  obSkip: $('#obSkip'),
+  obClose: $('#obClose'),
   buildTag: $('#buildTag'),
   methodSwitch: $('#methodSwitch'),
   qAgenda: $('#qAgenda'),
@@ -1751,6 +1764,7 @@ async function init(){
 
   if(location.hash.includes('lirik')) lyric.show();
   if(qp.get('hafalan')) openHafalan();      // tautan langsung: ?hafalan=1
+  if(!localStorage.getItem(ONBOARD_KEY) && !qp.get('nool')) setTimeout(() => openOnboard(0), 700);
 }
 
 init();
@@ -1779,11 +1793,88 @@ if('serviceWorker' in navigator && location.protocol.startsWith('http') && !loca
   });
 }
 
+/* ================= tur cara memakai (3 langkah) ================= */
+const ONBOARD_KEY = 'alkalam:onboard:v1';
+const ONBOARD_STEPS = [
+  {
+    icon: '◎ ⏱',
+    title: 'Pilih cara menghafal',
+    text: 'Ada dua metode yang terpisah. Pilih salah satu — bisa diganti kapan saja.',
+    points: [
+      'Kitab 20× — menghafal halaman baru: tiap ayat 20×, lalu digabung (metode kitab).',
+      'Agenda 3 waktu — satu halaman diulang penuh beberapa putaran, dibagi ke 3 sesi. Waktunya saran; bebas dipakai kapan saja.',
+    ],
+  },
+  {
+    icon: '⌗',
+    title: 'Pilih cakupan',
+    text: 'Di sidebar kiri, tentukan bagian Qur’an yang mau dihafal atau didengar.',
+    points: [
+      'Per halaman (604) · Per juz (30) · Setengah juz · Per rubu’ (240) · Per ayat · Pilih ayat & surat.',
+      'Mushaf di tengah = patokan posisi halaman. Lirik di kanan = teks diperbesar untuk dibaca; kata yang sedang dibaca disorot.',
+    ],
+  },
+  {
+    icon: '◎',
+    title: 'Tekan tombol hijau',
+    text: 'Tombol di kanan atas mengikuti cakupan, misalnya «Hafal Halaman Ini».',
+    points: [
+      'Kitab 20×: atur Kelompok & Ulangan, lalu Mulai hafalan. Agenda: tentukan jatah menit, lalu Buat & mulai.',
+      'Kontrol pindah ke kartu Perulangan / Agenda di kanan. Jeda boleh — posisi ayat dan detiknya tersimpan.',
+      'Audio yang sudah diputar otomatis tersimpan untuk offline. Butuh semua? Pakai panel Audio offline di sidebar.',
+    ],
+  },
+];
+
+let onboardStep = 0;
+
+function paintOnboard(){
+  const s = ONBOARD_STEPS[onboardStep] || ONBOARD_STEPS[0];
+  dom.obStep.textContent = String(onboardStep + 1);
+  dom.obTitle.textContent = s.title;
+  dom.obArt.textContent = s.icon;
+  dom.obText.textContent = s.text;
+  dom.obPoints.textContent = '';
+  (s.points || []).forEach(p => {
+    const li = document.createElement('li');
+    li.textContent = p;
+    dom.obPoints.append(li);
+  });
+  dom.obDots.querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i === onboardStep));
+  dom.obBack.disabled = onboardStep === 0;
+  dom.obNext.textContent = onboardStep === ONBOARD_STEPS.length - 1 ? 'Selesai' : 'Lanjut';
+}
+
+function openOnboard(step){
+  onboardStep = Math.max(0, Math.min(ONBOARD_STEPS.length - 1, Number(step) || 0));
+  paintOnboard();
+  dom.onboardSheet.hidden = false;
+}
+
+function closeOnboard(markSeen){
+  dom.onboardSheet.hidden = true;
+  if(markSeen){ try{ localStorage.setItem(ONBOARD_KEY, '1'); }catch{} }
+}
+
+function onboardNext(){
+  if(onboardStep >= ONBOARD_STEPS.length - 1){ closeOnboard(true); return; }
+  onboardStep += 1;
+  paintOnboard();
+}
+
+dom.obNext.addEventListener('click', onboardNext);
+dom.obBack.addEventListener('click', () => { if(onboardStep > 0){ onboardStep -= 1; paintOnboard(); } });
+dom.obSkip.addEventListener('click', () => closeOnboard(true));
+dom.obClose.addEventListener('click', () => closeOnboard(true));
+if(dom.btnHelp) dom.btnHelp.addEventListener('click', () => openOnboard(0));
+if(dom.btnHelpSide) dom.btnHelpSide.addEventListener('click', () => openOnboard(0));
+
 /* handle diagnosa/uji */
 window.__alkalam = {
   player, state, lyric, dock, panel, setScope, toggleMode, cycleModes, loadUnit, hafalan,
   media: { audioStats, hasAudio, clearAudio },
   mushaf,
+  onboard: { open: openOnboard, close: closeOnboard },
   download: { dl, scopeAudioUrls, autoDownloadScope },
   agenda: { runner: agenda, buildAgenda, agendaSummary, openSheet: openAgendaSheet },
   hafalanApi: { buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration, openHafalan },

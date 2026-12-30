@@ -1893,3 +1893,33 @@ body.stage-mushaf .mushaf-sheet{height:min(66vh, 640px)}
 .mushaf-stage{align-items:center;justify-content:flex-start}
 .mushaf-lines{font-size:var(--ms, 32.55px)}
 .mline{font-size:1em}                           /* ukuran datang dari .mushaf-lines */
+
+
+/* ================= tur cara memakai ================= */
+.onboard-card{max-width:540px}
+.method-hint{font-size:10.5px;color:var(--muted2);letter-spacing:.01em;margin:0 2px 1px}
+.help-btn{width:34px;padding:7px 0;justify-content:center;font-weight:700;color:var(--muted)}
+.help-btn:hover{color:var(--ink)}
+.btn-help-side{margin-top:6px;padding:8px 10px}
+.onboard-body{display:flex;gap:16px;align-items:flex-start;padding:2px 4px 6px}
+.ob-ill{
+  flex:0 0 62px;width:62px;height:62px;border-radius:18px;display:grid;place-items:center;
+  font-size:24px;color:var(--gold);
+  background:radial-gradient(circle at 35% 30%, rgba(240,212,138,.22), rgba(240,212,138,.05));
+  border:1px solid rgba(240,212,138,.28);
+}
+.ob-col{min-width:0}
+.ob-text{font-size:13.5px;line-height:1.65;color:var(--ink);margin:0}
+.ob-points{margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:6px}
+.ob-points li{font-size:12.5px;line-height:1.6;color:var(--muted)}
+.ob-dots{display:flex;justify-content:center;gap:6px;padding:6px 0 4px}
+.ob-dots i{width:7px;height:7px;border-radius:50%;background:var(--line);display:block;transition:width .2s,background .2s}
+.ob-dots i.on{width:20px;border-radius:4px;background:var(--green)}
+#obBack:disabled{opacity:.35}
+@media (max-width: 760px){
+  .help-btn{display:none}
+  .onboard-body{gap:12px}
+  .ob-ill{flex-basis:50px;width:50px;height:50px;font-size:19px;border-radius:14px}
+  .ob-text{font-size:12.5px}
+  .ob-points li{font-size:12px}
+}

@@ -109,6 +109,11 @@ async function main() {
     await cdp.send('Log.enable').catch(() => {});
     await sleep(600);
 
+    // onboarding: tandai sudah dilihat agar tur tidak menutupi pengujian
+    await cdp.eval(`localStorage.setItem('alkalam:onboard:v1','1')`).catch(() => {});
+    await cdp.send('Page.reload', { ignoreCache: false });
+    await sleep(1500);
+
     // tunggu antrean terender
     let verseCount = 0;
     for (let i = 0; i < 60; i++) {
@@ -1404,7 +1409,42 @@ async function main() {
       && !latinBar.hidden && latinBar.len > 5 && latinBar.inside && latinBar.inView
       && latinBar.changed, JSON.stringify(latinBar));
 
+    // ---------- tur cara memakai ----------
+    const obTour = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      document.getElementById('btnHelp').click();
+      await sleep(250);
+      const s1 = { open: !document.getElementById('onboardSheet').hidden, step: document.getElementById('obStep').textContent, title: document.getElementById('obTitle').textContent };
+      document.getElementById('obNext').click();
+      await sleep(150);
+      const s2 = { step: document.getElementById('obStep').textContent, title: document.getElementById('obTitle').textContent };
+      document.getElementById('obNext').click();
+      await sleep(150);
+      const s3 = { step: document.getElementById('obStep').textContent, title: document.getElementById('obTitle').textContent, btn: document.getElementById('obNext').textContent };
+      document.getElementById('obNext').click();
+      await sleep(200);
+      return { s1, s2, s3, hidden: document.getElementById('onboardSheet').hidden, flag: localStorage.getItem('alkalam:onboard:v1') };
+    })()`);
+    check('tur cara memakai: 3 langkah berganti', obTour && obTour.s1.open
+      && obTour.s1.step === '1' && obTour.s2.step === '2' && obTour.s3.step === '3'
+      && /Selesai/.test(obTour.s3.btn || '') && obTour.hidden && obTour.flag === '1', JSON.stringify(obTour));
+
+    await cdp.eval(`localStorage.removeItem('alkalam:onboard:v1')`);
+    await cdp.send('Page.reload', { ignoreCache: false });
+    await sleep(3500);
+    const obFirst = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      for (let i = 0; i < 20 && document.getElementById('onboardSheet').hidden; i++) await sleep(300);
+      const open = !document.getElementById('onboardSheet').hidden;
+      if (open) document.getElementById('obSkip').click();
+      await sleep(150);
+      return { open, after: document.getElementById('onboardSheet').hidden, flag: localStorage.getItem('alkalam:onboard:v1') };
+    })()`);
+    check('tur tampil otomatis sekali di kunjungan pertama', obFirst
+      && obFirst.open && obFirst.after && obFirst.flag === '1', JSON.stringify(obFirst));
+
     // error konsol?
+
 
     const errs = cdp.logs.filter(l => l.type === 'exception' || l.type === 'error');
     check('tanpa error konsol', errs.length === 0, errs.map(e => e.text).join(' | ').slice(0, 300));
