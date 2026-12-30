@@ -83,7 +83,7 @@ async function main() {
   let cdp = null;
   const waitTracks = async (min = 1) => {
     for (let i = 0; i < 45; i++) {
-      const n = await cdp.eval(`document.querySelectorAll('.track').length`).catch(() => 0);
+      const n = await cdp.eval(`((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length`).catch(() => 0);
       if (n >= min) return n;
       await sleep(700);
     }
@@ -117,7 +117,7 @@ async function main() {
     // tunggu antrean terender
     let verseCount = 0;
     for (let i = 0; i < 60; i++) {
-      verseCount = await cdp.eval(`document.querySelectorAll('.track').length`).catch(() => 0);
+      verseCount = await cdp.eval(`((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length`).catch(() => 0);
       if (verseCount > 0) break;
       await sleep(400);
     }
@@ -141,7 +141,7 @@ async function main() {
       && /^range,ayah,page,juz,half,rub$/.test(libInfo.order),
       JSON.stringify(libInfo));
 
-    check('ayat terender di antrean', verseCount > 0, `${verseCount} baris`);
+    check('ayat termuat', verseCount > 0, `${verseCount} ayat`);
     // skin tampilan: klasik, vinyl, kaset
     const skins = await cdp.eval(`(async () => {
       const vis = sel => { const e = document.querySelector(sel); return !!e && getComputedStyle(e).display !== 'none'; };
@@ -191,24 +191,17 @@ async function main() {
     check('panel lirik berjalan menampilkan ayat aktif', lp && lp.rows > 1
       && lp.key && lp.words > 0, JSON.stringify(lp));
 
-    // antrean bisa dilipat & dibuka
-    const q0 = await cdp.eval(`(() => {
-      const box = document.getElementById('queueBox');
-      const list = document.querySelector('.queue-body');
-      return { collapsed: box.classList.contains('is-collapsed'), h: Math.round(list.getBoundingClientRect().height) };
-    })()`);
-    await cdp.eval(`document.getElementById('queueToggle').click()`);
-    await sleep(600);
-    const q1 = await cdp.eval(`(() => {
-      const box = document.getElementById('queueBox');
-      const list = document.querySelector('.queue-body');
-      return { collapsed: box.classList.contains('is-collapsed'), h: Math.round(list.getBoundingClientRect().height) };
-    })()`);
-    await cdp.eval(`document.getElementById('queueToggle').click()`);
-    await sleep(600);
-    check('antrean bisa dilipat & dibuka', q0 && q1
-      && q0.collapsed === true && q0.h === 0
-      && q1.collapsed === false && q1.h > 40, JSON.stringify({ q0, q1 }));
+    // antrean ayat sudah dihapus (digantikan halaman mushaf)
+    const queueGone = await cdp.eval(`({
+      list: !!document.getElementById('queueList'),
+      toggle: !!document.getElementById('queueToggle'),
+      body: !!document.querySelector('.queue-body'),
+      cards: document.querySelectorAll('#queueBox .q-haf').length,
+      methods: [...document.querySelectorAll('.method-card')].map(b => b.dataset.method).join(','),
+    })`);
+    check('antrean ayat dihapus, kartu metode tetap', queueGone
+      && !queueGone.list && !queueGone.toggle && !queueGone.body
+      && queueGone.cards >= 1 && queueGone.methods === 'kitab,agenda,ulang', JSON.stringify(queueGone));
 
     // info perulangan + estimasi waktu di atas antrean
     const qh = await cdp.eval(`(() => {
@@ -255,7 +248,7 @@ async function main() {
     await sleep(400);
 
     // arabic benar-benar Arab
-    const arabic = await cdp.eval(`document.querySelector('.t-ar')?.textContent?.slice(0,40) || ''`);
+    const arabic = await cdp.eval(`document.querySelector('.lp-verse.is-current .lp-ar')?.textContent?.slice(0,40) || ''`);
     check('teks Arab terisi', /[\u0600-\u06FF]/.test(arabic), arabic);
     await cdp.shot(path.join(OUT, 'preview-main.png'));
 
@@ -314,23 +307,14 @@ async function main() {
     }
     check('audio benar-benar berjalan', st && st.t > 0.5, JSON.stringify(st));
 
-    // durasi baris antrean muncul (dari Range request) untuk baris yang terlihat
-    const wasCollapsed = await cdp.eval(`document.getElementById('queueBox').classList.contains('is-collapsed')`);
-    if (wasCollapsed) {
-      await cdp.eval(`document.getElementById('queueToggle').click()`);
-      await sleep(900);
-    }
+    // durasi audio tersimpan di cache lokal setelah diputar
     let durOk = false, durSample = '';
-    for (let i = 0; i < 34; i++) {
-      const d = await cdp.eval(`[...document.querySelectorAll('.t-dur')].map(e => e.textContent).filter(t => t !== '—').slice(0,4)`);
-      if (d && d.length) { durOk = true; durSample = d.join(','); break; }
+    for (let i = 0; i < 25; i++) {
+      const d = await cdp.eval(`Object.keys(localStorage).filter(k => k.startsWith('alkalam:dur:')).length`);
+      if (d > 0) { durOk = true; durSample = d + ' durasi tersimpan'; break; }
       await sleep(800);
     }
-    check('durasi trek terisi', durOk, durSample || 'semua "—"');
-    if (wasCollapsed) {
-      await cdp.eval(`document.getElementById('queueToggle').click()`);
-      await sleep(400);
-    }
+    check('durasi audio tersimpan', durOk, durSample || 'belum ada');
 
     // pemilihan halaman langsung (604 pilihan) → lompat ke halaman 3
     await cdp.eval(`(() => {
@@ -340,7 +324,7 @@ async function main() {
     })()`);
     await sleep(1200);
     await waitTracks();
-    const jumped = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, tracks: document.querySelectorAll('.track').length })`);
+    const jumped = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, tracks: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length })`);
     check('pemilihan halaman melompat ke halaman 3', /Halaman 3/.test(jumped.label) && jumped.tracks > 0, JSON.stringify(jumped));
 
     await cdp.shot(path.join(OUT, 'preview-playing.png'));
@@ -374,8 +358,8 @@ async function main() {
       arab: document.querySelector('[data-tm="arab"]').classList.contains('is-active'),
       arti: document.querySelector('[data-tm="arti"]').classList.contains('is-active'),
       tl: document.querySelector('[data-tm="translit"]').classList.contains('is-active'),
-      subLines: document.querySelectorAll('.track .t-sub').length,
-      tlLines: document.querySelectorAll('.track .t-tl').length,
+      subLines: document.querySelectorAll('.lp-verse .lp-sub').length,
+      tlLines: document.querySelectorAll('.lp-verse .lp-tl').length,
     }))()`);
     check('mode teks bisa aktif bersamaan', multi && multi.arab && multi.arti && multi.tl
       && multi.subLines > 0 && multi.tlLines > 0, JSON.stringify(multi));
@@ -404,7 +388,7 @@ async function main() {
     await sleep(800);
     const akShown = await cdp.eval(`(() => ({
       scheme: window.__alkalam.state.translitScheme,
-      rows: [...document.querySelectorAll('.track .t-tl')].map(e => e.textContent).join(' ').slice(0, 160),
+      rows: [...document.querySelectorAll('.lp-verse .lp-tl')].map(e => e.textContent).join(' ').slice(0, 160),
     }))()`);
     check('pilihan ejaan akademik (dh) berlaku', akShown && akShown.scheme === 'academic'
       && /dh/.test(akShown.rows), JSON.stringify(akShown));
@@ -541,7 +525,7 @@ async function main() {
     // scope: juz
     await cdp.eval(`document.querySelector('[data-scope="juz"]').click()`);
     await waitTracks();
-    const juzInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: document.querySelectorAll('.track').length })`);
+    const juzInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length })`);
     check('cakupan per juz', juzInfo && juzInfo.verses > 0 && /Juz/.test(juzInfo.label), JSON.stringify(juzInfo));
     const juzNav = await cdp.eval(`({ prev: document.getElementById('prevLabel').textContent, options: document.getElementById('unitSelect').options.length })`);
     check('label & pemilih juz', /Juz sebelumnya/.test(juzNav.prev) && juzNav.options === 30, JSON.stringify(juzNav));
@@ -549,7 +533,7 @@ async function main() {
     // scope: setengah juz (hizb)
     await cdp.eval(`document.querySelector('[data-scope="half"]').click()`);
     await waitTracks();
-    const halfInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: document.querySelectorAll('.track').length })`);
+    const halfInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length })`);
     // paruh kedua tiap juz juga harus bisa dipilih (hizb 2 = 2:75-2:141)
     const half2 = await cdp.eval(`(async () => {
       const sel = document.getElementById('unitSelect');
@@ -595,7 +579,7 @@ async function main() {
       label: document.getElementById('unitLabel').textContent,
       options: document.getElementById('unitSelect').options.length,
       prev: document.getElementById('prevLabel').textContent,
-      tracks: document.querySelectorAll('.track').length,
+      tracks: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length,
     })`);
     check('cakupan per rubu\'', rubInfo && rubInfo.tracks > 0 && /Rubu'/i.test(rubInfo.label)
       && rubInfo.options === 240 && /Rubu' sebelumnya/.test(rubInfo.prev), JSON.stringify(rubInfo));
@@ -605,7 +589,7 @@ async function main() {
     let ayahInfo = null;
     for (let i = 0; i < 20; i++) {
       await sleep(800);
-      ayahInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: document.querySelectorAll('.track').length, audio: window.__alkalam.player.audio.src })`);
+      ayahInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length, audio: window.__alkalam.player.audio.src })`);
       if (ayahInfo && ayahInfo.verses > 0) break;
     }
     check('cakupan per ayat', ayahInfo && ayahInfo.verses > 0 && /ayat/i.test(ayahInfo.label), JSON.stringify(ayahInfo));
@@ -618,7 +602,7 @@ async function main() {
     const rangeInfo = await cdp.eval(`(() => ({
       label: document.getElementById('unitLabel').textContent,
       twoSelects: !document.getElementById('unitSelect2').hidden,
-      tracks: document.querySelectorAll('.track').length,
+      tracks: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length,
       navHidden: document.getElementById('btnNextUnit').hidden,
     }))()`);
     check('cakupan pilih ayat & surat', rangeInfo && /Ayat \d+ – \d+/.test(rangeInfo.label)
@@ -1001,7 +985,7 @@ async function main() {
     const offline = await cdp.eval(`(() => {
       const p = window.__alkalam && window.__alkalam.player;
       return {
-        tracks: document.querySelectorAll('.track').length,
+        tracks: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length,
         src: p && p.audio ? String(p.audio.src).slice(0, 12) : '',
         verse: p && p.current ? p.current.key : null,
       };
@@ -1020,7 +1004,7 @@ async function main() {
     const p48 = await cdp.eval(`(() => {
       const a = window.__alkalam;
       const steps = a.hafalanApi.buildSteps(a.hafalanApi.buildSegments(a.state.verses), 4, 20);
-      return { tracks: document.querySelectorAll('.track').length, first: a.state.verses[0] && a.state.verses[0].key, steps: steps.length };
+      return { tracks: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length, first: a.state.verses[0] && a.state.verses[0].key, steps: steps.length };
     })()`);
     check('halaman 1 ayat termuat & rencananya 1 langkah', p48
       && p48.tracks === 1 && p48.steps === 1, JSON.stringify(p48));
@@ -1029,7 +1013,7 @@ async function main() {
     await waitTracks();
     const p604 = await cdp.eval(`(() => {
       const a = window.__alkalam;
-      return { tracks: document.querySelectorAll('.track').length, first: a.state.verses[0] && a.state.verses[0].key };
+      return { tracks: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length, first: a.state.verses[0] && a.state.verses[0].key };
     })()`);
     check('halaman terakhir (604) termuat', p604
       && p604.tracks > 5 && p604.first === '112:1', JSON.stringify(p604));
@@ -1060,7 +1044,7 @@ async function main() {
       await waitTracks();
       rub[n] = await cdp.eval(`(() => {
         const a = window.__alkalam;
-        return { tracks: document.querySelectorAll('.track').length, first: a.state.verses[0] && a.state.verses[0].key };
+        return { tracks: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length, first: a.state.verses[0] && a.state.verses[0].key };
       })()`);
     }
     check('rubu 240 & 121 termuat', rub[240].tracks > 0 && rub[121].tracks > 0,
@@ -1070,7 +1054,7 @@ async function main() {
     await cdp.send('Page.navigate', { url: URL_.replace(/\?.*$/, '') + '?scope=range&surah=114&ayah=1&to=6' });
     await waitTracks();
     const link = await cdp.eval(`(() => ({
-      tracks: document.querySelectorAll('.track').length,
+      tracks: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length,
       first: window.__alkalam.state.verses[0] && window.__alkalam.state.verses[0].key,
     }))()`);
     check('tautan rentang lewat parameter URL', link && link.tracks === 6 && link.first === '114:1',
@@ -1211,7 +1195,7 @@ async function main() {
     await cdp.send('Page.reload', { ignoreCache: false });
     await sleep(4500);
     for (let i = 0; i < 30; i++) {
-      const n = await cdp.eval(`document.querySelectorAll('.track').length`).catch(() => 0);
+      const n = await cdp.eval(`((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length`).catch(() => 0);
       if (n > 0) break;
       await sleep(600);
     }
@@ -1408,6 +1392,42 @@ async function main() {
     check('latin ayat selalu terlihat di panel', latinBar
       && !latinBar.hidden && latinBar.len > 5 && latinBar.inside && latinBar.inView
       && latinBar.changed, JSON.stringify(latinBar));
+
+    // ---------- metode ketiga: Ulangi bebas ----------
+    const ulSheet = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      document.querySelector('[data-method="ulang"]').click();
+      await sleep(350);
+      const choices = [...document.querySelectorAll('.ul-choice')].map(b => b.dataset.times);
+      document.querySelector('.ul-choice[data-times="inf"]').click();
+      await sleep(150);
+      const inf = document.getElementById('ulSummary').textContent + ' | ' + document.getElementById('ulEstimate').textContent;
+      document.querySelector('.ul-choice[data-times="25"]').click();
+      await sleep(150);
+      const s25 = document.getElementById('ulSummary').textContent;
+      return { open: !document.getElementById('ulangSheet').hidden, choices, inf, s25 };
+    })()`);
+    check('metode ketiga: pilihan ulangan 1–25 & tak hingga', ulSheet
+      && ulSheet.open && ['1','2','3','4','5','10','15','20','25','inf'].every(v => ulSheet.choices.includes(v))
+      && /tak hingga/.test(ulSheet.inf) && /25×/.test(ulSheet.s25), JSON.stringify(ulSheet));
+
+    const ulRun = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      document.querySelector('.ul-choice[data-times="3"]').click();
+      await sleep(120);
+      document.getElementById('ulMakeStart').click();
+      await sleep(1200);
+      const s1 = a.ulang.runner.snapshot();
+      for (let i = 0; i < 3; i++) { a.ulang.runner._onPass(); await sleep(80); }
+      const s2 = a.ulang.runner.snapshot();
+      const card = { shown: !document.getElementById('qUlang').hidden, hafHidden: document.getElementById('qHaf').hidden };
+      a.ulang.runner.clear();
+      return { s1, s2, card };
+    })()`);
+    check('metode ketiga: berhenti setelah N putaran', ulRun
+      && ulRun.s1.hasPlan && ulRun.s1.times === 3 && ulRun.s1.count === (await cdp.eval('window.__alkalam.state.verses.length'))
+      && ulRun.s2.passes === 3 && ulRun.s2.finished === true && ulRun.card.shown && ulRun.card.hafHidden, JSON.stringify(ulRun));
 
     // ---------- tur cara memakai ----------
     const obTour = await cdp.eval(`(async () => {

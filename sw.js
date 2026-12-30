@@ -1,6 +1,6 @@
 /* Service worker Al-Kalam — cache shell agar bisa dibuka offline.
    Data Qur'an tetap dari jaringan (dan cache localStorage aplikasi). */
-const CACHE = 'alkalam-v54';
+const CACHE = 'alkalam-v55';
 const SHELL = [
   './',
   './index.html',
@@ -15,6 +15,7 @@ const SHELL = [
   './js/hafalan.js',
   './js/audiocache.js',
   './js/agenda.js',
+  './js/ulang.js',
   './js/mushaf.js',
   './data/layout.json.gz',
   './js/downloader.js',

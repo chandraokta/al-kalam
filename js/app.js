@@ -16,8 +16,9 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.4.2';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.4.3';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, agendaSummary } from './agenda.js';
+import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
   buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration,
@@ -126,6 +127,20 @@ const dom = {
   agSessions: $('#agSessions'),
   agMake: $('#agMake'),
   agMakeStart: $('#agMakeStart'),
+  qUlang: $('#qUlang'),
+  ulStatus: $('#ulStatus'),
+  ulPlan: $('#ulPlan'),
+  ulFill: $('#ulFill'),
+  ulRun: $('#ulRun'),
+  ulStop: $('#ulStop'),
+  ulClear: $('#ulClear'),
+  ulangSheet: $('#ulangSheet'),
+  ulClose: $('#ulClose'),
+  ulTarget: $('#ulTarget'),
+  ulChoices: $('#ulChoices'),
+  ulSummary: $('#ulSummary'),
+  ulEstimate: $('#ulEstimate'),
+  ulMakeStart: $('#ulMakeStart'),
   dlAll: $('#dlAll'),
   dlStats: $('#dlStats'),
   dlBar: $('#dlBar'),
@@ -356,6 +371,76 @@ const dl = new Downloader({ onUpdate: (snap, finished) => paintDownload(snap, fi
 /* ---------------------- metode 2: agenda 3 waktu ---------------------- */
 const agenda = new AgendaRunner(player, { onChange: snap => renderAgenda(snap) });
 
+const ulang = new UlangRunner(player, { onChange: snap => renderUlang(snap) });
+
+function renderUlang(snap){
+  if(!dom.qUlang) return;
+  const on = !!(snap && snap.hasPlan);
+  dom.qUlang.hidden = !on;
+  document.body.classList.toggle('ulang-on', on);
+  if(!on) return;
+  if(dom.qHaf) dom.qHaf.hidden = true;
+  if(dom.qAgenda) dom.qAgenda.hidden = true;
+
+  dom.ulStatus.textContent = snap.finished ? 'selesai' : snap.running ? 'berjalan' : (snap.passes > 0 ? 'dijeda' : 'siap');
+  const rentang = snap.fromKey === snap.toKey ? snap.fromKey : snap.fromKey + '–' + snap.toKey;
+  dom.ulPlan.textContent = snap.count + ' ayat (' + rentang + ') · putaran ' + snap.passes + '/' + (snap.times === 'inf' ? '∞' : snap.times);
+  dom.ulFill.style.width = snap.times === 'inf'
+    ? (snap.running ? '100%' : '0%')
+    : Math.min(100, snap.times ? (snap.passes / snap.times) * 100 : 0) + '%';
+  dom.ulRun.textContent = snap.running ? 'Jeda' : snap.finished ? 'Mulai lagi' : (snap.passes > 0 ? 'Lanjutkan' : 'Mulai');
+  dom.ulStop.disabled = !snap.running && snap.passes === 0;
+}
+
+function fillUlangChoices(){
+  if(!dom.ulChoices || dom.ulChoices.children.length) return;
+  ULANG_CHOICES.forEach(n => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ul-choice' + (n === 5 ? ' is-active' : '');
+    b.dataset.times = n === Infinity ? 'inf' : String(n);
+    b.textContent = n === Infinity ? '∞' : String(n);
+    b.title = n === Infinity ? 'Tak hingga — ulang terus sampai dihentikan' : 'Ulang ' + n + ' kali';
+    dom.ulChoices.append(b);
+  });
+}
+
+function readUlangTimes(){
+  const b = dom.ulChoices ? dom.ulChoices.querySelector('.is-active') : null;
+  const v = b ? b.dataset.times : '5';
+  return v === 'inf' ? Infinity : Number(v);
+}
+
+function paintUlangPreview(){
+  if(!dom.ulSummary) return;
+  const n = readUlangTimes();
+  const count = (state.verses || []).length;
+  dom.ulSummary.textContent = count + ' ayat · diulang ' + ulangLabel(n);
+  if(Number.isFinite(n)){
+    let ms = 0;
+    (state.verses || []).forEach(v => { ms += (durationOf(v.key) || 8.5) * 1000; });
+    dom.ulEstimate.textContent = '≈ ' + formatDuration(ms * n);
+  }else{
+    dom.ulEstimate.textContent = 'sampai dihentikan';
+  }
+}
+
+function openUlangSheet(){
+  if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
+  if(agenda.running){ toast('Sesi agenda sedang berjalan — jeda atau selesaikan dulu.'); return; }
+  fillUlangChoices();
+  const cur = ulang.hasPlan ? (ulang.times === Infinity ? 'inf' : String(ulang.times)) : '5';
+  dom.ulChoices.querySelectorAll('.ul-choice').forEach(b => b.classList.toggle('is-active', b.dataset.times === cur));
+  dom.ulTarget.textContent = scopeLabel() + ' · ' + (state.verses || []).length + ' ayat';
+  paintUlangPreview();
+  dom.ulangSheet.hidden = false;
+  switchMethodUI('ulang');
+}
+
+function closeUlangSheet(){ dom.ulangSheet.hidden = true; }
+
+
+
 const fmtClock = sec => {
   const s = Math.max(0, Math.round(sec));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
@@ -446,6 +531,7 @@ function focusAgendaCard(){
 }
 function openAgendaSheet(){
   if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
+  if(ulang.running){ toast('Sesi ulangi sedang berjalan — jeda atau hentikan dulu.'); return; }
   fillAgendaSelects();
   dom.agTarget.textContent = `${scopeLabel()} · ${(state.verses || []).length} ayat`;
   paintAgendaPreview();
@@ -712,7 +798,7 @@ function pumpDurations(){
       audio.src = '';
       if(Number.isFinite(sec) && sec > 0){
         storeDuration(key, sec);
-        setDuration(dom.queueList, key, sec);
+        if(dom.queueList) setDuration(dom.queueList, key, sec);
       }
       durActive -= 1;
       pumpDurations();
@@ -728,6 +814,7 @@ function pumpDurations(){
 let observer = null;
 function watchDurations(){
   if(observer) observer.disconnect();
+  if(!dom.queueList) return;
   observer = new IntersectionObserver(entries => {
     entries.forEach(en => {
       if(en.isIntersecting){
@@ -747,7 +834,7 @@ let loadToken = 0;
 async function loadUnit({ autoplay = false, startKey = null } = {}){
   const token = ++loadToken;
   state.loading = true;
-  dom.queueList.innerHTML = '<div class="queue-empty">Memuat ayat…</div>';
+  if(dom.queueList) dom.queueList.innerHTML = '<div class="queue-empty">Memuat ayat…</div>';
 
   try{
     let verses = [];
@@ -761,7 +848,7 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
     if(token !== loadToken) return;
 
     if(!verses.length){
-      dom.queueList.innerHTML = '<div class="queue-empty">Tidak ada ayat pada cakupan ini.</div>';
+      if(dom.queueList) dom.queueList.innerHTML = '<div class="queue-empty">Tidak ada ayat pada cakupan ini.</div>';
       return;
     }
 
@@ -792,7 +879,7 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
   }catch(err){
     if(token !== loadToken) return;
     if(!(err && err.name === 'AbortError')) console.error(err);
-    dom.queueList.innerHTML = `<div class="queue-empty">Gagal memuat: ${String(err.message || err)}</div>`;
+    if(dom.queueList) dom.queueList.innerHTML = `<div class="queue-empty">Gagal memuat: ${String(err.message || err)}</div>`;
     toast('Gagal memuat data Qur\'an. Periksa koneksi lalu coba lagi.');
   }finally{
     if(token === loadToken) state.loading = false;
@@ -800,6 +887,7 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
 }
 
 function drawQueue(){
+  if(!dom.queueList) return;
   renderQueue(dom.queueList, state.verses, {
     modes: state.modes,
     translitScheme: state.translitScheme,
@@ -811,7 +899,7 @@ function drawQueue(){
   watchDurations();
   autoDownloadScope();
   paintDownload(dl.snapshot(), false);
-  dom.queueMeta.textContent = `${state.verses.length} ayat · ${scopeLabel()}`;
+  if(dom.queueMeta) dom.queueMeta.textContent = `${state.verses.length} ayat · ${scopeLabel()}`;
   dom.unitLabel.textContent = scopeLabel();
 }
 
@@ -842,7 +930,7 @@ function updateNowPlaying(v){
     dom.wordsStrip.hidden = true;
     dom.wordsStrip.textContent = '';
   }
-  dom.queueMeta.textContent = `${state.verses.length} ayat · ${scopeLabel()}`;
+  if(dom.queueMeta) dom.queueMeta.textContent = `${state.verses.length} ayat · ${scopeLabel()}`;
   syncUnitControls();
 }
 
@@ -1085,6 +1173,11 @@ function openHafalan(){
     if(dom.qAgenda){ dom.qAgenda.classList.add('is-flash'); setTimeout(() => dom.qAgenda.classList.remove('is-flash'), 1200); }
     return;
   }
+  if(ulang.running){
+    toast('Sesi ulangi sedang berjalan — jeda atau hentikan dulu.');
+    if(dom.qUlang){ dom.qUlang.classList.add('is-flash'); setTimeout(() => dom.qUlang.classList.remove('is-flash'), 1200); }
+    return;
+  }
   switchMethodUI('kitab');
   if(hafalan.active){
     toast('Hafalan berjalan — kontrol ada di kartu Perulangan.');
@@ -1125,6 +1218,8 @@ function closeHafalan(){ dom.hafSheet.hidden = true; }
 
 function startHafalan(){
   if(!state.verses.length){ toast('Tidak ada ayat untuk target ini.'); return; }
+  if(agenda.hasPlan) agenda.clear();
+  if(ulang.hasPlan) ulang.clear();
   hafalan.verses = hafalTargetVerses();
   hafalan.configure({ group: Number(dom.hafGroup.value) || DEFAULT_GROUP, repeat: Number(dom.hafRepeat.value) || DEFAULT_REPEAT });
   if(!hafalan.steps.length){ toast('Tidak ada langkah untuk target ini.'); return; }
@@ -1284,7 +1379,7 @@ function onVerseChange(v){
   if(!v) return;
   if(state.scope === 'ayah'){ state.surah = v.surah; state.ayah = v.ayah; }
   updateNowPlaying(v);
-  markCurrent(dom.queueList, v.key, true);
+  if(dom.queueList) markCurrent(dom.queueList, v.key, true);
   const idx = state.verses.findIndex(x => x.key === v.key);
   const prev = idx > 0 ? state.verses[idx - 1] : null;
   const next = idx >= 0 && idx + 1 < state.verses.length ? state.verses[idx + 1] : null;
@@ -1493,15 +1588,10 @@ dom.qhStop.addEventListener('click', () => { hafalan.stop(); toast('Mode hafalan
 
 /* antrean bisa dilipat */
 function setQueueOpen(open){
-  dom.queueBox.classList.toggle('is-collapsed', !open);
-  dom.queueToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
   state.queueOpen = open;
   persist();
 }
-
-dom.queueToggle.addEventListener('click', () => {
-  setQueueOpen(dom.queueBox.classList.contains('is-collapsed'));
-});
+/* antrean ayat sudah dihapus (digantikan halaman mushaf) */
 
 /* gaya font lirik */
 dom.dockStyle.addEventListener('click', openLyricStyle);
@@ -1546,6 +1636,7 @@ if(dom.methodSwitch){
     const b = e.target.closest('[data-method]');
     if(!b) return;
     if(b.dataset.method === 'agenda') openAgendaSheet();
+    else if(b.dataset.method === 'ulang') openUlangSheet();
     else { switchMethodUI('kitab'); openHafalan(); }
   });
 }
@@ -1560,6 +1651,7 @@ if(dom.agendaSheet){
     const verses = state.verses || [];
     if(!verses.length){ toast('Cakupan belum siap.'); return; }
     const plan = buildAgenda(verses, readAgendaConfig());
+    if(ulang.hasPlan) ulang.clear();
     agenda.setPlan(plan);
     closeAgendaSheet();
     focusAgendaCard();
@@ -1572,7 +1664,8 @@ if(dom.agendaSheet){
       const verses = state.verses || [];
       if(!verses.length){ toast('Cakupan belum siap.'); return; }
       const plan = buildAgenda(verses, readAgendaConfig());
-      agenda.setPlan(plan);
+      if(ulang.hasPlan) ulang.clear();
+    agenda.setPlan(plan);
       closeAgendaSheet();
       agenda.start();
       focusAgendaCard();
@@ -1598,6 +1691,36 @@ if(dom.agendaSheet){
     switchMethodUI('kitab');
     toast('Agenda ditutup.');
   });
+}
+
+if(dom.ulangSheet){
+  dom.ulClose.addEventListener('click', closeUlangSheet);
+  dom.ulChoices.addEventListener('click', e => {
+    const b = e.target.closest('.ul-choice');
+    if(!b) return;
+    dom.ulChoices.querySelectorAll('.ul-choice').forEach(x => x.classList.toggle('is-active', x === b));
+    paintUlangPreview();
+  });
+  dom.ulMakeStart.addEventListener('click', () => {
+    if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
+    if(agenda.running){ toast('Sesi agenda sedang berjalan — jeda atau selesaikan dulu.'); return; }
+    const verses = state.verses || [];
+    if(!verses.length){ toast('Cakupan belum siap.'); return; }
+    if(agenda.hasPlan && !agenda.running) agenda.clear();
+    ulang.setPlan(verses, readUlangTimes());
+    closeUlangSheet();
+    ulang.start();
+    toast('Mengulang ' + verses.length + ' ayat — ' + ulangLabel(ulang.times) + '.', 4200);
+  });
+  dom.ulRun.addEventListener('click', () => {
+    if(!ulang.hasPlan) return;
+    if(ulang.running){ ulang.pause(); return; }
+    if(ulang.finished || ulang.passes === 0) ulang.start(); else ulang.resume();
+  });
+  dom.ulStop.addEventListener('click', () => {
+    if(ulang.hasPlan && (ulang.running || ulang.passes > 0)){ ulang.stop(); toast('Ulangi dihentikan.'); }
+  });
+  dom.ulClear.addEventListener('click', () => { ulang.clear(); switchMethodUI('kitab'); toast('Ulangi bebas ditutup.'); });
 }
 
 dom.hafChip.addEventListener('click', openHafalan);
@@ -1719,6 +1842,7 @@ async function init(){
   applyStageView();
   if(dom.buildTag) dom.buildTag.textContent = 'v' + BUILD;
   renderAgenda(agenda.snapshot());
+  renderUlang(ulang.snapshot());
 
   // kondisi awal antrean (default: terlipat)
   setQueueOpen(state.queueOpen === true);
@@ -1877,5 +2001,6 @@ window.__alkalam = {
   onboard: { open: openOnboard, close: closeOnboard },
   download: { dl, scopeAudioUrls, autoDownloadScope },
   agenda: { runner: agenda, buildAgenda, agendaSummary, openSheet: openAgendaSheet },
+  ulang: { runner: ulang, choices: ULANG_CHOICES },
   hafalanApi: { buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration, openHafalan },
 };

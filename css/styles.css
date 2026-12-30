@@ -1923,3 +1923,32 @@ body.stage-mushaf .mushaf-sheet{height:min(66vh, 640px)}
   .ob-text{font-size:12.5px}
   .ob-points li{font-size:12px}
 }
+
+
+/* ================= metode 3: Ulangi bebas ================= */
+.ul-choices{display:flex;flex-wrap:wrap;gap:6px}
+.ul-choice{
+  min-width:44px;padding:9px 10px;border-radius:10px;cursor:pointer;
+  border:1px solid var(--line);background:rgba(255,255,255,.03);
+  color:var(--ink);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;
+}
+.ul-choice:hover{border-color:rgba(79,180,119,.45)}
+.ul-choice.is-active{
+  border-color:rgba(79,180,119,.85);color:#DFF6E7;
+  background:linear-gradient(180deg, rgba(79,180,119,.28), rgba(79,180,119,.08));
+  box-shadow:0 6px 16px rgba(79,180,119,.18);
+}
+.q-ulang .qh-kicker{color:#E8B45A}
+.q-ulang.is-flash{box-shadow:0 0 0 2px #E8B45A, 0 12px 30px rgba(232,180,90,.25)}
+body.ulang-on #qHaf, body.ulang-on #qAgenda{display:none !important}
+body.agenda-on #qUlang{display:none !important}
+
+/* kartu metode kini hanya berisi kartu (antrean ayat dihapus) */
+.queue.method-cards{border-top:0 !important;border-left:0 !important;background:transparent !important;gap:0;padding-bottom:5px}
+.queue.method-cards .q-haf{margin-bottom:6px}
+
+/* metode tinggal 3 kartu -> rapatkan sedikit agar muat nyaman di sidebar */
+.method-card{padding:10px 12px;gap:10px}
+.mc-icon{width:32px;height:32px;font-size:16px;border-radius:10px}
+.mc-body b{font-size:13px}
+.mc-body small{font-size:10.5px;line-height:1.3}

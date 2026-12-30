@@ -48,6 +48,14 @@
             <small>Halaman diulang penuh, 3 sesi — waktunya saran</small>
           </span>
         </button>
+
+        <button class="method-card" data-method="ulang" aria-pressed="false" title="Ulangi bebas: seluruh cakupan diulang N kali — pilih 1–25× atau tak hingga.">
+          <span class="mc-icon" aria-hidden="true">↻</span>
+          <span class="mc-body">
+            <b>Ulangi bebas</b>
+            <small>Seluruh cakupan, N kali atau tak hingga</small>
+          </span>
+        </button>
       </div>
 
       <div class="lib-title">Pilihan Menghafal</div>
@@ -216,7 +224,7 @@
           <div class="lp-latin" id="lpLatin" hidden></div>
         </section>
 
-        <div class="queue is-collapsed" id="queueBox">
+        <div class="queue method-cards" id="queueBox">
           <div class="q-haf q-agenda" id="qAgenda" hidden>
             <div class="qh-head">
               <span class="qh-kicker">Agenda 3 waktu</span>
@@ -245,15 +253,20 @@
             </div>
           </div>
 
-          <button class="queue-toggle" id="queueToggle" aria-expanded="false">
-            <span class="qt-title">Antrean ayat</span>
-            <span class="queue-meta" id="queueMeta">—</span>
-            <span class="qt-caret" aria-hidden="true">▾</span>
-          </button>
-
-          <div class="queue-body">
-            <div class="queue-list" id="queueList" role="listbox" aria-label="Daftar ayat"></div>
+          <div class="q-haf q-ulang" id="qUlang" hidden>
+            <div class="qh-head">
+              <span class="qh-kicker">Ulangi bebas</span>
+              <span class="qh-status" id="ulStatus">—</span>
+            </div>
+            <div class="qh-plan" id="ulPlan">—</div>
+            <div class="ag-bar"><div id="ulFill"></div></div>
+            <div class="qh-actions">
+              <button class="qh-btn" id="ulRun">Mulai</button>
+              <button class="qh-btn" id="ulStop">Hentikan</button>
+              <button class="qh-btn qh-btn-quiet" id="ulClear">Tutup</button>
+            </div>
           </div>
+
         </div>
 
       </aside>
@@ -465,6 +478,37 @@
       <span style="flex:1"></span>
       <button class="haf-btn" id="obBack">Kembali</button>
       <button class="btn-primary" id="obNext">Lanjut</button>
+    </footer>
+  </div>
+</div>
+
+<div class="sheet" id="ulangSheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="ulTitle">
+    <header class="sheet-head">
+      <div>
+        <div class="sheet-kicker">Metode hafalan</div>
+        <h2 id="ulTitle">Ulangi bebas</h2>
+      </div>
+      <button class="ghost" id="ulClose" title="Tutup">✕</button>
+    </header>
+
+    <div class="haf-target" id="ulTarget">—</div>
+    <p class="haf-note">Seluruh cakupan diputar berulang. Pilih berapa kali — berhenti otomatis setelah putaran terakhir.</p>
+
+    <div class="field">
+      <label>Berapa kali ulang?</label>
+      <div class="ul-choices" id="ulChoices" role="group" aria-label="Jumlah ulangan"></div>
+    </div>
+
+    <div class="haf-preview">
+      <div class="haf-steps-head">
+        <span id="ulSummary">—</span>
+        <span id="ulEstimate">—</span>
+      </div>
+    </div>
+
+    <footer class="sheet-foot">
+      <button class="btn-primary" id="ulMakeStart">Mulai mengulang</button>
     </footer>
   </div>
 </div>

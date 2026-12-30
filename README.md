@@ -181,11 +181,12 @@ jadi ayat tetap terbaca tanpa menutupi tombol pemutar, antrean, atau sidebar.
 
 ## Metode hafalan
 
-Dua metode tersedia dan **dipisahkan** — hanya satu yang berjalan pada satu waktu:
+Tiga metode tersedia dan **dipisahkan** — hanya satu yang berjalan pada satu waktu:
 
 | Metode | Cara kerja | Cocok untuk |
 |---|---|---|
 | **Kitab 20×** | langkah ayat → gabungan → seluruh halaman, 20× per langkah (kitab *أسهل طريقة*) | menghafal halaman baru dalam satu duduk |
+| **Ulangi bebas** | seluruh cakupan diputar ulang N kali: 1–5, 10, 15, 20, 25, atau tak hingga | mengulang hafalan yang sudah dikuasai |
 | **Agenda 3 waktu** | **seluruh rentang diulang N putaran** pada sesi *sebelum tidur → Subuh → Ashar*; N dihitung dari jatah menit (15–60, bisa rentang), berhenti setelah putaran utuh (±5 menit) | menyicil hafalan sepanjang hari |
 
 Pemilih metode ada di **atas sidebar** sebagai dua kartu utama; masing-masing membuka
