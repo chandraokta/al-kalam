@@ -16,8 +16,8 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.4.8';   // tampil di kaki sidebar untuk mendeteksi cache lama
-import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, agendaSummary } from './agenda.js';
+const BUILD = '1.4.9';   // tampil di kaki sidebar untuk mendeteksi cache lama
+import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, agendaSummary, suggestedSession } from './agenda.js';
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
@@ -122,13 +122,9 @@ const dom = {
   agendaSheet: $('#agendaSheet'),
   agClose: $('#agClose'),
   agTarget: $('#agTarget'),
-  agStartFrom: $('#agStartFrom'),
-  agMode: $('#agMode'),
-  agDurMalam: $('#agDurMalam'),
-  agDurSubuh: $('#agDurSubuh'),
-  agDurAshar: $('#agDurAshar'),
+  agTimes: $('#agTimes'),
+  agMeta: $('#agMeta'),
   agSummary: $('#agSummary'),
-  agFinal: $('#agFinal'),
   agSessions: $('#agSessions'),
   agMake: $('#agMake'),
   agMakeStart: $('#agMakeStart'),
@@ -375,7 +371,13 @@ function paintSkinLabels(){
 const dl = new Downloader({ onUpdate: (snap, finished) => paintDownload(snap, finished) });
 
 /* ---------------------- metode 2: agenda 3 waktu ---------------------- */
-const agenda = new AgendaRunner(player, { onChange: snap => renderAgenda(snap) });
+// ayat untuk porsi hari ini: halaman berjalan atau rentang pilihan
+async function resolveAgendaVerses(plan){
+  const t = plan.target || {};
+  if(t.kind === 'range') return await getAyahRange(t.surah, t.ayah, t.ayahTo, 100);
+  return await getByPage(plan.todayPage || plan.page || 1);
+}
+const agenda = new AgendaRunner(player, { onChange: snap => renderAgenda(snap), resolve: resolveAgendaVerses });
 
 const ulang = new UlangRunner(player, { onChange: snap => renderUlang(snap) });
 
@@ -460,69 +462,88 @@ function renderAgenda(snap){
   if(!on) return;
   if(dom.qHaf) dom.qHaf.hidden = true;
 
+  const done = snap.done || [];
+  const total = snap.total || 3;
+  dom.agStatus.textContent = snap.running ? 'berjalan' : (snap.finished ? 'selesai hari ini' : done.length + '/' + total + ' ✓');
+  dom.agFill.style.width = Math.round((done.length / total) * 100) + '%';
+
+  const t = snap.target || {};
+  const tgt = t.kind === 'range'
+    ? `${chapterName(t.surah)} ayat ${t.ayah}${t.ayah === t.ayahTo ? '' : '–' + t.ayahTo}`
+    : `Halaman ${t.page || '—'}`;
+
+  dom.agPlan.textContent = AGENDA_SESSIONS.map(x => (done.includes(x.id) ? '✓ ' : '○ ') + x.label).join(' · ');
+
   const s = snap.session;
-  dom.agStatus.textContent = snap.finished ? 'selesai' : 'sesi ' + (snap.current + 1) + '/' + snap.total;
-  if(s){
-    const durasi = s.min === s.max ? s.max + ' menit' : s.min + '–' + s.max + ' menit';
-    const rentang = !s.fromKey ? '—' : (s.fromKey === s.toKey ? s.fromKey : s.fromKey + '–' + s.toKey);
-    const putaran = snap.running ? ' · putaran ' + snap.passesDone + '/' + s.passes : ' · ' + s.passes + ' putaran';
-    const posisi = (snap.hasProgress && s.count > 1) ? ' · ayat ' + (snap.posIndex + 1) + '/' + s.count : '';
-    dom.agPlan.textContent = s.label + ' · ' + durasi + ' · ' + s.count + ' ayat (' + rentang + ')' + putaran + posisi + (s.final ? ' · FINAL' : '');
-    dom.agFill.style.width = (s.passes ? Math.min(100, (snap.passesDone / s.passes) * 100) : 0) + '%';
+  if(snap.finished){
+    const next = t.kind === 'page' ? 'Halaman ' + Math.min(TOTAL_PAGES, (t.page || 1) + 1) : 'porsi yang sama';
+    dom.agMeta.textContent = `${tgt} · ${snap.count} ayat — selesai hari ini. Besok: ${next}.`;
+  }else if(s){
+    dom.agMeta.textContent = `${tgt} · ${snap.count} ayat — sesi ${s.label} ${s.time} · ${s.hint}`;
+  }else{
+    dom.agMeta.textContent = `${tgt} · ${snap.count} ayat`;
   }
-  dom.agRun.textContent = snap.running ? 'Jeda' : (snap.finished ? 'Selesai' : (snap.hasProgress ? 'Lanjutkan' : 'Mulai sesi'));
+  if(snap.streak > 1) dom.agMeta.textContent += ` · ${snap.streak} hari beruntun`;
+
+  dom.agRun.textContent = snap.running ? 'Jeda' : snap.finished ? 'Selesai' : (snap.hasProgress ? 'Lanjutkan' : (done.length ? 'Sesi berikutnya' : 'Mulai sesi'));
   dom.agRun.disabled = snap.finished;
-  dom.agFinish.disabled = snap.finished;
+  dom.agFinish.disabled = snap.finished || (!snap.running && !snap.hasProgress);
 }
 
-function fillAgendaSelects(){
-  if(dom.agStartFrom.options.length) return;
-  AGENDA_SESSIONS.forEach(s => {
-    const o = document.createElement('option');
-    o.value = s.id;
-    o.textContent = s.label;
-    dom.agStartFrom.append(o);
-  });
+function agendaTargetFromState(){
+  if(state.scope === 'range'){
+    const total = surahVerseCount(state.surah);
+    const a = Math.max(1, Math.min(total, state.ayah || 1));
+    const b = Math.max(a, Math.min(total, state.ayahTo || a));
+    return { kind: 'range', surah: state.surah, ayah: a, ayahTo: b };
+  }
+  return { kind: 'page', page: Math.min(TOTAL_PAGES, Math.max(1, state.page || 1)) };
+}
 
-  [dom.agDurMalam, dom.agDurSubuh, dom.agDurAshar].forEach(sel => {
-    DURATION_OPTIONS.forEach(d => {
-      const o = document.createElement('option');
-      o.value = d;
-      o.textContent = d.includes('-') ? `${d.replace('-', '–')} menit` : `${d} menit`;
-      sel.append(o);
-    });
-    sel.value = '20';
-  });
+function agendaTargetLabel(t){
+  if(!t) return '—';
+  if(t.kind === 'range'){
+    const name = chapterName(t.surah);
+    return t.ayah === t.ayahTo ? `${name} ayat ${t.ayah}` : `${name} ayat ${t.ayah}–${t.ayahTo}`;
+  }
+  return `Halaman ${t.page || 1}`;
 }
 
 function agendaRangeMs(){
   return (state.verses || []).reduce((sum, v) => sum + ((durationOf(v.key) || 8.5) * 1000), 0);
 }
 
-function readAgendaConfig(){
-  return {
-    start: dom.agStartFrom.value || 'malam',
-    durations: {
-      malam: dom.agDurMalam.value,
-      subuh: dom.agDurSubuh.value,
-      ashar: dom.agDurAshar.value,
-    },
-    rangeMs: agendaRangeMs(),
-  };
-}
-
+/* pratinjau agenda dari pilihan yang sedang aktif (Per halaman / Pilih ayat & surat) */
 function paintAgendaPreview(){
   const verses = state.verses || [];
-  const plan = buildAgenda(verses, readAgendaConfig());
+  const plan = buildAgenda({ target: agendaTargetFromState(), verses, rangeMs: agendaRangeMs() });
+  dom.agTarget.textContent = agendaTargetLabel(plan.target) + ' · ' + verses.length + ' ayat — porsi hari ini';
   dom.agSummary.textContent = agendaSummary(plan);
-  dom.agFinal.textContent = `final ${plan.sessions[plan.sessions.length - 1].label}`;
-  dom.agSessions.textContent = '';
-  plan.sessions.forEach((s, i) => {
-    const li = document.createElement('li');
-    const durasi = s.min === s.max ? `${s.max} menit` : `${s.min}–${s.max} menit`;
-    li.innerHTML = '<b>' + (i + 1) + '. ' + s.label + '</b><span>' + s.passes + ' putaran · ≈ ' + Math.round(s.estSec / 60) + ' menit' + (s.final ? ' · final' : '') + '</span>';
-    dom.agSessions.append(li);
-  });
+  if(dom.agSessions){
+    dom.agSessions.textContent = '';
+    AGENDA_SESSIONS.forEach((s, i) => {
+      const li = document.createElement('li');
+      const b = document.createElement('b');
+      b.textContent = `${i + 1}. ${s.label}`;
+      const ket = document.createElement('span');
+      ket.textContent = `${s.time} · ${s.hint} · 1 putaran`;
+      li.append(b, ket);
+      dom.agSessions.append(li);
+    });
+  }
+  if(dom.agTimes){
+    dom.agTimes.textContent = '';
+    const nowId = suggestedSession();
+    AGENDA_SESSIONS.forEach(s => {
+      const d = document.createElement('div');
+      d.className = 'ag-time' + (s.id === nowId ? ' is-now' : '');
+      const b = document.createElement('b'); b.textContent = s.time;
+      const l = document.createElement('span'); l.textContent = s.label;
+      const h = document.createElement('small'); h.textContent = s.id === nowId ? 'sekarang' : s.hint;
+      d.append(b, l, h);
+      dom.agTimes.append(d);
+    });
+  }
   return plan;
 }
 
@@ -535,14 +556,21 @@ function focusAgendaCard(){
     col.scrollTop = Math.max(0, dom.qAgenda.offsetTop - 12);
   }
 }
+
 function openAgendaSheet(){
   if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
   if(ulang.running){ toast('Sesi ulangi sedang berjalan — jeda atau hentikan dulu.'); return; }
-  fillAgendaSelects();
-  dom.agTarget.textContent = `${scopeLabel()} · ${(state.verses || []).length} ayat`;
-  paintAgendaPreview();
-  dom.agendaSheet.hidden = false;
+
+  // Agenda 3 waktu hanya memakai porsi kecil: Per halaman atau Pilih ayat & surat.
   switchMethodUI('agenda');
+  if(state.scope !== 'page' && state.scope !== 'range'){
+    state.page = Math.min(TOTAL_PAGES, Math.max(1, (player.current && player.current.page) || state.page || 1));
+    const pending = applyScope('page');
+    if(pending && pending.then) pending.then(() => { if(!dom.agendaSheet.hidden) paintAgendaPreview(); });
+  }else{
+    paintAgendaPreview();
+  }
+  dom.agendaSheet.hidden = false;
 }
 
 function closeAgendaSheet(){
@@ -557,8 +585,33 @@ function switchMethodUI(id){
     b.classList.toggle('is-active', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+  // Mode Agenda 3 waktu hanya untuk cakupan kecil: Per halaman & Pilih ayat & surat.
+  document.querySelectorAll('.lib-item[data-scope]').forEach(b => {
+    const kecil = b.dataset.scope === 'page' || b.dataset.scope === 'range';
+    b.hidden = (id === 'agenda') && !kecil;
+  });
 }
 
+function makeAgendaFromSheet(startNow){
+  if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
+  if(agenda.running){ toast('Sesi agenda sedang berjalan — jeda dulu.'); return; }
+  if(ulang.running){ toast('Sesi ulangi sedang berjalan — jeda atau hentikan dulu.'); return; }
+  const verses = state.verses || [];
+  if(!verses.length){ toast('Cakupan belum siap.'); return; }
+  if(agenda.hasPlan) agenda.clear();
+  if(ulang.hasPlan) ulang.clear();
+  const plan = buildAgenda({ target: agendaTargetFromState(), verses, rangeMs: agendaRangeMs() });
+  agenda.setPlan(plan);
+  closeAgendaSheet();
+  Promise.resolve(agenda.ensureVerses()).then(() => {
+    if(startNow) agenda.start();
+    focusAgendaCard();
+    const ses = agenda.session;
+    toast(startNow
+      ? 'Agenda aktif — sesi ' + (ses ? ses.label : '') + ' dimulai. Cukup ikuti.'
+      : 'Agenda aktif. Tekan «Mulai sesi» di kartu Agenda 3 waktu.', 5200);
+  });
+}
 
 function scopeAudioUrls(){
   return (state.verses || []).map(v => audioUrlFor(v, state.reciter));
@@ -1243,8 +1296,6 @@ function closeHafalan(){ dom.hafSheet.hidden = true; }
 
 function startHafalan(){
   if(!state.verses.length){ toast('Tidak ada ayat untuk target ini.'); return; }
-  if(agenda.hasPlan) agenda.clear();
-  if(ulang.hasPlan) ulang.clear();
   hafalan.verses = hafalTargetVerses();
   hafalan.configure({ group: Number(dom.hafGroup.value) || DEFAULT_GROUP, repeat: Number(dom.hafRepeat.value) || DEFAULT_REPEAT });
   if(!hafalan.steps.length){ toast('Tidak ada langkah untuk target ini.'); return; }
@@ -1341,7 +1392,7 @@ function applyScope(scope){
   document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === scope));
   persist();
   syncUnitControls();
-  loadUnit();
+  return loadUnit();
 }
 
 function setScope(scope){ guardedSwitch(() => applyScope(scope)); }
@@ -1797,47 +1848,21 @@ if(dom.methodSwitch){
 
 if(dom.agendaSheet){
   dom.agClose.addEventListener('click', closeAgendaSheet);
-  [dom.agStartFrom, dom.agDurMalam, dom.agDurSubuh, dom.agDurAshar]
-    .forEach(el => el.addEventListener('change', paintAgendaPreview));
-
-  dom.agMake.addEventListener('click', () => {
-    if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
-    const verses = state.verses || [];
-    if(!verses.length){ toast('Cakupan belum siap.'); return; }
-    const plan = buildAgenda(verses, readAgendaConfig());
-    if(ulang.hasPlan) ulang.clear();
-    agenda.setPlan(plan);
-    closeAgendaSheet();
-    focusAgendaCard();
-    toast('Agenda siap. Tekan «Mulai sesi» di kartu Agenda 3 waktu, atau pakai «Buat & mulai» untuk langsung jalan.', 5200);
-  });
-
-  if(dom.agMakeStart){
-    dom.agMakeStart.addEventListener('click', () => {
-      if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
-      const verses = state.verses || [];
-      if(!verses.length){ toast('Cakupan belum siap.'); return; }
-      const plan = buildAgenda(verses, readAgendaConfig());
-      if(ulang.hasPlan) ulang.clear();
-    agenda.setPlan(plan);
-      closeAgendaSheet();
-      agenda.start();
-      focusAgendaCard();
-      toast('Sesi 1 dimulai: ' + plan.sessions[0].label + ' · ' + plan.sessions[0].passes + ' putaran.', 5200);
-    });
-  }
+  dom.agMake.addEventListener('click', () => makeAgendaFromSheet(false));
+  if(dom.agMakeStart) dom.agMakeStart.addEventListener('click', () => makeAgendaFromSheet(true));
 
   dom.agRun.addEventListener('click', () => {
     if(!agenda.plan){ openAgendaSheet(); return; }
     if(agenda.running){ agenda.pause(); return; }
-    if(agenda.finished){ toast('Agenda hari ini sudah selesai.'); return; }
-    agenda.resume();
+    if(agenda.finished){ toast('Agenda hari ini sudah selesai — istirahat dulu, besok lanjut.'); return; }
+    if(agenda.snapshot().hasProgress) agenda.resume(); else agenda.start();
   });
 
   dom.agFinish.addEventListener('click', () => {
     if(!agenda.plan) return;
+    const wasDone = agenda.finished;
     agenda.finishSession();
-    toast(agenda.finished ? 'Agenda hari ini tuntas.' : 'Sesi ditandai selesai.');
+    if(!wasDone) toast(agenda.finished ? 'Agenda hari ini selesai. Alhamdulillah.' : 'Sesi ditandai selesai.');
   });
 
   dom.agClear.addEventListener('click', () => {
@@ -2001,6 +2026,12 @@ async function init(){
   if(dom.buildTag) dom.buildTag.textContent = 'v' + BUILD;
   renderAgenda(agenda.snapshot());
   renderUlang(ulang.snapshot());
+
+  // agenda: cek pergantian hari agenda (18.00 lokal) & siapkan porsi hari ini
+  try{ agenda.checkDay(); }catch{}
+  if(agenda.plan) agenda.ensureVerses();
+  setInterval(() => { try{ agenda.checkDay(); }catch{} }, 60000);
+  document.addEventListener('visibilitychange', () => { if(!document.hidden){ try{ agenda.checkDay(); }catch{} } });
 
   // kondisi awal antrean (default: terlipat)
   setQueueOpen(state.queueOpen === true);

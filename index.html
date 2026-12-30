@@ -224,6 +224,7 @@
               <span class="qh-status" id="agStatus">—</span>
             </div>
             <div class="qh-plan" id="agPlan">—</div>
+            <div class="qh-meta" id="agMeta">—</div>
             <div class="ag-bar"><div id="agFill"></div></div>
             <div class="qh-actions" id="agActions">
               <button class="qh-btn" id="agRun">Mulai sesi</button>
@@ -405,43 +406,29 @@
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="agTitle">
     <header class="sheet-head">
       <div>
-        <div class="sheet-kicker">Metode hafalan</div>
+        <div class="sheet-kicker">Metode menghafal</div>
         <h2 id="agTitle">Agenda 3 waktu</h2>
       </div>
-      <button class="ghost" id="agClose" title="Tutup">✕</button>
+      <button class="ghost" id="agClose" title="Tutup" aria-label="Tutup">✕</button>
     </header>
 
     <div class="haf-target" id="agTarget">—</div>
-    <p class="haf-note" id="agNote">Tiga sesi itu <b>saran waktu</b> kami (malam · subuh · ashar) — Anda bebas memakainya kapan saja. Tiap sesi memutar <b>seluruh rentang</b> berulang; jumlah putaran dihitung dari jatah menit, berhenti setelah putaran utuh.</p>
+    <p class="haf-note">Cukup ikuti — tiga kali sehari, masing-masing <b>sekali dengar</b>. Tanpa ujian, tanpa nilai.</p>
 
-    <div class="haf-settings">
-      <label class="haf-field">Mulai sesi dari <span class="field-hint">saran</span>
-        <select id="agStartFrom" class="select"></select>
-      </label>
-      <label class="haf-field">Cara mengulang
-        <select id="agMode" class="select" disabled>
-          <option>Seluruh rentang, berulang</option>
-        </select>
-      </label>
-    </div>
-
-    <div class="haf-settings ag-durations">
-      <label class="haf-field">Malam (menit)<select id="agDurMalam" class="select"></select></label>
-      <label class="haf-field">Subuh (menit)<select id="agDurSubuh" class="select"></select></label>
-      <label class="haf-field">Ashar (menit)<select id="agDurAshar" class="select"></select></label>
-    </div>
+    <div class="ag-times" id="agTimes" aria-label="Tiga waktu saran"></div>
 
     <div class="haf-preview">
       <div class="haf-steps-head">
         <span id="agSummary">—</span>
-        <span id="agFinal">—</span>
       </div>
       <ol class="ag-list" id="agSessions"></ol>
     </div>
 
+    <p class="haf-note ag-note-quiet" id="agNote">Porsi harian diambil dari <b>Pilihan Menghafal</b>: <b>Per halaman</b> atau <b>Pilih ayat &amp; surat</b>. Satu halaman maju otomatis ke halaman berikutnya tiap hari yang terpakai.</p>
+
     <footer class="sheet-foot">
-      <button class="haf-btn haf-btn-quiet" id="agMake">Buat agenda</button>
-      <button class="btn-primary" id="agMakeStart">Buat &amp; mulai</button>
+      <button class="haf-btn haf-btn-quiet" id="agMake">Aktifkan saja</button>
+      <button class="btn-primary" id="agMakeStart">Aktifkan &amp; mulai</button>
     </footer>
   </div>
 </div>

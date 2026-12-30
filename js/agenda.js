@@ -1,152 +1,167 @@
 /* =========================================================
-   js/agenda.js — Metode "Agenda 3 waktu"
-   Target (seluruh rentang) diulang penuh beberapa putaran pada
-   tiga waktu: sebelum tidur, setelah Subuh, setelah Ashar.
-   Sesi berhenti setelah putaran selesai — bukan dipotong di
-   tengah berkas. Jumlah putaran dihitung dari perkiraan durasi
-   rentang dan jatah menit (boleh lebih/kurang ±5 menit).
+   js/agenda.js — Metode "Agenda 3 waktu" (versi 2)
+   "Menghafal tanpa harus menghafal — cukup ikuti saja."
+
+   Tiga sesi sehari (Malam · Subuh · Ashar), masing-masing SATU
+   putaran atas PORSI HARI INI. Tidak ada ujian, tidak ada nilai.
+   Porsi = satu halaman (otomatis maju satu halaman setiap hari
+   yang terpakai) atau rentang pilihan (tetap).
+
+   "Hari agenda" dimulai pukul 18.00 waktu lokal supaya Malam
+   (20.30) → Subuh (04.30) → Ashar (16.00) tetap satu hari.
    ========================================================= */
 
 export const AGENDA_SESSIONS = [
-  { id: 'malam', label: 'Sebelum tidur', short: 'Malam' },
-  { id: 'subuh', label: 'Setelah Subuh', short: 'Subuh' },
-  { id: 'ashar', label: 'Setelah Ashar', short: 'Ashar' },
+  { id: 'malam', label: 'Malam', hint: 'sebelum tidur', time: '20.30' },
+  { id: 'subuh', label: 'Subuh', hint: 'setelah Subuh', time: '04.30' },
+  { id: 'ashar', label: 'Ashar', hint: 'setelah Ashar', time: '16.00' },
 ];
 
-/* pilihan jatah menit: "20" = 20 menit, "15-30" = rentang */
-export const DURATION_OPTIONS = ['15', '20', '30', '45', '60', '15-30', '20-45', '30-60'];
+export const AGENDA_DAY_START_HOUR = 18;
+const STORE_KEY = 'alkalam:agenda:v3';
+const OLD_KEY = 'alkalam:agenda:v2';
+const FALLBACK_VERSE_MS = 8500;
+const LAST_PAGE = 604;
 
-const STORE_KEY = 'alkalam:agenda:v2';
-const FALLBACK_VERSE_MS = 8500;      // bila durasi audio belum diketahui
+const pad2 = n => String(n).padStart(2, '0');
 
-const today = () => new Date().toISOString().slice(0, 10);
-
-/* urutan sesi mulai dari sesi yang dipilih; sesi ketiga = final */
-export function sessionOrder(startId = 'malam'){
-  const ids = AGENDA_SESSIONS.map(s => s.id);
-  const at = Math.max(0, ids.indexOf(startId));
-  return ids.slice(at).concat(ids.slice(0, at));
+/* kunci "hari agenda" waktu lokal (hari berganti pukul 18.00) */
+export function agendaDayKey(d = new Date()){
+  const x = new Date(d.getTime() - AGENDA_DAY_START_HOUR * 3600 * 1000);
+  return `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}`;
 }
 
-function parseDuration(value){
-  const raw = String(value || '20').trim();
-  const m = raw.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
-  if(!m) return { min: 20, max: 20 };
-  const a = Math.max(1, Number(m[1]) || 20);
-  const b = m[2] ? Math.max(a, Number(m[2]) || a) : a;
-  return { min: a, max: b };
+/* sesi yang paling cocok dengan jam sekarang (hanya penanda, bukan aturan) */
+export function suggestedSession(d = new Date()){
+  const h = d.getHours();
+  if(h >= 18 || h < 4) return 'malam';
+  if(h < 12) return 'subuh';
+  return 'ashar';
 }
 
-const mmss = sec => {
-  const s = Math.max(0, Math.round(sec));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-};
-
-/**
- * Susun agenda: setiap sesi memakai SELURUH rentang, diulang `passes` kali.
- * rangeMs = perkiraan durasi sekali putaran (jumlah durasi ayat).
- */
-export function buildAgenda(verses, { start = 'malam', durations = {}, rangeMs = 0 } = {}){
-  const order = sessionOrder(start);
-  const rangeSec = Math.max(1, (rangeMs || verses.length * FALLBACK_VERSE_MS) / 1000);
-
-  const sessions = order.map((id, i) => {
-    const meta = AGENDA_SESSIONS.find(s => s.id === id);
-    const { min, max } = parseDuration(durations[id]);
-    const passes = Math.max(1, Math.round((max * 60) / rangeSec));
-    return {
-      id,
-      label: meta.label,
-      short: meta.short,
-      min,
-      max,
-      passes,
-      rangeSec,
-      estSec: passes * rangeSec,
-      fromKey: verses[0] ? verses[0].key : null,
-      toKey: verses[verses.length - 1] ? verses[verses.length - 1].key : null,
-      count: verses.length,
-      verses: verses.slice(),
-      final: i === 2,
-    };
-  });
-
+export function buildAgenda({ target, verses = [], rangeMs = 0, now = new Date() } = {}){
+  if(!target) return null;
+  const vs = verses || [];
   return {
+    version: 3,
     createdAt: Date.now(),
-    date: today(),
-    start,
-    sessions,
-    totalVerses: verses.length,
-    rangeMs,
+    target: { ...target },
+    dayDate: agendaDayKey(now),
+    dayIndex: 0,
+    doneToday: [],
+    passesDone: 0,
+    history: [],
+    count: vs.length,
+    fromKey: vs.length ? vs[0].key : null,
+    toKey: vs.length ? vs[vs.length - 1].key : null,
+    rangeMs: rangeMs || vs.length * FALLBACK_VERSE_MS,
   };
 }
 
 export function agendaSummary(plan){
   if(!plan) return '';
-  const menit = plan.sessions.map(s => (s.min === s.max ? `${s.max}` : `${s.min}–${s.max}`)).join(' + ');
-  const putaran = plan.sessions.map(s => s.passes).join(' + ');
-  return `3 sesi · ${menit} menit · ${putaran} putaran · ${plan.totalVerses} ayat`;
+  return `3 sesi · 1 putaran tiap sesi · ${plan.count || 0} ayat`;
 }
 
-export function passMinutes(session){
-  return session ? session.estSec / 60 : 0;
-}
-
-/* ---------------- mesin pelaksana ---------------- */
+/* ================= mesin pelaksana ================= */
 export class AgendaRunner {
-  constructor(player, { onChange = () => {} } = {}){
+  constructor(player, { onChange = () => {}, resolve = async () => [] } = {}){
     this.player = player;
     this.onChange = onChange;
+    this.resolve = resolve;          // async (plan) => verses porsi hari ini
     this.plan = null;
-    this.current = 0;
-    this.done = [];
-    this.passesDone = 0;
     this.running = false;
     this._loopBound = false;
     this._timer = null;
-    this._elapsed = 0;         // detik audio berbunyi (informasi)
-    this._posIndex = 0;        // ayat terakhir yang diputar
-    this._posTime = 0;         // detik terakhir pada ayat itu
+    this._elapsed = 0;
+    this._posIndex = 0;
+    this._posTime = 0;
+    this.verses = [];
+    this._versesKey = '';
+    this._resolving = null;
     if(typeof window !== 'undefined'){
       window.addEventListener('pagehide', () => this._save());
     }
     this._restore();
   }
 
-  get active(){ return !!this.plan && this.done.length < this.plan.sessions.length; }
-  get session(){ return this.plan ? this.plan.sessions[this.current] : null; }
-  get finished(){ return !!this.plan && this.done.length >= this.plan.sessions.length; }
-  get remainingPasses(){ return this.session ? Math.max(0, this.session.passes - this.passesDone) : 0; }
+  get hasPlan(){ return !!this.plan; }
+  get active(){ return !!this.plan && !this.finished; }
+  get finished(){ return !!this.plan && (this.plan.doneToday || []).length >= AGENDA_SESSIONS.length; }
+  get currentIndex(){
+    if(!this.plan) return -1;
+    const done = this.plan.doneToday || [];
+    return AGENDA_SESSIONS.findIndex(s => !done.includes(s.id));
+  }
+  get session(){ const i = this.currentIndex; return i < 0 ? null : AGENDA_SESSIONS[i]; }
+  get remainingPasses(){ return this.session ? Math.max(0, 1 - (this.plan.passesDone || 0)) : 0; }
 
-  _emit(){ this.onChange(this.snapshot()); }
+  _todayPage(){
+    const t = this.plan.target || {};
+    return Math.min(LAST_PAGE, Math.max(1, (Number(t.page) || 1) + (this.plan.dayIndex || 0)));
+  }
+
+  _porsiSig(){
+    if(!this.plan) return '';
+    const t = this.plan.target || {};
+    return t.kind === 'range'
+      ? `range|${t.surah}|${t.ayah}|${t.ayahTo}`
+      : `page|${this._todayPage()}`;
+  }
+
+  _emit(){ try{ this.onChange(this.snapshot()); }catch(e){} }
 
   snapshot(){
-    const s = this.session;
+    const t = this.plan ? this.plan.target : null;
+    const sess = this.session;
+    const count = this.verses.length || (this.plan ? this.plan.count : 0) || 0;
     return {
       hasPlan: !!this.plan,
       running: this.running,
-      current: this.current,
-      done: this.done.slice(),
       finished: this.finished,
-      passesDone: this.passesDone,
+      current: this.currentIndex,
+      done: this.plan ? (this.plan.doneToday || []).slice() : [],
+      passesDone: this.plan ? (this.plan.passesDone || 0) : 0,
       elapsed: Math.round(this._elapsed),
       posIndex: this._posIndex,
       posTime: Math.round(this._posTime),
-      hasProgress: this.passesDone > 0 || this._posIndex > 0 || this._elapsed > 0,
-      session: s ? {
-        id: s.id, label: s.label, min: s.min, max: s.max, passes: s.passes,
-        count: s.count, fromKey: s.fromKey, toKey: s.toKey, final: s.final,
-        estSec: Math.round(s.estSec), remainingSec: Math.round(this.remainingPasses * s.rangeSec),
+      hasProgress: !!(this.plan && ((this.plan.passesDone || 0) > 0 || this._posIndex > 0 || this._elapsed > 0)),
+      session: sess ? {
+        id: sess.id, label: sess.label, time: sess.time, hint: sess.hint,
+        passes: 1, count,
+        fromKey: this.plan.fromKey, toKey: this.plan.toKey,
+        estSec: Math.round((this.plan.rangeMs || count * FALLBACK_VERSE_MS) / 1000),
       } : null,
-      total: this.plan ? this.plan.sessions.length : 0,
+      total: AGENDA_SESSIONS.length,
+      count,
+      fromKey: this.plan ? this.plan.fromKey : null,
+      toKey: this.plan ? this.plan.toKey : null,
+      streak: this._streak(),
+      suggested: suggestedSession(),
+      target: t ? {
+        ...t,
+        page: t.kind === 'page' ? this._todayPage() : undefined,
+        dayIndex: this.plan.dayIndex || 0,
+      } : null,
     };
+  }
+
+  _streak(){
+    if(!this.plan) return 0;
+    let n = 0;
+    if((this.plan.doneToday || []).length > 0) n = 1;
+    const hist = this.plan.history || [];
+    for(const h of hist){
+      if((h.done || 0) > 0) n += 1; else break;
+    }
+    return n;
   }
 
   _save(){
     try{
+      if(!this.plan){ localStorage.removeItem(STORE_KEY); return; }
       localStorage.setItem(STORE_KEY, JSON.stringify({
-        plan: this.plan, current: this.current, done: this.done,
-        passesDone: this.passesDone, elapsed: this._elapsed,
+        plan: this.plan, elapsed: this._elapsed,
         posIndex: this._posIndex, posTime: this._posTime,
       }));
     }catch{}
@@ -155,66 +170,115 @@ export class AgendaRunner {
   _restore(){
     try{
       const raw = localStorage.getItem(STORE_KEY);
-      if(!raw) return;
+      if(!raw){ try{ localStorage.removeItem(OLD_KEY); }catch{} return; }
       const saved = JSON.parse(raw);
-      if(!saved || !saved.plan) return;
-      if(saved.plan.date !== today()){ try{ localStorage.removeItem(STORE_KEY); }catch{} return; }
+      if(!saved || !saved.plan || saved.plan.version !== 3) return;
       this.plan = saved.plan;
-      this.current = Math.min(saved.current || 0, this.plan.sessions.length - 1);
-      this.done = Array.isArray(saved.done) ? saved.done : [];
-      this.passesDone = Number(saved.passesDone) || 0;
+      if(!Array.isArray(this.plan.doneToday)) this.plan.doneToday = [];
+      if(!Array.isArray(this.plan.history)) this.plan.history = [];
       this._elapsed = Number(saved.elapsed) || 0;
       this._posIndex = Number(saved.posIndex) || 0;
       this._posTime = Number(saved.posTime) || 0;
+      this.syncDay();
     }catch{}
   }
 
-  setPlan(plan){
-    this.stop();
-    this.plan = plan;
-    this.current = 0;
-    this.done = [];
-    this.passesDone = 0;
+  /* ganti hari agenda (18.00 lokal): tutup hari lama, majukan porsi bila
+     hari itu minimal satu sesi sempat diselesaikan. */
+  syncDay(){
+    if(!this.plan) return false;
+    const key = agendaDayKey();
+    if(key === this.plan.dayDate) return false;
+
+    const done = (this.plan.doneToday || []).length;
+    this.plan.history = this.plan.history || [];
+    this.plan.history.unshift({ date: this.plan.dayDate, done, total: AGENDA_SESSIONS.length });
+    this.plan.history = this.plan.history.slice(0, 60);
+    if(done > 0) this.plan.dayIndex = (this.plan.dayIndex || 0) + 1;
+
+    this.plan.dayDate = key;
+    this.plan.doneToday = [];
+    this.plan.passesDone = 0;
     this._elapsed = 0;
+    this._posIndex = 0;
+    this._posTime = 0;
+    this.verses = [];
+    this._versesKey = '';
+    if(this.running){
+      this.running = false;
+      this._stopClock();
+      try{ this.player.pause(); }catch{}
+    }
+    this._save();
+    return true;
+  }
+
+  checkDay(){
+    if(this.syncDay()){ this._emit(); return true; }
+    return false;
+  }
+
+  async ensureVerses(force = false){
+    if(!this.plan) return [];
+    if(this._resolving) return this._resolving;
+    if(!force && this.verses.length && this._versesKey === this._porsiSig()) return this.verses;
+    this._resolving = (async () => {
+      try{
+        const vs = await this.resolve({ ...this.plan, todayPage: this._todayPage() });
+        this.verses = Array.isArray(vs) ? vs : [];
+        this._versesKey = this._porsiSig();
+        this.plan.count = this.verses.length;
+        this.plan.fromKey = this.verses.length ? this.verses[0].key : null;
+        this.plan.toKey = this.verses.length ? this.verses[this.verses.length - 1].key : null;
+        this._save();
+      }catch{ this.verses = []; }
+      finally{ this._resolving = null; }
+      this._emit();
+      return this.verses;
+    })();
+    return this._resolving;
+  }
+
+  setPlan(plan){
+    this.running = false;
+    this._stopClock();
+    this.plan = plan;
+    this.verses = [];
+    this._versesKey = '';
+    this._elapsed = 0;
+    this._posIndex = 0;
+    this._posTime = 0;
     this._save();
     this._emit();
   }
 
   clear(){
-    this.stop();
+    this.running = false;
+    this._stopClock();
     this.plan = null;
-    this.done = [];
-    this.current = 0;
-    this.passesDone = 0;
+    this.verses = [];
+    this._versesKey = '';
     this._elapsed = 0;
+    this._posIndex = 0;
+    this._posTime = 0;
     try{ localStorage.removeItem(STORE_KEY); }catch{}
     this._emit();
   }
 
-  _advance(){
-    const total = this.plan.sessions.length;
-    for(let step = 1; step <= total; step++){
-      const idx = (this.current + step) % total;
-      if(!this.done.includes(this.plan.sessions[idx].id)){
-        this.current = idx;
-        this.passesDone = 0;
-        return true;
-      }
-    }
-    return false;
-  }
-
-  /* mulai/ulangi sesi aktif dari putaran pertama yang belum selesai */
-  start(){
+  /* mulai sesi yang belum selesai hari ini */
+  async start(){
     if(!this.plan) return false;
-    if(this.done.includes(this.session.id) && !this._advance()) return false;
-
+    if(this.syncDay()) this._emit();
+    if(this.finished) return false;
+    await this.ensureVerses();
+    if(!this.verses.length) return false;
     this._bindLoop();
     this.running = true;
     this._posIndex = 0;
     this._posTime = 0;
+    this._elapsed = 0;
     this.player.setRepeat(1);
-    this.player.load(this.session.verses.slice(), 0, { autoplay: true });
+    this.player.load(this.verses.slice(), 0, { autoplay: true });
     this._startClock();
     this._emit();
     return true;
@@ -232,16 +296,17 @@ export class AgendaRunner {
 
   resume(){
     if(!this.plan || this.running || this.finished) return;
+    if(!this.verses.length){ this.ensureVerses().then(() => this.resume()); return; }
     this._bindLoop();
     this.running = true;
     this.player.setRepeat(1);
 
-    const want = this.session.verses.map(v => v.key).join(',');
+    const want = this.verses.map(v => v.key).join(',');
     const now = this.player.queue.map(v => v.key).join(',');
-    const idx = Math.min(this._posIndex, Math.max(0, this.session.verses.length - 1));
+    const idx = Math.min(this._posIndex, Math.max(0, this.verses.length - 1));
 
     if(want !== now || this.player.index !== idx){
-      this.player.load(this.session.verses.slice(), idx, { autoplay: true }).then(() => {
+      this.player.load(this.verses.slice(), idx, { autoplay: true }).then(() => {
         if(this._posTime > 0.5){ try{ this.player.seekTo(this._posTime); }catch{} }
       });
     }else{
@@ -249,49 +314,31 @@ export class AgendaRunner {
         if(this._posTime > 0.5){ try{ this.player.seekTo(this._posTime); }catch{} }
       });
     }
-
     setTimeout(() => {
       if(this.running && this.player.state !== 'playing') this.player.play();
     }, 800);
-
     this._startClock();
     this._emit();
   }
 
-  /* satu putaran penuh selesai */
+  /* satu putaran selesai → sesi ini selesai, berhenti (tidak lanjut sendiri) */
   _onPass(){
-    if(!this.running) return;
-    this.passesDone += 1;
-    this._posIndex = 0;
-    this._posTime = 0;
-    this._save();
-
-    if(this.passesDone >= this.session.passes){
-      this.finishSession();
-      return;
-    }
-    // ulang seluruh rentang dari awal
-    this.player.load(this.session.verses.slice(), 0, { autoplay: true });
-    this._emit();
+    if(!this.running || !this.plan) return;
+    this.finishSession();
   }
 
+  /* tandai sesi sekarang selesai (juga dipakai tombol "Selesai sesi") */
   finishSession(){
     if(!this.plan) return;
-    const id = this.session.id;
-    if(!this.done.includes(id)) this.done.push(id);
+    const s = this.session;
+    if(s && !this.plan.doneToday.includes(s.id)) this.plan.doneToday.push(s.id);
     this.running = false;
-    this.player.pause();
     this._stopClock();
-    this.passesDone = 0;
+    try{ this.player.pause(); }catch{}
+    this.plan.passesDone = 0;
     this._posIndex = 0;
     this._posTime = 0;
-
-    if(this.done.length >= this.plan.sessions.length){
-      this._save();
-      this._emit();
-      return;
-    }
-    this._advance();
+    this._elapsed = 0;
     this._save();
     this._emit();
   }
@@ -304,9 +351,9 @@ export class AgendaRunner {
   }
 
   _capturePos(){
-    if(!this.plan || !this.session) return;
-    const n = this.session.verses.length;
-    if(n > 0 && this.player.index < n){
+    if(!this.plan || !this.session || !this.verses.length) return;
+    const n = this.verses.length;
+    if(this.player.index < n){
       this._posIndex = this.player.index;
       this._posTime = Number(this.player.audio.currentTime) || 0;
     }
