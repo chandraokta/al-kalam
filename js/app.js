@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.5.1';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.5.2';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, agendaSummary, suggestedSession } from './agenda.js';
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
@@ -267,7 +267,7 @@ const saved = (() => {
 })();
 
 const state = {
-  scope: (saved.scope === 'range' || saved.scope === 'ayah') ? 'range' : 'page',
+  scope: saved.scope === 'ayah' ? 'range' : (saved.scope || 'page'),
   modes: {
     arab: saved.modes ? saved.modes.arab !== false : true,
     arti: !!(saved.modes && saved.modes.arti),
@@ -596,11 +596,9 @@ function switchMethodUI(id){
     b.classList.toggle('is-active', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
-  // Mode Agenda 3 waktu hanya untuk cakupan kecil: Per halaman & Pilih ayat & surat.
-  document.querySelectorAll('.lib-item[data-scope]').forEach(b => {
-    const kecil = b.dataset.scope === 'page' || b.dataset.scope === 'range';
-    b.hidden = (id === 'agenda') && !kecil;
-  });
+  // Semua pilihan sidebar selalu tampil (Per juz / Setengah juz / Per rubu' untuk
+  // mendengar & murajaah). Chip di panel metode tetap Per halaman / Pilih ayat & surat.
+  document.querySelectorAll('.lib-item[data-scope]').forEach(b => { if(b.hidden) b.hidden = false; });
 }
 
 function makeAgendaFromSheet(startNow){
@@ -630,7 +628,7 @@ function scopeAudioUrls(){
 
 /* cakupan kecil diunduh seluruhnya; juz & per ayat mengandalkan streaming */
 function autoDownloadScope(){
-  const auto = ['page', 'range'];
+  const auto = ['page', 'half', 'rub', 'range'];
   if(!auto.includes(state.scope)) return;
   const urls = scopeAudioUrls();
   if(urls.length) dl.enqueue(urls, { label: scopeLabel() });
@@ -1990,6 +1988,9 @@ function readHash(){
   if(!m) return;
   const [, k, val] = m;
   if(k === 'p'){ state.scope = 'page'; state.page = Math.min(TOTAL_PAGES, Math.max(1, Number(val) || 1)); }
+  if(k === 'j'){ state.scope = 'juz';  state.juz  = Math.min(TOTAL_JUZ, Math.max(1, Number(val) || 1)); }
+  if(k === 'h'){ state.scope = 'half'; state.hizb = Math.min(TOTAL_HIZB, Math.max(1, Number(val) || 1)); }
+  if(k === 'u'){ state.scope = 'rub';  state.rub  = Math.min(TOTAL_RUB, Math.max(1, Number(val) || 1)); }
   if(k === 'a'){ const [s, a] = String(val).split(':').map(Number); state.scope = 'range'; state.surah = s || 1; state.ayah = a || 1; state.ayahTo = state.ayah; }
   if(k === 'r'){
     const m2 = String(val).match(/^(\d+):(\d+)-(\d+)$/);
@@ -2010,7 +2011,7 @@ async function init(){
   }
   const qs = qp.get('scope');
   if(qs === 'range' || qs === 'ayah') state.scope = 'range';
-  else if(qs === 'page') state.scope = 'page';
+  else if(['page', 'juz', 'half', 'rub', 'range'].includes(qs)) state.scope = qs;
   if(state.scope === 'range') state.ayahTo = Math.max(state.ayahTo || 1, state.ayah);
   if(qp.get('page')) state.page = Math.min(TOTAL_PAGES, Math.max(1, Number(qp.get('page')) || 1));
   if(qp.get('juz'))  state.juz  = Math.min(TOTAL_JUZ, Math.max(1, Number(qp.get('juz')) || 1));

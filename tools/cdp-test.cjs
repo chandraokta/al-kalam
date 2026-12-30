@@ -136,9 +136,9 @@ async function main() {
       };
     })()`);
     check('judul Pilihan Menghafal & Pilih ayat di paling atas', libInfo
-      && /Pilihan Menghafal/i.test(libInfo.title) && libInfo.n === 2
+      && /Pilihan Menghafal/i.test(libInfo.title) && libInfo.n === 5
       && libInfo.scope === 'range' && libInfo.type === '1' && libInfo.styled === true
-      && /^range,page$/.test(libInfo.order),
+      && /^range,page,juz,half,rub$/.test(libInfo.order),
       JSON.stringify(libInfo));
 
     check('ayat termuat', verseCount > 0, `${verseCount} ayat`);
@@ -522,9 +522,32 @@ async function main() {
     const closed = await cdp.eval(`document.getElementById('lyricOverlay').hidden`);
     check('lirik bisa ditutup', closed === true, String(closed));
 
-    // cakupan besar (juz/setengah juz/rubu') dihapus — hanya Per halaman & Pilih ayat & surat
-    const scopeGone = await cdp.eval(`({ list: [...document.querySelectorAll('.lib-item[data-scope]')].filter(b => getComputedStyle(b).display !== 'none').map(b => b.dataset.scope).join(',') })`);
-    check('hanya Per halaman & Pilih ayat & surat yang tersedia', scopeGone && scopeGone.list === 'range,page', JSON.stringify(scopeGone));
+    // juz, setengah juz & rubu' kembali di sidebar (untuk mendengar / murajaah)
+    const bigScopes = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      const out = {};
+      for (const s of ['juz', 'half', 'rub']) {
+        document.querySelector('[data-scope="' + s + '"]').click();
+        for (let i = 0; i < 80; i++) {
+          if (a.state.scope === s && a.state.verses.length > 0 && !a.state.loading) break;
+          await sleep(300);
+        }
+        await sleep(400);
+        out[s] = {
+          scope: a.state.scope,
+          verses: a.state.verses.length,
+          label: document.getElementById('unitLabel').textContent,
+          max: document.getElementById('unitSelect').max,
+          repeat: document.getElementById('repeatLabel').textContent,
+        };
+      }
+      return out;
+    })()`);
+    check('sidebar: Per juz, Setengah juz & Per rubu\' kembali + terhubung tombol ulang', bigScopes
+      && bigScopes.juz.scope === 'juz' && bigScopes.juz.verses > 0 && /Juz/.test(bigScopes.juz.label) && bigScopes.juz.max === '30' && bigScopes.juz.repeat === 'Ulangi per juz'
+      && bigScopes.half.scope === 'half' && bigScopes.half.verses > 0 && bigScopes.half.max === '60' && bigScopes.half.repeat === 'Ulangi setengah juz'
+      && bigScopes.rub.scope === 'rub' && bigScopes.rub.verses > 0 && /Rubu'/.test(bigScopes.rub.label) && bigScopes.rub.max === '240' && bigScopes.rub.repeat === "Ulangi per rubu'", JSON.stringify(bigScopes));
 
     // cakupan "pilih ayat & surat" (range) di beranda
     await cdp.eval(`document.querySelector('[data-scope="range"]').click()`);
@@ -948,11 +971,14 @@ async function main() {
     check('statistik cache masuk akal', stats
       && typeof stats.count === 'number' && stats.count >= 0 && stats.bytes >= 0, JSON.stringify(stats));
 
-    // parameter cakupan lama (rubu'/juz) tidak lagi mengaktifkan cakupan itu
-    await cdp.send('Page.navigate', { url: URL_.replace(/\?.*$/, '') + '?scope=rub&rub=240' });
-    await waitTracks();
-    const oldScope = await cdp.eval(`(() => { const a = window.__alkalam; return { scope: a.state.scope, verses: a.state.verses.length }; })()`);
-    check('parameter rubu lama diabaikan (hanya halaman/rentang)', oldScope && oldScope.scope !== 'rub' && oldScope.scope !== 'juz' && oldScope.verses > 0, JSON.stringify(oldScope));
+    // rubu' jauh (240 & 121) kembali bisa dimuat lewat URL
+    const rubURES = {};
+    for (const n of [240, 121]) {
+      await cdp.send('Page.navigate', { url: URL_.replace(/\?.*$/, '') + '?scope=rub&rub=' + n });
+      await waitTracks();
+      rubURES[n] = await cdp.eval(`(() => { const a = window.__alkalam; return { scope: a.state.scope, tracks: a.state.verses.length, first: a.state.verses[0] && a.state.verses[0].key }; })()`);
+    }
+    check('rubu 240 & 121 termuat lewat URL', rubURES[240].scope === 'rub' && rubURES[240].tracks > 0 && rubURES[121].scope === 'rub' && rubURES[121].tracks > 0, JSON.stringify(rubURES));
 
     // parameter tautan: surah/ayah/to
     await cdp.send('Page.navigate', { url: URL_.replace(/\?.*$/, '') + '?scope=range&surah=114&ayah=1&to=6' });
@@ -988,7 +1014,7 @@ async function main() {
       && agSheet.open && !agSheet.hafSheet && agSheet.rows.length === 3
       && agSheet.rows.every(r => /putaran/.test(r)) && agSheet.times === 3
       && /1 putaran tiap sesi/.test(agSheet.summary) && /Halaman 3/.test(agSheet.target)
-      && agSheet.scopes === 'range,page', JSON.stringify(agSheet));
+      && agSheet.scopes === 'range,page,juz,half,rub', JSON.stringify(agSheet));
 
     // chip cakupan di panel Agenda: sama — Per halaman / Pilih ayat & surat
     const agChips = await cdp.eval(`(async () => {
