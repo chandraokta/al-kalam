@@ -136,9 +136,9 @@ async function main() {
       };
     })()`);
     check('judul Pilihan Menghafal & Pilih ayat di paling atas', libInfo
-      && /Pilihan Menghafal/i.test(libInfo.title) && libInfo.n === 6
+      && /Pilihan Menghafal/i.test(libInfo.title) && libInfo.n === 5
       && libInfo.scope === 'range' && libInfo.type === '1' && libInfo.styled === true
-      && /^range,ayah,page,juz,half,rub$/.test(libInfo.order),
+      && /^range,page,juz,half,rub$/.test(libInfo.order),
       JSON.stringify(libInfo));
 
     check('ayat termuat', verseCount > 0, `${verseCount} ayat`);
@@ -584,17 +584,10 @@ async function main() {
     check('cakupan per rubu\'', rubInfo && rubInfo.tracks > 0 && /Rubu'/i.test(rubInfo.label)
       && rubInfo.options === 240 && /Rubu' sebelumnya/.test(rubInfo.prev), JSON.stringify(rubInfo));
 
-    // scope: per ayat
-    await cdp.eval(`document.querySelector('[data-scope="ayah"]').click()`);
-    let ayahInfo = null;
-    for (let i = 0; i < 20; i++) {
-      await sleep(800);
-      ayahInfo = await cdp.eval(`({ label: document.getElementById('unitLabel').textContent, verses: ((window.__alkalam && window.__alkalam.state && window.__alkalam.state.verses) || []).length, audio: window.__alkalam.player.audio.src })`);
-      if (ayahInfo && ayahInfo.verses > 0) break;
-    }
-    check('cakupan per ayat', ayahInfo && ayahInfo.verses > 0 && /ayat/i.test(ayahInfo.label), JSON.stringify(ayahInfo));
-    const ayahNav = await cdp.eval(`({ prev: document.getElementById('prevLabel').textContent, next: document.getElementById('nextLabel').textContent })`);
-    check('label tombol per ayat', /Ayat sebelumnya/.test(ayahNav.prev) && /Ayat berikutnya/.test(ayahNav.next), JSON.stringify(ayahNav));
+    // "Per ayat" sudah dihapus: sudah dicakup "Pilih ayat & surat"
+    const ayahGone = await cdp.eval(`({ item: !!document.querySelector('[data-scope="ayah"]'), chip: !!document.querySelector('[data-hscope="ayah"]'), list: [...document.querySelectorAll('[data-scope]')].map(b => b.dataset.scope).join(',') })`);
+    check('pilihan Per ayat dihapus (sidebar & panel hafalan)', ayahGone && !ayahGone.item && !ayahGone.chip
+      && ayahGone.list === 'range,page,juz,half,rub', JSON.stringify(ayahGone));
 
     // cakupan "pilih ayat & surat" (range) di beranda
     await cdp.eval(`document.querySelector('[data-scope="range"]').click()`);
@@ -758,33 +751,24 @@ async function main() {
     })`);
     check('setuju keluar: cakupan berganti & hafalan berhenti', left && left.sheet === false
       && left.active === false && /Juz/.test(left.label), JSON.stringify(left));
-    // mode per ayat: hafalan hanya ayat aktif, bukan seluruh jendela
-    await cdp.eval(`document.querySelector('[data-scope="ayah"]').click()`);
-    await waitTracks();
+    // satu ayat lewat "Pilih ayat & surat" (Per ayat sudah dihapus)
+    await cdp.eval(`window.__alkalam.setScope('range')`);
+    await sleep(900);
+    await cdp.eval(`(() => { const s = document.getElementById('unitSelect'); s.value = '1'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await sleep(900);
+    await cdp.eval(`(() => { const s = document.getElementById('unitSelect2'); s.value = '1'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+    await sleep(1200);
     await cdp.eval(`document.getElementById('btnHafalan').click()`);
     await sleep(900);
     const oneAyah = await cdp.eval(`(() => {
-      const h = window.__alkalam.hafalan;
-      return {
-        key: window.__alkalam.player.current && window.__alkalam.player.current.key,
-        steps: h.steps.length,
-        kinds: h.steps.map(s => s.kind),
-        target: document.getElementById('hafTarget').textContent,
-      };
+      const a = window.__alkalam;
+      const h = a.hafalan;
+      return { scope: a.state.scope, verses: a.state.verses.length, steps: h.steps ? h.steps.length : -1, kinds: h.steps ? h.steps.map(s => s.kind) : [], target: document.getElementById('hafTarget').textContent };
     })()`);
-    check('hafalan per ayat hanya satu ayat', oneAyah && oneAyah.steps === 1
-      && oneAyah.kinds[0] === 'ayah', JSON.stringify(oneAyah));
-
-    await cdp.eval(`document.getElementById('hafStart').click()`);
-    await sleep(4000);
-    const stayedAyah = await cdp.eval(`(() => ({
-      key: window.__alkalam.player.current && window.__alkalam.player.current.key,
-      step: window.__alkalam.hafalan.step,
-      active: window.__alkalam.hafalan.active,
-    }))()`);
-    check('hafalan per ayat tidak berpindah ayat', stayedAyah && oneAyah
-      && stayedAyah.key === oneAyah.key && stayedAyah.step === 0, JSON.stringify(stayedAyah));
+    check('rentang 1 ayat: hafalan hanya satu ayat', oneAyah && oneAyah.scope === 'range' && oneAyah.verses === 1
+      && oneAyah.steps === 1 && oneAyah.kinds[0] === 'ayah', JSON.stringify(oneAyah));
     await cdp.eval(`window.__alkalam.hafalan.stop()`);
+    await sleep(300);
 
     // tutup panel
     await cdp.eval(`document.getElementById('hafClose').click()`);
@@ -795,7 +779,7 @@ async function main() {
     // label tombol Menghafal mengikuti cakupan aktif
     const hafLabels = await cdp.eval(`(async () => {
       const out = {};
-      for (const s of ['ayah', 'juz', 'half', 'rub', 'range', 'page']) {
+      for (const s of ['juz', 'half', 'rub', 'range', 'page']) {
         const btn = document.querySelector('[data-scope="' + s + '"]');
         if (btn) btn.click();
         await new Promise(r => setTimeout(r, 2200));
@@ -804,7 +788,7 @@ async function main() {
       return out;
     })()`);
     check('label Menghafal mengikuti cakupan', hafLabels
-      && /Ayat/.test(hafLabels.ayah) && /Halaman/.test(hafLabels.page)
+      && !hafLabels.ayah && /Halaman/.test(hafLabels.page)
       && /Juz/.test(hafLabels.juz) && /Setengah Juz/.test(hafLabels.half)
       && /Rubu/.test(hafLabels.rub) && /Rentang/.test(hafLabels.range),
       JSON.stringify(hafLabels));
@@ -1423,7 +1407,7 @@ async function main() {
       && repMenu.above && repMenu.s15.count === 15 && repMenu.s15.label === '15×' && repMenu.s15.hidden
       && repMenu.sinf.inf && repMenu.sinf.label === '∞' && repMenu.reset === 1, JSON.stringify(repMenu));
 
-    // per halaman -> seluruh halaman diulang 3x; per ayat -> tiap ayat 3x
+    // per halaman -> seluruh halaman diulang 3x; rentang terpilih juga satu unit
     const scopeRep = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const a = window.__alkalam;
@@ -1441,24 +1425,23 @@ async function main() {
       const p3 = a.repeatInfo();
       const pageOK = { count: page0.count, passes0: page0.passes, enabled: page0.enabled, unit: page0.unit, playerRepeat: a.player.repeat, p1: p1.passes, p2: p2.passes, after: p3.passes };
 
-      // per ayat: player.repeat = 3
-      a.setScope('ayah'); await sleep(1500);
-      const ayahScope = a.state.scope;
-      const ayahRepeat = a.player.repeat;
-      const ayahInfo = a.repeatInfo();
+      a.setScope('range'); await sleep(1500);
+      const rangeScope = a.state.scope;
+      const rangeInfo = a.repeatInfo();
+      const rangeCount = a.state.verses.length;
       btn.click(); await sleep(150);
       document.querySelector('.rm-opt[data-repeat="1"]').click();
       await sleep(200);
-      const resetAyah = a.player.repeat;
+      const resetAfter = a.repeatInfo().count;
       a.setScope('page'); await sleep(1200);
-      return { pageOK, ayahScope, ayahRepeat, ayahUnit: ayahInfo.unit, resetAyah, afterBack: a.player.repeat };
+      return { pageOK, rangeScope, rangeUnit: rangeInfo.unit, rangeEnabled: rangeInfo.enabled, rangeCount, resetAfter, afterBack: a.player.repeat };
     })()`);
     check('repeat: per halaman mengulang seluruh halaman 3×', scopeRep
       && scopeRep.pageOK.count === 3 && scopeRep.pageOK.enabled && scopeRep.pageOK.unit === 'per halaman'
       && scopeRep.pageOK.playerRepeat === 1 && scopeRep.pageOK.p1 === 1 && scopeRep.pageOK.p2 === 2 && scopeRep.pageOK.after === 0, JSON.stringify(scopeRep));
-    check('repeat: per ayat mengulang tiap ayat 3×', scopeRep
-      && scopeRep.ayahScope === 'ayah' && scopeRep.ayahRepeat === 3
-      && scopeRep.ayahUnit === 'per ayat' && scopeRep.resetAyah === 1, JSON.stringify(scopeRep));
+    check('repeat: rentang terpilih ikut diulang sebagai unit', scopeRep
+      && scopeRep.rangeScope === 'range' && scopeRep.rangeUnit === 'rentang terpilih' && scopeRep.rangeEnabled
+      && scopeRep.rangeCount > 0 && scopeRep.resetAfter === 1 && scopeRep.afterBack === 1, JSON.stringify(scopeRep));
 
     // ---------- metode ketiga: Ulangi bebas ----------
     const ulSheet = await cdp.eval(`(async () => {

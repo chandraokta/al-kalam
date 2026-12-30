@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.4.6';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.4.7';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, agendaSummary } from './agenda.js';
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
@@ -265,7 +265,7 @@ const saved = (() => {
 })();
 
 const state = {
-  scope: saved.scope || 'page',
+  scope: saved.scope === 'ayah' ? 'range' : (saved.scope || 'page'),
   modes: {
     arab: saved.modes ? saved.modes.arab !== false : true,
     arti: !!(saved.modes && saved.modes.arti),
@@ -278,7 +278,7 @@ const state = {
   rub: saved.rub || 1,
   surah: saved.surah || 1,
   ayah: saved.ayah || 1,
-  ayahTo: saved.ayahTo || 3,
+  ayahTo: Math.max(saved.ayahTo || 3, saved.ayah || 1),
   reciter: saved.reciter || 'alafasy',
   translitScheme: saved.translitScheme || 'id',
   lyricStyle: saved.lyricStyle || { scale: 1, bold: false, color: 'default' },
@@ -641,13 +641,18 @@ function halfName(hizb){
 const halfPartText = hizb => (Number(hizb) % 2 === 1 ? 'paruh pertama' : 'paruh kedua');
 const halfJuzOf = hizb => Math.ceil((Number(hizb) || 1) / 2);
 
+/* 240 rubu' = 30 juz x 8 rubu': ditampilkan per juz, mis. 1.1 … 30.8 */
+const rubJuzOf = rub => Math.ceil((Number(rub) || 1) / 8);
+const rubPartOf = rub => ((Math.max(1, Number(rub) || 1) - 1) % 8) + 1;
+const rubName = rub => `${rubJuzOf(rub)}.${rubPartOf(rub)}`;
+
 function scopeLabel(){
   switch(state.scope){
     case 'page': return `Halaman ${state.page} / ${TOTAL_PAGES}`;
     case 'juz' : return `Juz ${state.juz} / ${TOTAL_JUZ}`;
     case 'half':
       return `Juz ${halfName(state.hizb)} — ${halfPartText(state.hizb)} dari Juz ${halfJuzOf(state.hizb)}`;
-    case 'rub' : return `Rubu' ${state.rub} / ${TOTAL_RUB}`;
+    case 'rub' : return `Juz ${rubJuzOf(state.rub)} · Rubu' ${rubPartOf(state.rub)}/8 — ${state.rub}/${TOTAL_RUB}`;
     case 'range': return `${chapterName(state.surah)} ayat ${state.ayah}–${state.ayahTo}`;
     default    : return `${chapterName(state.surah)} · ayat ${state.ayah}`;
   }
@@ -705,6 +710,10 @@ function syncUnitControls(){
         o.textContent = halfName(i);
         o.title = `Juz ${halfJuzOf(i)} · ${halfPartText(i)}`;
       }
+      if(state.scope === 'rub'){
+        o.textContent = `Juz ${rubJuzOf(i)} · ${rubPartOf(i)}/8`;
+        o.title = `Juz ${rubJuzOf(i)} · Rubu' ${rubPartOf(i)}/8`;
+      }
       dom.unitSelect.append(o);
     }
 
@@ -738,6 +747,8 @@ function syncUnitControls(){
     dom.unitLabel.textContent = `Ayat ${value} – ${Math.min(total, Math.max(value, state.ayahTo || value))} / ${total}`;
   }else if(state.scope === 'half'){
     dom.unitLabel.textContent = `Juz ${halfName(value)} · ${halfPartText(value)} — ${value}/${total}`;
+  }else if(state.scope === 'rub'){
+    dom.unitLabel.textContent = `Juz ${rubJuzOf(value)} · Rubu' ${rubPartOf(value)}/8 — ${value}/${total}`;
   }else{
     dom.unitLabel.textContent = `${text.kind} ${value} / ${total}`;
   }
@@ -859,6 +870,11 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
     hafalan.verses = verses;
     hafalan.step = 0;
     hafalan.listens = 0;
+    // cakupan/ayat berganti -> langkah hafalan disusun ulang SEBELUM render (syncHafTarget)
+    hafalan.configure({
+      group: hafalan.group || DEFAULT_GROUP,
+      repeat: hafalan.repeat || DEFAULT_REPEAT,
+    });
     syncHafTarget();
     let startIndex = 0;
     if(startKey){
@@ -1018,7 +1034,8 @@ function renderHafParams(){
     for(let i = 1; i <= max; i++){
       const o = document.createElement('option');
       o.value = String(i);
-      o.textContent = (max === TOTAL_HIZB) ? halfName(i) : String(i);
+      o.textContent = (max === TOTAL_HIZB) ? halfName(i) : (max === TOTAL_RUB ? `Juz ${rubJuzOf(i)} · ${rubPartOf(i)}/8` : String(i));
+      if(max === TOTAL_RUB) o.title = `Juz ${rubJuzOf(i)} · Rubu' ${rubPartOf(i)}/8`;
       s.append(o);
     }
     s.value = String(Math.min(max, Math.max(1, value)));
@@ -1314,6 +1331,7 @@ function updateHafLabel(){
 }
 
 function applyScope(scope){
+  if(scope === 'ayah'){ scope = 'range'; state.ayahTo = Math.max(state.ayahTo || state.ayah, state.ayah); }
   state.scope = scope;
   updateHafLabel();
   document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === scope));
@@ -1619,10 +1637,12 @@ dom.unitSelect.addEventListener('change', () => guardedSwitch(() => {
 dom.surahSelect.addEventListener('change', () => guardedSwitch(() => {
   state.surah = Number(dom.surahSelect.value);
   state.ayah = 1;
-  state.scope = 'ayah';
+  state.ayahTo = Math.min(3, surahVerseCount(state.surah));
+  state.scope = 'range';
   updateHafLabel();
-  document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === 'ayah'));
+  document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-active', b.dataset.scope === 'range'));
   persist();
+  syncUnitControls();
   loadUnit({ autoplay: true });
 }));
 
@@ -1896,7 +1916,7 @@ function readHash(){
   if(k === 'j'){ state.scope = 'juz';  state.juz  = Math.min(TOTAL_JUZ, Math.max(1, Number(val) || 1)); }
   if(k === 'h'){ state.scope = 'half'; state.hizb = Math.min(TOTAL_HIZB, Math.max(1, Number(val) || 1)); }
   if(k === 'u'){ state.scope = 'rub';  state.rub  = Math.min(TOTAL_RUB, Math.max(1, Number(val) || 1)); }
-  if(k === 'a'){ const [s, a] = String(val).split(':').map(Number); state.scope = 'ayah'; state.surah = s || 1; state.ayah = a || 1; }
+  if(k === 'a'){ const [s, a] = String(val).split(':').map(Number); state.scope = 'range'; state.surah = s || 1; state.ayah = a || 1; state.ayahTo = state.ayah; }
   if(k === 'r'){
     const m2 = String(val).match(/^(\d+):(\d+)-(\d+)$/);
     if(m2){ state.scope = 'range'; state.surah = Number(m2[1]) || 1; state.ayah = Number(m2[2]) || 1; state.ayahTo = Number(m2[3]) || state.ayah; }
@@ -1914,7 +1934,10 @@ async function init(){
     const m = qp.get('mode');
     state.modes = { arab: true, arti: m === 'arti', translit: m === 'translit', perkata: m === 'perkata' };
   }
-  if(['ayah', 'page', 'juz', 'half', 'rub', 'range'].includes(qp.get('scope'))) state.scope = qp.get('scope');
+  const qs = qp.get('scope');
+  if(qs === 'ayah') state.scope = 'range';
+  else if(['page', 'juz', 'half', 'rub', 'range'].includes(qs)) state.scope = qs;
+  if(state.scope === 'range') state.ayahTo = Math.max(state.ayahTo || 1, state.ayah);
   if(qp.get('page')) state.page = Math.min(TOTAL_PAGES, Math.max(1, Number(qp.get('page')) || 1));
   if(qp.get('juz'))  state.juz  = Math.min(TOTAL_JUZ, Math.max(1, Number(qp.get('juz')) || 1));
   if(qp.get('half')) state.hizb = Math.min(TOTAL_HIZB, Math.max(1, Number(qp.get('half')) || 1));
@@ -2050,7 +2073,7 @@ const ONBOARD_STEPS = [
     title: 'Pilih cakupan',
     text: 'Di sidebar kiri, tentukan bagian Qur’an yang mau dihafal atau didengar.',
     points: [
-      'Per halaman (604) · Per juz (30) · Setengah juz · Per rubu’ (240) · Per ayat · Pilih ayat & surat.',
+      'Per halaman (604) · Per juz (30) · Setengah juz · Per rubu’ (240) · Pilih ayat & surat.',
       'Mushaf di tengah = patokan posisi halaman. Lirik di kanan = teks diperbesar untuk dibaca; kata yang sedang dibaca disorot.',
     ],
   },
