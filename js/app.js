@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.5.4';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.5.5';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, agendaSummary, suggestedSession } from './agenda.js';
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
@@ -665,18 +665,27 @@ function makeAgendaFromSheet(startNow){
   if(ulang.running){ toast('Sesi ulangi sedang berjalan — jeda atau hentikan dulu.'); return; }
   const verses = state.verses || [];
   if(!verses.length){ toast('Cakupan belum siap.'); return; }
-  if(agenda.hasPlan) agenda.clear();
   if(ulang.hasPlan) ulang.clear();
-  const plan = buildAgenda({ target: agendaTargetFromState(), verses, rangeMs: agendaRangeMs() });
-  agenda.setPlan(plan);
+  const target = agendaTargetFromState();
+  const samePlan = agenda.hasPlan
+    && JSON.stringify(agenda.plan.target || null) === JSON.stringify(target);
+  if(!samePlan){
+    if(agenda.hasPlan) agenda.clear();
+    const plan = buildAgenda({ target, verses, rangeMs: agendaRangeMs() });
+    agenda.setPlan(plan);
+  }
   closeAgendaSheet();
   Promise.resolve(agenda.ensureVerses()).then(() => {
-    if(startNow) agenda.start();
+    if(startNow && !agenda.finished) agenda.start();
     focusAgendaCard();
     const ses = agenda.session;
-    toast(startNow
-      ? 'Agenda aktif — sesi ' + (ses ? ses.label : '') + ' dimulai. Cukup ikuti.'
-      : 'Agenda aktif. Tekan «Mulai sesi» di kartu Agenda 3 waktu.', 5200);
+    if(agenda.finished){
+      toast('Agenda hari ini sudah selesai — besok lanjut porsi berikutnya.', 4500);
+    }else if(startNow){
+      toast('Agenda ' + (samePlan ? 'dilanjutkan' : 'aktif') + ' — sesi ' + (ses ? ses.label : '') + ' dimulai. Cukup ikuti.', 5200);
+    }else{
+      toast('Agenda ' + (samePlan ? 'dilanjutkan' : 'aktif') + '. Buka panel Agenda 3 waktu untuk kontrol sesi.', 5200);
+    }
   });
 }
 
