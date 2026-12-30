@@ -19,6 +19,7 @@ export class LyricPanel {
     this._follow = true;
     this._programmatic = false;
     this._timer = null;
+    this._latin = refs.latin || (refs.root && refs.root.querySelector('.lp-latin')) || null;
 
     refs.body.addEventListener('scroll', () => {
       if(this._programmatic) return;
@@ -146,7 +147,7 @@ export class LyricPanel {
         t.textContent = v.translation;
         row.append(t);
       }
-      if(this._modes.translit && v.transliteration){
+      if(this._modes.translit && v.transliteration && i !== idx){
         const t = document.createElement('div');
         t.className = 'lp-tl';
         t.textContent = translitOf(v, this._scheme);
@@ -157,6 +158,19 @@ export class LyricPanel {
 
     body.textContent = '';
     body.append(frag);
+    this._paintLatin();
+  }
+
+  /* strip latin tetap: selalu menampilkan transliterasi ayat aktif */
+  _paintLatin(){
+    const el = this._latin;
+    if(!el) return;
+    const v = this._verses[this._index()];
+    const on = !!(this._modes.translit && v);
+    el.hidden = !on;
+    if(!on){ el.textContent = ''; return; }
+    const text = translitOf(v, this._scheme) || v.transliteration || '';
+    el.textContent = text;
   }
 
   scrollToCurrent(){

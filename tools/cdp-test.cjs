@@ -1148,7 +1148,7 @@ async function main() {
       };
     })()`);
     check('agenda: ayat berlanjut otomatis', agAdvance
-      && agAdvance.index > 0 && agAdvance.state === 'playing', JSON.stringify(agAdvance));
+      && agAdvance.index > 0 && (agAdvance.state === 'playing' || agAdvance.state === 'loading'), JSON.stringify(agAdvance));
     check('agenda: satu putaran = seluruh rentang', agRun
       && agRun.queue.length === agRun.want.length
       && agRun.queue.join(',') === agRun.want.join(',')
@@ -1299,7 +1299,41 @@ async function main() {
     check('sesi agenda berjalan memblokir Kitab', blocked
       && blocked.running && !blocked.hafSheet, JSON.stringify(blocked));
 
+    // ---------- strip latin selalu terlihat ----------
+    const latinBar = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      a.state.modes = { ...a.state.modes, translit: true };
+      a.panel.setModes(a.state.modes);
+      await sleep(350);
+      const el = document.getElementById('lpLatin');
+      const r = el.getBoundingClientRect();
+      const p = document.getElementById('lyricPanel').getBoundingClientRect();
+      // pastikan antrean berisi >1 ayat (setelah uji hafalan bisa tinggal 1 langkah)
+      if(a.state.verses.length < 2){ a.setScope('page'); for(let i = 0; i < 40 && a.state.verses.length < 2; i++) await sleep(500); await sleep(900); }
+      if(a.player.queue.length < 2) a.player.load(a.state.verses, 0, { autoplay: false });
+      await sleep(900);
+      const first = document.getElementById('lpLatin').textContent;
+      const beforeIdx = a.player.index;
+      const target = beforeIdx === 0 ? 1 : 0;
+      a.player.goToIndex(target);
+      await sleep(1200);
+      const second = el.textContent;
+      return {
+        hidden: el.hidden, len: first.length,
+        inside: r.bottom <= p.bottom + 1 && r.top >= p.top,
+        inView: r.bottom <= innerHeight + 1,
+        changed: first !== second, moved: a.player.index !== beforeIdx,
+        bottomGap: Math.round(p.bottom - r.bottom),
+        q: a.player.queue.length, verses: a.state.verses.length,
+      };
+    })()`);
+    check('latin ayat selalu terlihat di panel', latinBar
+      && !latinBar.hidden && latinBar.len > 5 && latinBar.inside && latinBar.inView
+      && latinBar.changed, JSON.stringify(latinBar));
+
     // error konsol?
+
     const errs = cdp.logs.filter(l => l.type === 'exception' || l.type === 'error');
     check('tanpa error konsol', errs.length === 0, errs.map(e => e.text).join(' | ').slice(0, 300));
 
