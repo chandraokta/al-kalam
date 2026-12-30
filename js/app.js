@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.4.5';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.4.6';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, DURATION_OPTIONS, agendaSummary } from './agenda.js';
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
@@ -284,6 +284,7 @@ const state = {
   lyricStyle: saved.lyricStyle || { scale: 1, bold: false, color: 'default' },
   skin: saved.skin || 'classic',
   stageView: saved.stageView || 'mushaf',
+  repeatCount: saved.repeatCount === 'inf' ? 'inf' : (Number(saved.repeatCount) > 1 ? Number(saved.repeatCount) : 1),
   queueOpen: typeof saved.queueOpen === 'boolean' ? saved.queueOpen : false,
   volume: typeof saved.volume === 'number' ? saved.volume : 1,
   verses: [],
@@ -292,10 +293,10 @@ const state = {
 };
 
 function persist(){
-  const { scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen, skin, stageView } = state;
+  const { scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen, skin, stageView, repeatCount } = state;
   try{
     localStorage.setItem('alkalam:state', JSON.stringify({
-      scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen, skin, stageView,
+      scope, modes, page, juz, hizb, rub, surah, ayah, ayahTo, reciter, volume, translitScheme, lyricStyle, queueOpen, skin, stageView, repeatCount,
     }));
   }catch{ /* abaikan */ }
 }
@@ -870,6 +871,8 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
 
     drawQueue();
     player.load(verses, startIndex, { autoplay });
+    scopePasses = 0;
+    applyScopeRepeatSetting();
     updateNowPlaying(verses[startIndex] || verses[0]);
     onVerseChange(verses[startIndex] || verses[0]);
     dock.update(state.verses, player.current ? player.current.key : null);
@@ -1371,22 +1374,71 @@ function buildRepeatMenu(){
     b.setAttribute('role', 'menuitemradio');
     b.dataset.repeat = n === Infinity ? 'inf' : String(n);
     b.textContent = repeatText(n);
-    b.title = n === Infinity ? 'Ulang ayat ini terus-menerus' : 'Ulang tiap ayat ' + n + ' kali';
+    b.title = n === Infinity ? 'Ulangi unit cakupan terus-menerus' : 'Ulangi unit cakupan ' + n + ' kali';
     dom.repeatMenu.append(b);
   });
   paintRepeat();
 }
 
+function repeatCountValue(){
+  return state.repeatCount === 'inf' ? Infinity : (Number(state.repeatCount) || 1);
+}
+
+function scopeUnitName(){
+  switch(state.scope){
+    case 'ayah': return 'per ayat';
+    case 'page': return 'per halaman';
+    case 'juz': return 'per juz';
+    case 'half': return 'setengah juz';
+    case 'rub': return 'per rubu\'';
+    case 'range': return 'rentang terpilih';
+    default: return 'cakupan ini';
+  }
+}
+
+let scopePasses = 0;
+
+/* pengulangan unit cakupan (halaman/juz/…): aktif bila tidak ada metode hafalan */
+function scopeLoopEnabled(){
+  return repeatCountValue() > 1 && state.scope !== 'ayah'
+    && !hafalan.active && !agenda.running && !ulang.running;
+}
+
 function paintRepeat(){
   if(!dom.repeatLabel) return;
-  dom.repeatLabel.textContent = repeatText(player.repeat);
-  dom.btnRepeat.classList.toggle('is-on', player.repeat > 1);
+  const n = repeatCountValue();
+  dom.repeatLabel.textContent = repeatText(n);
+  dom.btnRepeat.classList.toggle('is-on', n > 1);
+  if(dom.btnRepeat) dom.btnRepeat.title = 'Ulangi ' + scopeUnitName() + ' — pilih 1–25× atau tak hingga';
   if(dom.repeatMenu) dom.repeatMenu.querySelectorAll('.rm-opt').forEach(b => {
     const v = b.dataset.repeat === 'inf' ? Infinity : Number(b.dataset.repeat);
-    const on = v === player.repeat;
+    const on = v === n;
     b.classList.toggle('is-active', on);
     b.setAttribute('aria-checked', on ? 'true' : 'false');
   });
+}
+
+/* terapkan pilihan ke unit cakupan aktif */
+function applyScopeRepeatSetting(){
+  scopePasses = 0;
+  if(hafalan.active || agenda.running || ulang.running){ paintRepeat(); return; }
+  player.setRepeat(state.scope === 'ayah' ? repeatCountValue() : 1);
+  paintRepeat();
+}
+
+function setScopeRepeat(n){
+  state.repeatCount = n === Infinity ? 'inf' : n;
+  persist();
+  const busy = hafalan.active || agenda.running || ulang.running;
+  if(busy){
+    paintRepeat();
+    closeRepeatMenu();
+    toast('Ulangi ' + scopeUnitName() + ' disimpan: ' + repeatText(n) + '. Metode aktif tetap memakai pengaturannya sendiri.', 4200);
+    return;
+  }
+  applyScopeRepeatSetting();
+  closeRepeatMenu();
+  toast('Ulangi ' + scopeUnitName() + ': ' + repeatText(n) + '.');
 }
 
 function closeRepeatMenu(){
@@ -1502,9 +1554,7 @@ if(dom.repeatMenu){
     const b = e.target.closest('.rm-opt');
     if(!b) return;
     const n = b.dataset.repeat === 'inf' ? Infinity : Number(b.dataset.repeat);
-    player.setRepeat(n);
-    closeRepeatMenu();
-    toast('Ulang tiap ayat: ' + repeatText(n) + '.');
+    setScopeRepeat(n);
   });
   document.addEventListener('click', e => {
     if(dom.repeatMenu.hidden) return;
@@ -1514,6 +1564,17 @@ if(dom.repeatMenu){
   document.addEventListener('keydown', e => { if(e.key === 'Escape') closeRepeatMenu(); });
 }
 player.on('repeat', () => paintRepeat());
+
+/* ulangi unit cakupan (halaman/juz/rubu'/rentang) sesuai pilihan ⟲ */
+player.on('state', s => {
+  if(s !== 'ended') return;
+  if(!scopeLoopEnabled()){ scopePasses = 0; return; }
+  scopePasses += 1;
+  const n = repeatCountValue();
+  if(Number.isFinite(n) && scopePasses >= n){ scopePasses = 0; return; }
+  player.load(state.verses.slice(), 0, { autoplay: true });
+  toast('Putaran ' + (scopePasses + 1) + (Number.isFinite(n) ? '/' + n : '') + ' — ' + scopeUnitName() + '.', 1800);
+});
 dom.btnSpeed.addEventListener('click', cycleSpeed);
 dom.btnAb.addEventListener('click', () => player.markAb());
 dom.seek.addEventListener('input', e => player.seekRatio(Number(e.target.value) / 1000));
@@ -2057,5 +2118,6 @@ window.__alkalam = {
   download: { dl, scopeAudioUrls, autoDownloadScope },
   agenda: { runner: agenda, buildAgenda, agendaSummary, openSheet: openAgendaSheet },
   ulang: { runner: ulang, choices: ULANG_CHOICES },
+  repeatInfo: () => ({ count: state.repeatCount, passes: scopePasses, enabled: scopeLoopEnabled(), unit: scopeUnitName() }),
   hafalanApi: { buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration, openHafalan },
 };

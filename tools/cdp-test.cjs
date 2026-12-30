@@ -1393,7 +1393,7 @@ async function main() {
       && !latinBar.hidden && latinBar.len > 5 && latinBar.inside && latinBar.inView
       && latinBar.changed, JSON.stringify(latinBar));
 
-    // ---------- menu pengulangan di transport ----------
+    // ---------- menu pengulangan di transport (mengikuti Pilihan Menghafal) ----------
     const repMenu = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
       const a = window.__alkalam;
@@ -1407,21 +1407,58 @@ async function main() {
       const r = menu.getBoundingClientRect();
       menu.querySelector('.rm-opt[data-repeat="15"]').click();
       await sleep(200);
-      const s15 = { repeat: a.player.repeat, label: document.getElementById('repeatLabel').textContent, hidden: menu.hidden };
+      const s15 = { count: a.state.repeatCount, label: document.getElementById('repeatLabel').textContent, hidden: menu.hidden, playerRepeat: a.player.repeat };
       btn.click(); await sleep(150);
       menu.querySelector('.rm-opt[data-repeat="inf"]').click();
       await sleep(200);
-      const sinf = { infinite: a.player.repeat === Infinity, label: document.getElementById('repeatLabel').textContent };
+      const sinf = { inf: a.state.repeatCount === 'inf', label: document.getElementById('repeatLabel').textContent };
       btn.click(); await sleep(150);
       menu.querySelector('.rm-opt[data-repeat="1"]').click();
       await sleep(150);
-      return { inTransport: !!btn.closest('.transport').querySelector('#repeatMenu'), open, opts, above: r.bottom <= tr.top + 1, s15, sinf, reset: a.player.repeat };
+      return { inTransport: !!btn.closest('.transport').querySelector('#repeatMenu'), open, opts, above: r.bottom <= tr.top + 1, s15, sinf, reset: a.state.repeatCount, scope: a.state.scope };
     })()`);
     check('transport: semua opsi ulangan 1–25 & ∞', repMenu
       && repMenu.inTransport && repMenu.open
       && ['1','2','3','4','5','10','15','20','25','inf'].every(v => repMenu.opts.includes(v))
-      && repMenu.above && repMenu.s15.repeat === 15 && repMenu.s15.label === '15×' && repMenu.s15.hidden
-      && repMenu.sinf.infinite && repMenu.sinf.label === '∞' && repMenu.reset === 1, JSON.stringify(repMenu));
+      && repMenu.above && repMenu.s15.count === 15 && repMenu.s15.label === '15×' && repMenu.s15.hidden
+      && repMenu.sinf.inf && repMenu.sinf.label === '∞' && repMenu.reset === 1, JSON.stringify(repMenu));
+
+    // per halaman -> seluruh halaman diulang 3x; per ayat -> tiap ayat 3x
+    const scopeRep = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      if(a.state.scope !== 'page'){ a.setScope('page'); await sleep(1500); }
+      const btn = document.getElementById('btnRepeat');
+      btn.click(); await sleep(180);
+      document.querySelector('.rm-opt[data-repeat="3"]').click();
+      await sleep(300);
+      const page0 = a.repeatInfo();
+      a.player._emit('state', 'ended'); await sleep(500);
+      const p1 = a.repeatInfo();
+      a.player._emit('state', 'ended'); await sleep(500);
+      const p2 = a.repeatInfo();
+      a.player._emit('state', 'ended'); await sleep(400);
+      const p3 = a.repeatInfo();
+      const pageOK = { count: page0.count, passes0: page0.passes, enabled: page0.enabled, unit: page0.unit, playerRepeat: a.player.repeat, p1: p1.passes, p2: p2.passes, after: p3.passes };
+
+      // per ayat: player.repeat = 3
+      a.setScope('ayah'); await sleep(1500);
+      const ayahScope = a.state.scope;
+      const ayahRepeat = a.player.repeat;
+      const ayahInfo = a.repeatInfo();
+      btn.click(); await sleep(150);
+      document.querySelector('.rm-opt[data-repeat="1"]').click();
+      await sleep(200);
+      const resetAyah = a.player.repeat;
+      a.setScope('page'); await sleep(1200);
+      return { pageOK, ayahScope, ayahRepeat, ayahUnit: ayahInfo.unit, resetAyah, afterBack: a.player.repeat };
+    })()`);
+    check('repeat: per halaman mengulang seluruh halaman 3×', scopeRep
+      && scopeRep.pageOK.count === 3 && scopeRep.pageOK.enabled && scopeRep.pageOK.unit === 'per halaman'
+      && scopeRep.pageOK.playerRepeat === 1 && scopeRep.pageOK.p1 === 1 && scopeRep.pageOK.p2 === 2 && scopeRep.pageOK.after === 0, JSON.stringify(scopeRep));
+    check('repeat: per ayat mengulang tiap ayat 3×', scopeRep
+      && scopeRep.ayahScope === 'ayah' && scopeRep.ayahRepeat === 3
+      && scopeRep.ayahUnit === 'per ayat' && scopeRep.resetAyah === 1, JSON.stringify(scopeRep));
 
     // ---------- metode ketiga: Ulangi bebas ----------
     const ulSheet = await cdp.eval(`(async () => {
