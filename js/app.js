@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.6.0';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.6.1';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
@@ -466,8 +466,12 @@ function openComboMenu(input, btn){
     menu.append(b);
   }
   menu.hidden = false;
+  // lebar menu mengikuti label terpanjang (mis. "Juz 30 · Rubu' 8/8"), tidak
+  // lagi dipatok 200px yang memotong label & memunculkan scrollbar mendatar.
+  menu.style.width = 'max-content';
+  menu.style.maxWidth = Math.max(120, window.innerWidth - 16) + 'px';
   const r = btn.getBoundingClientRect();
-  const mw = Math.min(200, Math.max(96, menu.scrollWidth + 2));
+  const mw = Math.min(window.innerWidth - 16, Math.ceil(menu.getBoundingClientRect().width));
   menu.style.width = mw + 'px';
   const left = Math.min(window.innerWidth - mw - 8, Math.max(8, r.left));
   const mh = Math.min(260, menu.scrollHeight);
@@ -601,6 +605,9 @@ function halfName(hizb){
 }
 const halfPartText = hizb => (Number(hizb) % 2 === 1 ? 'paruh pertama' : 'paruh kedua');
 const halfJuzOf = hizb => Math.ceil((Number(hizb) || 1) / 2);
+const halfPartOf = hizb => ((Math.max(1, Number(hizb) || 1) - 1) % 2) + 1;
+/* label dropdown: "Juz 1 · 1/2", "Juz 1 · 2/2" — setiap juz dua setengah juz */
+const halfComboLabel = h => 'Juz ' + halfJuzOf(h) + ' · ' + halfPartOf(h) + '/2';
 
 /* 240 rubu' = 30 juz x 8 rubu': ditampilkan per juz, mis. 1.1 … 30.8 */
 const rubJuzOf = rub => Math.ceil((Number(rub) || 1) / 8);
@@ -672,7 +679,7 @@ function syncUnitControls(){
     dom.unitSelect2.title = 'Sampai ayat — ketik nomor (1–' + total + ')';
     dom.unitSelect._comboLabel = (state.scope === 'rub')
       ? (i => 'Juz ' + rubJuzOf(i) + " · Rubu' " + rubPartOf(i) + '/8')
-      : null;
+      : (state.scope === 'half' ? halfComboLabel : null);
   }
 
   dom.unitSelect.value = String(value);
@@ -683,7 +690,9 @@ function syncUnitControls(){
   }else{
     dom.unitTotal.textContent = (state.scope === 'rub')
       ? `Juz ${rubJuzOf(value)} · Rubu' ${rubPartOf(value)}/8 — dari ${total}`
-      : `dari ${total}`;
+      : (state.scope === 'half'
+          ? `Juz ${halfJuzOf(value)} · ${halfPartOf(value)}/2 — dari ${total}`
+          : `dari ${total}`);
   }
 
   // tombol sebelumnya/berikutnya hanya untuk cakupan bernomor tunggal
@@ -1000,6 +1009,9 @@ function renderScopeFields(box){
     if(state.scope === 'rub'){
       inp._comboLabel = i => 'Juz ' + rubJuzOf(i) + " · Rubu' " + rubPartOf(i) + '/8';
       inp.title = 'Ketik nomor rubu\' 1–' + max + ' (Juz.Rubu) atau pilih dari daftar';
+    }else if(state.scope === 'half'){
+      inp._comboLabel = halfComboLabel;
+      inp.title = 'Ketik nomor setengah juz 1–' + max + ' (Juz · 1/2 atau 2/2) atau pilih dari daftar';
     }
     const commit = () => {
       const raw = Number(inp.value);
@@ -1808,7 +1820,7 @@ if(dom.ulangSheet){
   dom.ulStop.addEventListener('click', () => {
     if(ulang.hasPlan && (ulang.running || ulang.passes > 0)){ ulang.stop(); toast('Ulangi dihentikan.'); }
   });
-  dom.ulClear.addEventListener('click', () => { ulang.clear(); switchMethodUI('kitab'); toast('Ulangi bebas ditutup.'); });
+  dom.ulClear.addEventListener('click', () => { ulang.clear(); closeUlangSheet(); switchMethodUI('kitab'); toast('Ulangi bebas ditutup.'); });
 }
 
 dom.hafChip.addEventListener('click', openHafalan);

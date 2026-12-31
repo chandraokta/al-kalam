@@ -557,7 +557,8 @@ async function main() {
       document.getElementById('unitSelectBtn').click(); await sleep(300);
       const menu = document.getElementById('comboMenu');
       const opts = [...menu.querySelectorAll('.combo-opt')];
-      const out = { n: opts.length, first: opts[0].textContent, ninth: opts[8].textContent, total: document.getElementById('unitTotal').textContent };
+      const mr = menu.getBoundingClientRect();
+      const out = { n: opts.length, first: opts[0].textContent, ninth: opts[8].textContent, total: document.getElementById('unitTotal').textContent, menuSW: menu.scrollWidth, menuCW: menu.clientWidth, menuW: Math.round(mr.width), menuRight: Math.round(mr.right), optOverflow: opts.some(b => b.scrollWidth > b.clientWidth + 1) };
       opts.find(b => b.textContent.includes("Juz 2 · Rubu' 3/8")).click();
       await sleep(1300);
       out.after = { rub: a.state.rub, label: document.getElementById('unitLabel').textContent };
@@ -566,7 +567,29 @@ async function main() {
     check('dropdown rubu\' berlabel per juz & memilih dengan benar', rubCombo && rubCombo.n === 240
       && rubCombo.first === "Juz 1 · Rubu' 1/8" && rubCombo.ninth === "Juz 2 · Rubu' 1/8"
       && rubCombo.total.includes("Juz 1 · Rubu' 1/8")
-      && rubCombo.after.rub === 11 && rubCombo.after.label.includes("Juz 2 · Rubu' 3/8"), JSON.stringify(rubCombo));
+      && rubCombo.after.rub === 11 && rubCombo.after.label.includes("Juz 2 · Rubu' 3/8")
+      && rubCombo.menuSW <= rubCombo.menuCW + 1 && rubCombo.optOverflow === false && rubCombo.menuRight <= 1440, JSON.stringify(rubCombo));
+
+    const halfCombo = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      document.querySelector('[data-scope="half"]').click();
+      for (let i = 0; i < 80 && (a.state.scope !== 'half' || !a.state.verses.length || a.state.loading); i++) await sleep(300);
+      await sleep(400);
+      document.getElementById('unitSelectBtn').click(); await sleep(300);
+      const menu = document.getElementById('comboMenu');
+      const opts = [...menu.querySelectorAll('.combo-opt')];
+      const out = { n: opts.length, first: opts[0].textContent, second: opts[1].textContent, third: opts[2].textContent, last: opts[opts.length-1].textContent, total: document.getElementById('unitTotal').textContent, menuSW: menu.scrollWidth, menuCW: menu.clientWidth };
+      opts.find(b => b.textContent === 'Juz 3 · 2/2').click();
+      for (let i = 0; i < 60 && !(a.state.hizb === 6 && !a.state.loading); i++) await sleep(200);
+      await sleep(200);
+      out.after = { hizb: a.state.hizb, label: document.getElementById('unitLabel').textContent };
+      return out;
+    })()`);
+    check('dropdown setengah juz dibagi per juz — setiap juz dua (Juz 1 · 1/2 & 2/2)', halfCombo && halfCombo.n === 60
+      && halfCombo.first === 'Juz 1 · 1/2' && halfCombo.second === 'Juz 1 · 2/2' && halfCombo.third === 'Juz 2 · 1/2' && halfCombo.last === 'Juz 30 · 2/2'
+      && halfCombo.total.includes('Juz 1 · 1/2') && halfCombo.after.hizb === 6 && /Juz 3B/.test(halfCombo.after.label)
+      && halfCombo.menuSW <= halfCombo.menuCW + 1, JSON.stringify(halfCombo));
 
     // cakupan "pilih ayat & surat" (range) di beranda
     await cdp.eval(`document.querySelector('[data-scope="range"]').click()`);
@@ -1246,6 +1269,26 @@ async function main() {
     check('metode ketiga: berhenti setelah N putaran', ulRun
       && ulRun.s1.hasPlan && ulRun.s1.times === 3 && ulRun.s1.count === (await cdp.eval('window.__alkalam.state.verses.length'))
       && ulRun.s2.passes === 3 && ulRun.s2.finished === true && ulRun.card.shown && ulRun.card.hafHidden, JSON.stringify(ulRun));
+
+    const ulangWhere = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      const a = window.__alkalam;
+      document.querySelector('[data-method="ulang"]').click(); await sleep(400);
+      const insideSheet = !!document.querySelector('#ulangSheet #qUlang');
+      document.querySelector('.ul-choice[data-times="2"]').click(); await sleep(100);
+      document.getElementById('ulMakeStart').click(); await sleep(900);
+      const afterStart = { sheetHidden: document.getElementById('ulangSheet').hidden, inRight: !!document.querySelector('.right-col #qUlang'), inSheet: !!document.querySelector('#ulangSheet #qUlang'), cardHidden: document.getElementById('qUlang').hidden, hafHidden: document.getElementById('qHaf').hidden, rightVisibleCards: [...document.querySelectorAll('.right-col .q-haf')].filter(e => !e.hidden && e.offsetParent !== null).length };
+      document.querySelector('[data-method="ulang"]').click(); await sleep(400);
+      const reOpen = { sheetOpen: !document.getElementById('ulangSheet').hidden, controlsVisible: ['ulRun','ulStop','ulClear'].map(id => { const e = document.getElementById(id); const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom <= innerHeight; }).every(Boolean), runText: document.getElementById('ulRun').textContent };
+      document.getElementById('ulClear').click(); await sleep(250);
+      afterStart.cleared = { sheetHiddenAfterClear: document.getElementById('ulangSheet').hidden, hasPlan: a.ulang.runner.hasPlan };
+      return { insideSheet, afterStart, reOpen };
+    })()`);
+    check('kartu Ulangi bebas dipindah ke panel — kolom kanan bebas, kontrol tetap ada', ulangWhere
+      && ulangWhere.insideSheet && ulangWhere.afterStart.sheetHidden && !ulangWhere.afterStart.inRight && ulangWhere.afterStart.inSheet
+      && !ulangWhere.afterStart.cardHidden && ulangWhere.afterStart.hafHidden && ulangWhere.afterStart.rightVisibleCards === 0
+      && ulangWhere.reOpen.sheetOpen && ulangWhere.reOpen.controlsVisible && ulangWhere.reOpen.runText === 'Jeda'
+      && ulangWhere.afterStart.cleared.sheetHiddenAfterClear && !ulangWhere.afterStart.cleared.hasPlan, JSON.stringify(ulangWhere));
 
     const typedPage = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));

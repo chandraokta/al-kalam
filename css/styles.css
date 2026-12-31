@@ -2114,3 +2114,13 @@ input.unit-select::-webkit-outer-spin-button,input.unit-select::-webkit-inner-sp
   .topbar{flex-wrap:wrap;row-gap:6px;padding-top:6px;padding-bottom:6px}
   .topbar-actions{flex-wrap:wrap}
 }
+
+
+/* kartu Ulangi bebas dipindah ke dalam panelnya (kolom kanan lebih lapang) */
+.sheet .q-ulang{
+  border:1px solid var(--line);border-radius:12px;margin:8px 0 8px;
+  background:linear-gradient(180deg,rgba(232,180,90,.07),rgba(232,180,90,.02));
+}
+.ul-bar{height:5px;border-radius:999px;background:var(--panel3);overflow:hidden}
+.ul-bar > div{height:100%;width:0;background:linear-gradient(90deg,#E8B45A,#B07A20);transition:width .4s}
+.combo-menu{max-width:calc(100vw - 16px);overflow-x:hidden}
