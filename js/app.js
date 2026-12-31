@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.5.8';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.5.9';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
@@ -111,9 +111,6 @@ const dom = {
   obNext: $('#obNext'),
   obSkip: $('#obSkip'),
   obClose: $('#obClose'),
-  intentSheet: $('#intentSheet'),
-  intentClose: $('#intentClose'),
-  intentSkip: $('#intentSkip'),
   hafHimbauan: $('#hafHimbauan'),
   hafHimbauanHide: $('#hafHimbauanHide'),
   buildTag: $('#buildTag'),
@@ -493,44 +490,7 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('resize', () => closeComboMenu());
 
-/* ================= pintu masuk "Mulai dari mana?" ================= */
-const INTENT_KEY = 'alkalam:intentShown';
 const HIMBAUAN_KEY = 'alkalam:himbauan:off';
-
-function maybeFirstOnboard(){
-  try{
-    if(!localStorage.getItem(ONBOARD_KEY) && !new URLSearchParams(location.search).get('nool')){
-      setTimeout(() => openOnboard(0), 600);
-    }
-  }catch{}
-}
-
-function openIntent(){
-  if(!dom.intentSheet) return;
-  dom.intentSheet.hidden = false;
-}
-function closeIntent(intent){
-  if(dom.intentSheet) dom.intentSheet.hidden = true;
-  if(intent === 'murajaah'){
-    state.stageView = 'mushaf'; persist(); applyStageView();
-    toast('Murajaah — pilih halaman, lalu tekan Putar bila ingin didampingi audio.', 4600);
-  }else if(intent === 'menyimak'){
-    state.stageView = 'cover'; persist(); applyStageView();
-    toast('Menyimak — tekan Putar untuk mulai mendengarkan.', 4600);
-  }else if(intent === 'hafalan'){
-    state.stageView = 'mushaf'; persist(); applyStageView();
-    try{ if(localStorage.getItem(ONBOARD_KEY)) openHafalan(); }catch{}
-  }
-  maybeFirstOnboard();
-}
-if(dom.intentSheet){
-  dom.intentSheet.addEventListener('click', e => {
-    const b = e.target.closest('[data-intent]');
-    if(b){ closeIntent(b.dataset.intent); return; }
-  });
-  if(dom.intentClose) dom.intentClose.addEventListener('click', () => closeIntent(null));
-  if(dom.intentSkip) dom.intentSkip.addEventListener('click', () => closeIntent(null));
-}
 
 /* ================= himbauan 3 waktu (di panel Kitab 20x) ================= */
 function hideHimbauan(){
@@ -2022,17 +1982,8 @@ async function init(){
 
   if(location.hash.includes('lirik')) lyric.show();
   if(qp.get('hafalan')) openHafalan();      // tautan langsung: ?hafalan=1
-
-  // Pintu masuk: user menentukan niat dulu — tidak ada audio yang diputar.
-  let intentShown = false;
-  try{
-    if(!qp.get('nointent') && !sessionStorage.getItem(INTENT_KEY)){
-      sessionStorage.setItem(INTENT_KEY, '1');
-      intentShown = true;
-      setTimeout(openIntent, 280);
-    }
-  }catch{}
-  if(!intentShown) maybeFirstOnboard();
+  // Tidak ada pop-up otomatis saat aplikasi dibuka. Tur "Cara memakai" tetap
+  // dapat dibuka manual dari Setelan. Audio juga tidak diputar tanpa tombol Putar.
 }
 
 init();
@@ -2143,7 +2094,6 @@ window.__alkalam = {
   media: { audioStats, hasAudio, clearAudio },
   mushaf,
   onboard: { open: openOnboard, close: closeOnboard },
-  intent: { open: openIntent, choose: closeIntent },
   himbauan: { hide: hideHimbauan },
   download: { dl, scopeAudioUrls, autoDownloadScope },
   ulang: { runner: ulang, choices: ULANG_CHOICES },

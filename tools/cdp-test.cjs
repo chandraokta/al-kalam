@@ -1324,41 +1324,20 @@ async function main() {
       && comboPick.agPicked.page === 4 && /Halaman 4/.test(comboPick.agPicked.target)
       && comboPick.reopened && comboPick.escClosed && comboPick.sheetStill && comboPick.back === 3, JSON.stringify(comboPick));
 
-    // ---------- pintu masuk "Mulai dari mana?" ----------
-    await cdp.eval(`sessionStorage.removeItem('alkalam:intentShown')`);
+    // ---------- saat dibuka: tanpa pop-up, tanpa autoplay ----------
     await cdp.send('Page.reload', { ignoreCache: false });
     await sleep(2600);
-    const intentInfo = await cdp.eval(`(() => {
+    const openClean = await cdp.eval(`(() => {
       const a = window.__alkalam;
-      const sh = document.getElementById('intentSheet');
       return {
-        shown: sh && !sh.hidden,
-        cards: [...sh.querySelectorAll('[data-intent]')].map(b => b.dataset.intent + ':' + b.querySelector('b').textContent),
+        sheets: [...document.querySelectorAll('.sheet')].filter(s => !s.hidden).map(s => s.id),
+        intent: !!document.getElementById('intentSheet'),
         state: a.player.state, t: Number(a.player.audio.currentTime.toFixed(2)),
-        title: document.getElementById('intentTitle').textContent,
       };
     })()`);
-    check('saat dibuka: "Mulai dari mana?" tampil & tidak ada audio diputar', intentInfo && intentInfo.shown
-      && intentInfo.cards.join(',') === 'murajaah:Murajaah,menyimak:Menyimak,hafalan:Program hafalan'
-      && intentInfo.title === 'Mulai dari mana?' && intentInfo.state !== 'playing' && intentInfo.t < 0.1, JSON.stringify(intentInfo));
-
-    const intentPick = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      const a = window.__alkalam;
-      const sh = document.getElementById('intentSheet');
-      document.querySelector('#intentSheet [data-intent="murajaah"]').click();
-      await sleep(400);
-      const m = { hidden: sh.hidden, stage: a.state.stageView, playing: a.player.state === 'playing' };
-      a.intent.open(); await sleep(150);
-      document.querySelector('#intentSheet [data-intent="menyimak"]').click();
-      await sleep(400);
-      const s = { hidden: sh.hidden, stage: a.state.stageView, playing: a.player.state === 'playing', cover: getComputedStyle(document.getElementById('cover')).display !== 'none' };
-      document.querySelector('[data-stage="mushaf"]').click(); await sleep(300);
-      return { m, s };
-    })()`);
-    check('pilihan niat: Murajaah → mushaf, Menyimak → sampul, tanpa autoplay', intentPick
-      && intentPick.m.hidden && intentPick.m.stage === 'mushaf' && !intentPick.m.playing
-      && intentPick.s.hidden && intentPick.s.stage === 'cover' && intentPick.s.cover && !intentPick.s.playing, JSON.stringify(intentPick));
+    check('dibuka: tidak ada pop-up yang menghalangi & audio tidak diputar', openClean
+      && openClean.sheets.length === 0 && !openClean.intent && openClean.state !== 'playing' && openClean.t < 0.1,
+      JSON.stringify(openClean));
 
     // ---------- himbauan 3 waktu di panel Kitab 20× ----------
     const him = await cdp.eval(`(async () => {
@@ -1473,17 +1452,13 @@ async function main() {
 
     await cdp.eval(`localStorage.removeItem('alkalam:onboard:v1')`);
     await cdp.send('Page.reload', { ignoreCache: false });
-    await sleep(3500);
-    const obFirst = await cdp.eval(`(async () => {
-      const sleep = ms => new Promise(r => setTimeout(r, ms));
-      for (let i = 0; i < 20 && document.getElementById('onboardSheet').hidden; i++) await sleep(300);
-      const open = !document.getElementById('onboardSheet').hidden;
-      if (open) document.getElementById('obSkip').click();
-      await sleep(150);
-      return { open, after: document.getElementById('onboardSheet').hidden, flag: localStorage.getItem('alkalam:onboard:v1') };
-    })()`);
-    check('tur tampil otomatis sekali di kunjungan pertama', obFirst
-      && obFirst.open && obFirst.after && obFirst.flag === '1', JSON.stringify(obFirst));
+    await sleep(3200);
+    const obFirst = await cdp.eval(`(() => ({
+      open: !document.getElementById('onboardSheet').hidden,
+      flag: localStorage.getItem('alkalam:onboard:v1'),
+    }))()`);
+    check('kunjungan pertama: tur TIDAK muncul otomatis (tetap bisa dari Setelan)', obFirst
+      && !obFirst.open && !obFirst.flag, JSON.stringify(obFirst));
 
     // error konsol?
 
