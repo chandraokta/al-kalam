@@ -1701,23 +1701,7 @@ body.skin-kaset .reel{position:absolute;z-index:3;top:58%}
 }
 
 
-/* ================= metode agenda 3 waktu ================= */
-.ag-bar{height:5px;border-radius:999px;background:var(--panel3);overflow:hidden}
-.ag-bar > div{height:100%;width:0;background:linear-gradient(90deg,#6FD79B,#3E9E68);transition:width .4s}
-.q-agenda .qh-kicker{color:#8FD8C6}
-.ag-durations{gap:8px}
-.q-agenda.is-flash{box-shadow:0 0 0 2px #5FD0C6, 0 12px 30px rgba(95,208,198,.25)}
 .haf-note{font-size:11.5px;color:var(--muted2);margin:2px 0 10px;line-height:1.5}
-
-/* daftar sesi agenda */
-.ag-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.ag-list li{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:9px 11px;border:1px solid var(--line);border-radius:10px;
-  background:rgba(255,255,255,.02);font-size:12px;color:var(--muted);
-}
-.ag-list li b{color:var(--ink);font-weight:700;font-size:12px}
-.ag-list li span{color:var(--muted2);white-space:nowrap}
 
 /* kartu metode mengikuti atribut hidden */
 .q-haf[hidden]{display:none !important}
@@ -1755,9 +1739,6 @@ body.skin-kaset .reel{position:absolute;z-index:3;top:58%}
 .mc-body{display:flex;flex-direction:column;gap:2px;min-width:0}
 .mc-body b{font-size:13.5px;color:var(--ink);letter-spacing:.01em}
 .mc-body small{font-size:10.5px;color:var(--muted2)}
-
-/* agenda aktif: kartu metode lain benar-benar disembunyikan */
-body.agenda-on #qHaf{display:none !important}
 
 /* kartu metode: teks lebih tegas */
 .method-card{padding:12px 13px;gap:12px}
@@ -1940,8 +1921,7 @@ body.stage-mushaf .mushaf-sheet{height:min(66vh, 640px)}
 }
 .q-ulang .qh-kicker{color:#E8B45A}
 .q-ulang.is-flash{box-shadow:0 0 0 2px #E8B45A, 0 12px 30px rgba(232,180,90,.25)}
-body.ulang-on #qHaf, body.ulang-on #qAgenda{display:none !important}
-body.agenda-on #qUlang{display:none !important}
+body.ulang-on #qHaf{display:none !important}
 
 /* kartu metode kini hanya berisi kartu (antrean ayat dihapus) */
 .queue.method-cards{border-top:0 !important;border-left:0 !important;background:transparent !important;gap:0;padding-bottom:5px}
@@ -2038,26 +2018,12 @@ body.agenda-on #qUlang{display:none !important}
 
 
 
-/* ================= Agenda 3 waktu v2 ================= */
-.ag-times{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 4px}
-.ag-time{
-  display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;
-  padding:9px 6px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.02);
-}
-.ag-time b{font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
-.ag-time span{font-size:11px;color:var(--muted);font-weight:700}
-.ag-time small{font-size:9.5px;color:var(--muted2)}
-.ag-time.is-now{border-color:rgba(79,180,119,.65);background:rgba(79,180,119,.08)}
-.ag-time.is-now small{color:#8FE0A8}
-.ag-note-quiet{font-size:11.5px;line-height:1.55;color:var(--muted2);margin-top:10px}
-.q-agenda .qh-meta{line-height:1.45}
-
 /* item sidebar yang disembunyikan oleh filter metode harus benar-benar hilang */
 .lib-item[hidden]{display:none !important}
 
 
 
-/* chip cakupan di sheet selain hafalan (Agenda / Ulangi bebas) */
+/* chip cakupan di sheet Ulangi bebas */
 .sheet-card > .haf-modes{margin:10px 0 8px}
 
 
@@ -2126,10 +2092,6 @@ input.unit-select::-webkit-outer-spin-button,input.unit-select::-webkit-inner-sp
   border:1px solid #9bbf6a;border-radius:999px;background:#fffdf6;color:#3f5a4a;
   font-variant-numeric:tabular-nums;font-weight:700;
 }
-
-/* kartu Agenda dipindah ke dalam panel Agenda 3 waktu (kolom kanan lebih lapang) */
-.sheet .q-agenda{border:1px solid var(--line);border-radius:12px;margin:8px 0 6px;background:linear-gradient(180deg,rgba(79,180,119,.08),rgba(79,180,119,.02))}
-
 
 /* ================= layar "Mulai dari mana?" ================= */
 .intent-card{max-width:540px}

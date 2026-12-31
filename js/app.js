@@ -16,8 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.5.7';   // tampil di kaki sidebar untuk mendeteksi cache lama
-import { buildAgenda, AgendaRunner, AGENDA_SESSIONS, agendaSummary, suggestedSession } from './agenda.js';
+const BUILD = '1.5.8';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,
@@ -119,23 +118,6 @@ const dom = {
   hafHimbauanHide: $('#hafHimbauanHide'),
   buildTag: $('#buildTag'),
   methodSwitch: $('#methodSwitch'),
-  qAgenda: $('#qAgenda'),
-  agStatus: $('#agStatus'),
-  agPlan: $('#agPlan'),
-  agFill: $('#agFill'),
-  agRun: $('#agRun'),
-  agFinish: $('#agFinish'),
-  agClear: $('#agClear'),
-  agendaSheet: $('#agendaSheet'),
-  agClose: $('#agClose'),
-  agTarget: $('#agTarget'),
-  agParams: $('#agParams'),
-  agTimes: $('#agTimes'),
-  agMeta: $('#agMeta'),
-  agSummary: $('#agSummary'),
-  agSessions: $('#agSessions'),
-  agMake: $('#agMake'),
-  agMakeStart: $('#agMakeStart'),
   qUlang: $('#qUlang'),
   ulStatus: $('#ulStatus'),
   ulPlan: $('#ulPlan'),
@@ -380,15 +362,6 @@ function paintSkinLabels(){
 /* ---------------------- unduhan audio offline ---------------------- */
 const dl = new Downloader({ onUpdate: (snap, finished) => paintDownload(snap, finished) });
 
-/* ---------------------- metode 2: agenda 3 waktu ---------------------- */
-// ayat untuk porsi hari ini: halaman berjalan atau rentang pilihan
-async function resolveAgendaVerses(plan){
-  const t = plan.target || {};
-  if(t.kind === 'range') return await getAyahRange(t.surah, t.ayah, t.ayahTo, 100);
-  return await getByPage(plan.todayPage || plan.page || 1);
-}
-const agenda = new AgendaRunner(player, { onChange: snap => renderAgenda(snap), resolve: resolveAgendaVerses });
-
 const ulang = new UlangRunner(player, { onChange: snap => renderUlang(snap) });
 
 function renderUlang(snap){
@@ -398,7 +371,6 @@ function renderUlang(snap){
   document.body.classList.toggle('ulang-on', on);
   if(!on) return;
   if(dom.qHaf) dom.qHaf.hidden = true;
-  if(dom.qAgenda) dom.qAgenda.hidden = true;
 
   dom.ulStatus.textContent = snap.finished ? 'selesai' : snap.running ? 'berjalan' : (snap.passes > 0 ? 'dijeda' : 'siap');
   const rentang = snap.fromKey === snap.toKey ? snap.fromKey : snap.fromKey + '–' + snap.toKey;
@@ -445,7 +417,6 @@ function paintUlangPreview(){
 
 function openUlangSheet(){
   if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
-  if(agenda.running){ toast('Sesi agenda sedang berjalan — jeda atau selesaikan dulu.'); return; }
   fillUlangChoices();
   const cur = ulang.hasPlan ? (ulang.times === Infinity ? 'inf' : String(ulang.times)) : '5';
   dom.ulChoices.querySelectorAll('.ul-choice').forEach(b => b.classList.toggle('is-active', b.dataset.times === cur));
@@ -574,132 +545,6 @@ const fmtClock = sec => {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 };
 
-function renderAgenda(snap){
-  if(!dom.qAgenda) return;
-  const on = !!(snap && snap.hasPlan) && !hafalan.active;
-  dom.qAgenda.hidden = !on;
-  document.body.classList.toggle('agenda-on', on);
-  if(!on) return;
-  if(dom.qHaf) dom.qHaf.hidden = true;
-
-  const done = snap.done || [];
-  const total = snap.total || 3;
-  dom.agStatus.textContent = snap.running ? 'berjalan' : (snap.finished ? 'selesai hari ini' : done.length + '/' + total + ' ✓');
-  dom.agFill.style.width = Math.round((done.length / total) * 100) + '%';
-
-  const t = snap.target || {};
-  const tgt = t.kind === 'range'
-    ? `${chapterName(t.surah)} ayat ${t.ayah}${t.ayah === t.ayahTo ? '' : '–' + t.ayahTo}`
-    : `Halaman ${t.page || '—'}`;
-
-  dom.agPlan.textContent = AGENDA_SESSIONS.map(x => (done.includes(x.id) ? '✓ ' : '○ ') + x.label).join(' · ');
-
-  const s = snap.session;
-  if(snap.finished){
-    const next = t.kind === 'page' ? 'Halaman ' + Math.min(TOTAL_PAGES, (t.page || 1) + 1) : 'porsi yang sama';
-    dom.agMeta.textContent = `${tgt} · ${snap.count} ayat — selesai hari ini. Besok: ${next}.`;
-  }else if(s){
-    dom.agMeta.textContent = `${tgt} · ${snap.count} ayat — sesi ${s.label} ${s.time} · ${s.hint}`;
-  }else{
-    dom.agMeta.textContent = `${tgt} · ${snap.count} ayat`;
-  }
-  if(snap.streak > 1) dom.agMeta.textContent += ` · ${snap.streak} hari beruntun`;
-
-  dom.agRun.textContent = snap.running ? 'Jeda' : snap.finished ? 'Selesai' : (snap.hasProgress ? 'Lanjutkan' : (done.length ? 'Sesi berikutnya' : 'Mulai sesi'));
-  dom.agRun.disabled = snap.finished;
-  dom.agFinish.disabled = snap.finished || (!snap.running && !snap.hasProgress);
-}
-
-function agendaTargetFromState(){
-  if(state.scope === 'range'){
-    const total = surahVerseCount(state.surah);
-    const a = Math.max(1, Math.min(total, state.ayah || 1));
-    const b = Math.max(a, Math.min(total, state.ayahTo || a));
-    return { kind: 'range', surah: state.surah, ayah: a, ayahTo: b };
-  }
-  return { kind: 'page', page: Math.min(TOTAL_PAGES, Math.max(1, state.page || 1)) };
-}
-
-function agendaTargetLabel(t){
-  if(!t) return '—';
-  if(t.kind === 'range'){
-    const name = chapterName(t.surah);
-    return t.ayah === t.ayahTo ? `${name} ayat ${t.ayah}` : `${name} ayat ${t.ayah}–${t.ayahTo}`;
-  }
-  return `Halaman ${t.page || 1}`;
-}
-
-function agendaRangeMs(){
-  return (state.verses || []).reduce((sum, v) => sum + ((durationOf(v.key) || 8.5) * 1000), 0);
-}
-
-/* pratinjau agenda dari pilihan yang sedang aktif (Per halaman / Pilih ayat & surat) */
-function paintAgendaPreview(){
-  const verses = state.verses || [];
-  const plan = buildAgenda({ target: agendaTargetFromState(), verses, rangeMs: agendaRangeMs() });
-  dom.agTarget.textContent = agendaTargetLabel(plan.target) + ' · ' + verses.length + ' ayat — porsi hari ini';
-  dom.agSummary.textContent = agendaSummary(plan);
-  if(dom.agSessions){
-    dom.agSessions.textContent = '';
-    AGENDA_SESSIONS.forEach((s, i) => {
-      const li = document.createElement('li');
-      const b = document.createElement('b');
-      b.textContent = `${i + 1}. ${s.label}`;
-      const ket = document.createElement('span');
-      ket.textContent = `${s.time} · ${s.hint} · 1 putaran`;
-      li.append(b, ket);
-      dom.agSessions.append(li);
-    });
-  }
-  if(dom.agTimes){
-    dom.agTimes.textContent = '';
-    const nowId = suggestedSession();
-    AGENDA_SESSIONS.forEach(s => {
-      const d = document.createElement('div');
-      d.className = 'ag-time' + (s.id === nowId ? ' is-now' : '');
-      const b = document.createElement('b'); b.textContent = s.time;
-      const l = document.createElement('span'); l.textContent = s.label;
-      const h = document.createElement('small'); h.textContent = s.id === nowId ? 'sekarang' : s.hint;
-      d.append(b, l, h);
-      dom.agTimes.append(d);
-    });
-  }
-  return plan;
-}
-
-function focusAgendaCard(){
-  if(!dom.qAgenda) return;
-  dom.qAgenda.classList.add('is-flash');
-  setTimeout(() => dom.qAgenda.classList.remove('is-flash'), 1600);
-  const col = dom.qAgenda.closest('.right-col') || dom.qAgenda.parentElement;
-  if(col && col.scrollHeight > col.clientHeight + 4){
-    col.scrollTop = Math.max(0, dom.qAgenda.offsetTop - 12);
-  }
-}
-
-function openAgendaSheet(){
-  if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
-  if(ulang.running){ toast('Sesi ulangi sedang berjalan — jeda atau hentikan dulu.'); return; }
-
-  // Agenda 3 waktu hanya memakai porsi kecil: Per halaman atau Pilih ayat & surat.
-  switchMethodUI('agenda');
-  syncScopeChips();
-  renderHafParams();
-  if(state.scope !== 'page' && state.scope !== 'range'){
-    state.page = Math.min(TOTAL_PAGES, Math.max(1, (player.current && player.current.page) || state.page || 1));
-    const pending = applyScope('page');
-    if(pending && pending.then) pending.then(() => { if(!dom.agendaSheet.hidden) paintAgendaPreview(); });
-  }else{
-    paintAgendaPreview();
-  }
-  dom.agendaSheet.hidden = false;
-}
-
-function closeAgendaSheet(){
-  dom.agendaSheet.hidden = true;
-  switchMethodUI(agenda.plan ? 'agenda' : 'kitab');
-}
-
 function switchMethodUI(id){
   if(!dom.methodSwitch) return;
   dom.methodSwitch.querySelectorAll('[data-method]').forEach(b => {
@@ -710,36 +555,6 @@ function switchMethodUI(id){
   // Semua pilihan sidebar selalu tampil (Per juz / Setengah juz / Per rubu' untuk
   // mendengar & murajaah). Chip di panel metode tetap Per halaman / Pilih ayat & surat.
   document.querySelectorAll('.lib-item[data-scope]').forEach(b => { if(b.hidden) b.hidden = false; });
-}
-
-function makeAgendaFromSheet(startNow){
-  if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
-  if(agenda.running){ toast('Sesi agenda sedang berjalan — jeda dulu.'); return; }
-  if(ulang.running){ toast('Sesi ulangi sedang berjalan — jeda atau hentikan dulu.'); return; }
-  const verses = state.verses || [];
-  if(!verses.length){ toast('Cakupan belum siap.'); return; }
-  if(ulang.hasPlan) ulang.clear();
-  const target = agendaTargetFromState();
-  const samePlan = agenda.hasPlan
-    && JSON.stringify(agenda.plan.target || null) === JSON.stringify(target);
-  if(!samePlan){
-    if(agenda.hasPlan) agenda.clear();
-    const plan = buildAgenda({ target, verses, rangeMs: agendaRangeMs() });
-    agenda.setPlan(plan);
-  }
-  closeAgendaSheet();
-  Promise.resolve(agenda.ensureVerses()).then(() => {
-    if(startNow && !agenda.finished) agenda.start();
-    focusAgendaCard();
-    const ses = agenda.session;
-    if(agenda.finished){
-      toast('Agenda hari ini sudah selesai — besok lanjut porsi berikutnya.', 4500);
-    }else if(startNow){
-      toast('Agenda ' + (samePlan ? 'dilanjutkan' : 'aktif') + ' — sesi ' + (ses ? ses.label : '') + ' dimulai. Cukup ikuti.', 5200);
-    }else{
-      toast('Agenda ' + (samePlan ? 'dilanjutkan' : 'aktif') + '. Buka panel Agenda 3 waktu untuk kontrol sesi.', 5200);
-    }
-  });
 }
 
 function scopeAudioUrls(){
@@ -1072,7 +887,6 @@ async function loadUnit({ autoplay = false, startKey = null } = {}){
     // lirik kini tampil permanen di panel kanan; dock melayang hanya atas permintaan
     if(!dom.hafSheet.hidden){ renderHafParams(); hafRefreshPreview(); hafCheckResume(); }
     writeHash();
-    if(dom.agendaSheet && !dom.agendaSheet.hidden){ renderScopeFields(dom.agParams); paintAgendaPreview(); }
     if(dom.ulangSheet && !dom.ulangSheet.hidden){ renderScopeFields(dom.ulParams); refreshUlangSheet(); }
   }catch(err){
     if(token !== loadToken) return;
@@ -1305,11 +1119,10 @@ function renderScopeFields(box){
   }
 }
 
-/* semua kotak field cakupan (Kitab 20x, Agenda 3 waktu, Ulangi bebas) memakai isian yang sama */
+/* semua kotak field cakupan (Kitab 20x, Ulangi bebas) memakai isian yang sama */
 function renderHafParams(){
   syncScopeChips();
   renderScopeFields(dom.hafParams);
-  renderScopeFields(dom.agParams);
   renderScopeFields(dom.ulParams);
 }
 
@@ -1395,8 +1208,6 @@ function renderHafalan(snap){
   }
 
   renderQueueHaf();
-  if(snap.active && dom.qAgenda) dom.qAgenda.hidden = true;
-  if(!snap.active) renderAgenda(agenda.snapshot());
 
   // panel hanya untuk menyusun program; saat berjalan ia tidak dibuka
   dom.hafPreview.hidden = snap.active;
@@ -1409,11 +1220,6 @@ function renderHafalan(snap){
 }
 
 function openHafalan(){
-  if(agenda.running){
-    toast('Sesi agenda sedang berjalan — jeda atau selesaikan dulu.');
-    if(dom.qAgenda){ dom.qAgenda.classList.add('is-flash'); setTimeout(() => dom.qAgenda.classList.remove('is-flash'), 1200); }
-    return;
-  }
   if(ulang.running){
     toast('Sesi ulangi sedang berjalan — jeda atau hentikan dulu.');
     if(dom.qUlang){ dom.qUlang.classList.add('is-flash'); setTimeout(() => dom.qUlang.classList.remove('is-flash'), 1200); }
@@ -1637,7 +1443,7 @@ let scopePasses = 0;
 /* pengulangan unit cakupan (halaman/juz/…): aktif bila tidak ada metode hafalan */
 function scopeLoopEnabled(){
   return repeatCountValue() > 1 && state.scope !== 'ayah'
-    && !hafalan.active && !agenda.running && !ulang.running;
+    && !hafalan.active && !ulang.running;
 }
 
 function paintRepeat(){
@@ -1665,7 +1471,7 @@ function paintRepeat(){
 /* terapkan pilihan ke unit cakupan aktif */
 function applyScopeRepeatSetting(){
   scopePasses = 0;
-  if(hafalan.active || agenda.running || ulang.running){ paintRepeat(); return; }
+  if(hafalan.active || ulang.running){ paintRepeat(); return; }
   player.setRepeat(state.scope === 'ayah' ? repeatCountValue() : 1);
   paintRepeat();
 }
@@ -1673,7 +1479,7 @@ function applyScopeRepeatSetting(){
 function setScopeRepeat(n){
   state.repeatCount = n === Infinity ? 'inf' : n;
   persist();
-  const busy = hafalan.active || agenda.running || ulang.running;
+  const busy = hafalan.active || ulang.running;
   if(busy){
     paintRepeat();
     closeRepeatMenu();
@@ -2012,32 +1818,9 @@ if(dom.methodSwitch){
   dom.methodSwitch.addEventListener('click', e => {
     const b = e.target.closest('[data-method]');
     if(!b) return;
-    if(b.dataset.method === 'agenda') openAgendaSheet();
-    else if(b.dataset.method === 'ulang') openUlangSheet();
+    if(b.dataset.method === 'ulang') openUlangSheet();
     else { switchMethodUI('kitab'); openHafalan(); }
   });
-}
-
-if(dom.agendaSheet){
-  dom.agClose.addEventListener('click', closeAgendaSheet);
-  dom.agMake.addEventListener('click', () => makeAgendaFromSheet(false));
-  if(dom.agMakeStart) dom.agMakeStart.addEventListener('click', () => makeAgendaFromSheet(true));
-
-  dom.agRun.addEventListener('click', () => {
-    if(!agenda.plan){ openAgendaSheet(); return; }
-    if(agenda.running){ agenda.pause(); return; }
-    if(agenda.finished){ toast('Agenda hari ini sudah selesai — istirahat dulu, besok lanjut.'); return; }
-    if(agenda.snapshot().hasProgress) agenda.resume(); else agenda.start();
-  });
-
-  dom.agFinish.addEventListener('click', () => {
-    if(!agenda.plan) return;
-    const wasDone = agenda.finished;
-    agenda.finishSession();
-    if(!wasDone) toast(agenda.finished ? 'Agenda hari ini selesai. Alhamdulillah.' : 'Sesi ditandai selesai.');
-  });
-
-  // (tombol "Tutup" dihapus dari kartu Agenda agar lapang.)
 }
 
 if(dom.ulangSheet){
@@ -2050,10 +1833,8 @@ if(dom.ulangSheet){
   });
   dom.ulMakeStart.addEventListener('click', () => {
     if(hafalan.active){ toast('Selesaikan hafalan Kitab 20× dulu.'); return; }
-    if(agenda.running){ toast('Sesi agenda sedang berjalan — jeda atau selesaikan dulu.'); return; }
     const verses = state.verses || [];
     if(!verses.length){ toast('Cakupan belum siap.'); return; }
-    if(agenda.hasPlan && !agenda.running) agenda.clear();
     ulang.setPlan(verses, readUlangTimes());
     closeUlangSheet();
     ulang.start();
@@ -2138,7 +1919,6 @@ function readHash(){
 
 /* ------------------------------ init ------------------------------ */
 async function init(){
-  try{ if(agenda.plan) agenda.clear(); }catch{}
   try{ localStorage.removeItem('alkalam:agenda:v2'); localStorage.removeItem('alkalam:agenda:v3'); }catch{}
   const qp = new URLSearchParams(location.search);
   // ?modes=arab,arti,translit,perkata  (boleh lebih dari satu)
@@ -2195,14 +1975,8 @@ async function init(){
   applySkin();
   applyStageView();
   if(dom.buildTag) dom.buildTag.textContent = 'v' + BUILD;
-  renderAgenda(agenda.snapshot());
   renderUlang(ulang.snapshot());
 
-  // agenda: cek pergantian hari agenda (18.00 lokal) & siapkan porsi hari ini
-  try{ agenda.checkDay(); }catch{}
-  if(agenda.plan) agenda.ensureVerses();
-  setInterval(() => { try{ agenda.checkDay(); }catch{} }, 60000);
-  document.addEventListener('visibilitychange', () => { if(!document.hidden){ try{ agenda.checkDay(); }catch{} } });
 
   // kondisi awal antrean (default: terlipat)
   setQueueOpen(state.queueOpen === true);
@@ -2372,7 +2146,6 @@ window.__alkalam = {
   intent: { open: openIntent, choose: closeIntent },
   himbauan: { hide: hideHimbauan },
   download: { dl, scopeAudioUrls, autoDownloadScope },
-  agenda: { runner: agenda, buildAgenda, agendaSummary, openSheet: openAgendaSheet },
   ulang: { runner: ulang, choices: ULANG_CHOICES },
   repeatInfo: () => ({ count: state.repeatCount, passes: scopePasses, enabled: scopeLoopEnabled(), unit: scopeUnitName() }),
   hafalanApi: { buildSegments, buildSteps, stepLabel, estimateTotalMs, formatDuration, openHafalan },
