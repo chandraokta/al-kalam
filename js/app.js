@@ -16,7 +16,7 @@ import { audioStats, hasAudio, clearAudio, cleanupLegacy } from './audiocache.js
 import { Downloader } from './downloader.js';
 import { MushafStage } from './mushaf.js';
 
-const BUILD = '1.5.9';   // tampil di kaki sidebar untuk mendeteksi cache lama
+const BUILD = '1.6.0';   // tampil di kaki sidebar untuk mendeteksi cache lama
 import { UlangRunner, ULANG_CHOICES, ulangLabel } from './ulang.js';
 import {
   Hafalan, GROUP_OPTIONS, REPEAT_OPTIONS, DEFAULT_GROUP, DEFAULT_REPEAT,

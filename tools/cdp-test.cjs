@@ -123,11 +123,13 @@ async function main() {
     }
     // sidebar: judul baru + item ke-6 bertipe 1
     const libInfo = await cdp.eval(`(() => {
-      const title = document.querySelector('.lib-title');
+      const title = document.querySelector('.lib-title:not(.method-title)');
+      const methodTitle = document.querySelector('.lib-title.method-title');
       const items = [...document.querySelectorAll('.lib-item')];
       const first = items[0];
       return {
-        title: title ? title.textContent.trim() : null,
+        titleGone: !title,
+        methodTitle: methodTitle ? methodTitle.textContent.trim() : null,
         n: items.length,
         scope: first ? first.dataset.scope : null,
         type: first ? first.dataset.type : null,
@@ -135,8 +137,8 @@ async function main() {
         order: items.map(b => b.dataset.scope).join(','),
       };
     })()`);
-    check('judul Pilihan Menghafal & Pilih ayat di paling atas', libInfo
-      && /Pilihan Menghafal/i.test(libInfo.title) && libInfo.n === 5
+    check('sidebar tanpa judul Pilihan Menghafal & Pilih ayat di paling atas', libInfo
+      && libInfo.titleGone === true && libInfo.methodTitle === 'Metode menghafal' && libInfo.n === 5
       && libInfo.scope === 'range' && libInfo.type === '1' && libInfo.styled === true
       && /^range,page,juz,half,rub$/.test(libInfo.order),
       JSON.stringify(libInfo));
@@ -1102,6 +1104,12 @@ async function main() {
       && pageHead.surah === '2. Al-Baqarah' && pageHead.page === '٣' && pageHead.juz === 'Juz 1'
       && pageHead.inside && pageHead.aboveLines && pageHead.centered && /999px/.test(pageHead.pagePill), JSON.stringify(pageHead));
 
+    const ayahNo = await cdp.eval(`(() => ({
+      plain: document.querySelectorAll('#mushafSheet .mushaf-ayah-no').length,
+      ends: document.querySelectorAll('#mushafSheet .mw-end').length,
+    }))()`);
+    check('mushaf: nomor ayat tidak dobel (hanya glyph penutup ayat)', ayahNo && ayahNo.plain === 0 && ayahNo.ends > 0, JSON.stringify(ayahNo));
+
     // ---------- strip latin selalu terlihat ----------
 
     const latinBar = await cdp.eval(`(async () => {
@@ -1355,6 +1363,25 @@ async function main() {
     check('himbauan 3 waktu tampil di panel Kitab & bisa disembunyikan', him && him.shown
       && him.text.includes('3 waktu sehari') && him.text.includes('Subuh')
       && him.hiddenAfter === true && him.flag === '1', JSON.stringify(him));
+
+    // ---------- mobile: tombol eksekusi sheet hafalan tidak terpotong ----------
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await sleep(300);
+    const hafFoot = await cdp.eval(`(async () => {
+      const sleep = ms => new Promise(r => setTimeout(r, ms));
+      document.getElementById('btnHafalan').click(); await sleep(450);
+      document.querySelector('#hafModes .haf-mode[data-hscope="range"]').click(); await sleep(450);
+      const card = document.querySelector('#hafalanSheet .sheet-card');
+      const btn = document.getElementById('hafStart');
+      const cr = card.getBoundingClientRect(), br = btn.getBoundingClientRect();
+      const out = { vh: innerHeight, cardBottom: Math.round(cr.bottom), btnBottom: Math.round(br.bottom), btnTop: Math.round(br.top), visible: br.bottom <= innerHeight && br.bottom <= cr.bottom + 1 && !!btn.offsetParent, overflow: card.scrollHeight - card.clientHeight };
+      document.getElementById('hafClose').click(); await sleep(150);
+      return out;
+    })()`);
+    check('mobile 390×844: tombol "Mulai hafalan" utuh terlihat di mode Pilih ayat & surat', hafFoot
+      && hafFoot.visible && hafFoot.btnBottom <= hafFoot.cardBottom && hafFoot.overflow <= 1, JSON.stringify(hafFoot));
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await sleep(200);
 
     // ---------- lirik: ayat panjang tidak terpotong ----------
     await cdp.send('Page.navigate', { url: URL_.split('?')[0] + '?scope=range&surah=2&ayah=282&to=282' });

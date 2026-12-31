@@ -252,14 +252,6 @@ export class MushafStage {
         w.textContent = glyph;
         row.append(w);
         row.append(document.createTextNode(' '));
-        if(isEnd){
-          const [s, a] = String(vk).split(':').map(Number);
-          const num = document.createElement('span');
-          num.className = 'mushaf-ayah-no';
-          num.textContent = toArabic(a);
-          row.append(num);
-          row.append(document.createTextNode(' '));
-        }
       }
       box.append(row);
     });
