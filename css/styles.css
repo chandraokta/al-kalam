@@ -2165,3 +2165,14 @@ input.unit-select::-webkit-outer-spin-button,input.unit-select::-webkit-inner-sp
   font-size:10.5px;color:var(--muted2);text-decoration:underline;
 }
 .himbauan-hide:hover{color:var(--ink)}
+
+/* ================= topbar sempit: jangan memaksa halaman melebar =================
+   Di rentang lebar ~1300–1420px, topbar mode "Pilih ayat & surat" / "Setengah juz"
+   lebih lebar dari kolom yang tersedia → dulu main-body ikut melebar & panel lirik
+   terpotong di tepi kanan. Kini topbar boleh turun baris dan main-body tidak
+   boleh melebihi kolomnya. */
+.main-body{min-width:0}
+@media (min-width: 761px) and (max-width: 1420px){
+  .topbar{flex-wrap:wrap;row-gap:6px;padding-top:6px;padding-bottom:6px}
+  .topbar-actions{flex-wrap:wrap}
+}

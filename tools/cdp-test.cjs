@@ -1404,6 +1404,20 @@ async function main() {
     check('lirik: kata yang sedang dibaca tetap terlihat di ayat panjang', clipWord
       && clipWord.n > 50 && clipWord.inView, JSON.stringify(clipWord));
 
+    // ---------- topbar sempit tidak boleh memotong panel lirik ----------
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1400, height: 900, deviceScaleFactor: 1, mobile: false });
+    await cdp.send('Page.navigate', { url: URL_.split('?')[0] + '?scope=range&surah=9&ayah=1&to=1' });
+    await waitTracks(); await sleep(700);
+    const narrow1400 = await cdp.eval(`(() => {
+      const rc = document.querySelector('.right-col').getBoundingClientRect();
+      const cur = document.querySelector('#lpBody .lp-verse.is-current');
+      const cr = cur.getBoundingClientRect();
+      return { iw: innerWidth, sw: document.documentElement.scrollWidth, rcRight: Math.round(rc.right), curRight: Math.round(cr.right), curLeft: Math.round(cr.left) };
+    })()`);
+    check('lebar 1400px: topbar range tidak mendorong panel lirik keluar layar', narrow1400
+      && narrow1400.iw === 1400 && narrow1400.sw <= 1400 && narrow1400.rcRight <= 1400 && narrow1400.curRight <= 1400 && narrow1400.curLeft >= 0, JSON.stringify(narrow1400));
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+
     // ---------- header: lirik layar penuh & setelan ----------
     const headUI = await cdp.eval(`(async () => {
       const sleep = ms => new Promise(r => setTimeout(r, ms));
